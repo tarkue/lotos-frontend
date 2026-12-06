@@ -13,7 +13,10 @@ const Arrow = ({ onClick, disabled, variant }: ArrowProps) => (
     disabled={disabled}
     onClick={onClick}
   >
-    <Icon glyph={`arrow-${variant}`} />
+    <Icon
+      glyph={`arrow-${variant}`}
+      color={disabled ? "light-gray" : "dark-gray"}
+    />
   </Button>
 );
 
