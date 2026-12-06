@@ -1,320 +1,340 @@
 "use client";
 
 import { QuestionEditor } from "@/src/entity/question";
-import { api } from "@/src/shared/api";
 import {
   questionDraft,
   saveQuestions,
-  type QuestionDraft as EditableQuestion,
+  validateQuestions,
+  type QuestionDraft,
 } from "@/src/entity/question/models/question-draft";
-import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import type { Material } from "@/src/entity/material/models/material";
+import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { useModals } from "@/src/shared/ui/modal";
+import { Typography } from "@/src/shared/ui/typography";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
-import { Material } from "@/src/entity/material/models/material";
+import { useEffect, useId, useRef, useState } from "react";
 
-interface EditTestFormProps {
-  material: Material;
-  courseId: number;
-  moduleId: number;
+function emptyQuestion(): QuestionDraft {
+  return {
+    title: "",
+    fields: Array.from({ length: 4 }, () => ({ title: "", isTrue: false })),
+  };
 }
 
-type Mode = "init" | "edit";
+type Step = "settings" | number;
+type Loading = "loading" | "ready" | "error";
 
-export const EditTestForm: React.FC<EditTestFormProps> = ({
+export function EditTestForm({
   material,
   courseId,
   moduleId,
-}) => {
-  const [mode, setMode] = useState<Mode>("init");
+}: {
+  material: Material;
+  courseId: number;
+  moduleId: number;
+}) {
+  const existingId = material.tests?.[0]?.id;
+  const [loading, setLoading] = useState<Loading>(
+    existingId ? "loading" : "ready",
+  );
+  const [reload, setReload] = useState(0);
+  const [step, setStep] = useState<Step>(existingId ? 0 : "settings");
+  const [questions, setQuestions] = useState<QuestionDraft[]>([]);
+  const [count, setCount] = useState("1");
+  const [minutes, setMinutes] = useState("5");
   const [saving, setSaving] = useState(false);
-  const [questions, setQuestions] = useState<EditableQuestion[]>([]);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [error, setError] = useState("");
+  const createdId = useRef<number | undefined>(undefined);
+  const originalSeconds = useRef<number | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const { clear } = useModals();
   const router = useRouter();
+  const id = useId();
 
-  const test = material.tests?.[0];
+  useEffect(() => {
+    if (existingId === undefined) return;
+    let current = true;
+    api.test.getTest(courseId, moduleId, material.id, existingId).then(
+      (test) => {
+        if (!current) return;
+        setQuestions(test.questions.map(questionDraft));
+        setCount(
+          String(Math.max(test.num_questions, test.questions.length, 1)),
+        );
+        const seconds = test.time_limit_seconds ?? null;
+        originalSeconds.current = seconds;
+        setMinutes(seconds === null ? "" : String(seconds / 60));
+        setLoading("ready");
+      },
+      () => {
+        if (current) setLoading("error");
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [courseId, existingId, material.id, moduleId, reload]);
 
-  const [testId, setTestId] = useState<number>();
-  const [answersCount, setAnswersCount] = useState<number | undefined>(
-    test?.num_questions,
-  );
-  const [time, setTime] = useState<number | undefined>(
-    test?.time_limit_seconds ? test.time_limit_seconds / 60 : undefined,
-  );
+  const savedCount = questions.filter(
+    (question) => question.id !== undefined,
+  ).length;
+  const total = Math.max(savedCount, Number(count) || 1);
+  const settings = step === "settings";
+  const index = settings ? 0 : step;
+  const question = questions[index] ?? emptyQuestion();
 
-  // Если тест уже существует, загружаем его вопросы
-  const loadExistingTest = useCallback(async () => {
-    if (!test) return;
+  function navigate(next: Step) {
+    setStep(next);
+    setError("");
+    scroll.current?.scrollTo({ top: 0 });
+  }
 
-    try {
-      // Используем teacher API для получения вопросов с is_correct
-      const testDetail = await api.test.getTest(
-        courseId,
-        moduleId,
-        material.id,
-        test.id,
+  function readSettings() {
+    const questionCount = Number(count);
+    const seconds = minutes.trim()
+      ? Math.round(Number(minutes.replace(",", ".")) * 60)
+      : null;
+    if (
+      !Number.isSafeInteger(questionCount) ||
+      questionCount < 1 ||
+      questionCount < savedCount
+    ) {
+      setError(
+        savedCount
+          ? `Минимум ${savedCount} — столько вопросов уже сохранено.`
+          : "Укажите целое число вопросов от 1.",
       );
-
-      setQuestions(testDetail.questions.map(questionDraft));
-      setTestId(testDetail.id);
-      setAnswersCount(testDetail.num_questions ?? 0);
-      setTime(
-        testDetail.time_limit_seconds ? testDetail.time_limit_seconds / 60 : 0,
-      );
-      setMode("edit");
-      setCurrentQuestionIndex(0);
-    } catch (error) {
-      console.error("Ошибка загрузки теста:", error);
-      toast({
-        title: "Ошибка загрузки теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
-        variant: "error",
-      });
-    }
-  }, [courseId, moduleId, material.id, test]);
-
-  const createEmptyQuestion = useCallback(
-    (): EditableQuestion => ({
-      title: "",
-      fields: Array(4)
-        .fill(null)
-        .map(() => ({
-          title: "",
-          isTrue: false,
-        })),
-    }),
-    [],
-  );
-
-  const currentQuestion = useMemo(
-    () => questions[currentQuestionIndex] || createEmptyQuestion(),
-    [questions, currentQuestionIndex, createEmptyQuestion],
-  );
-
-  const handleNumeric = (value: string) => {
-    if (value === "") return undefined;
-    const n = parseInt(value);
-    return isNaN(n) ? undefined : n;
-  };
-
-  const validate = useCallback(() => {
-    if (!time || !answersCount) {
-      toast({
-        title: "Не все поля заполнены",
-        description: "Необходимо указать время и количество вопросов",
-        variant: "warning",
-      });
-      return false;
-    }
-
-    if (time < 5) {
-      toast({
-        title: "Неправильное время",
-        description: "Время на прохождение теста не может быть меньше 5 минут",
-        variant: "warning",
-      });
-      return false;
-    }
-
-    if (answersCount < 1) {
-      toast({
-        title: "Количество вопросов не указано",
-        description: "Должен быть хотя бы один вопрос",
-        variant: "warning",
-      });
-      return false;
-    }
-
-    return true;
-  }, [time, answersCount]);
-
-  const updateCurrentQuestion = useCallback(
-    (updates: Partial<EditableQuestion>) => {
-      setQuestions((prev) => {
-        const newQuestions = [...prev];
-        newQuestions[currentQuestionIndex] = {
-          ...(newQuestions[currentQuestionIndex] || createEmptyQuestion()),
-          ...updates,
-        };
-        return newQuestions;
-      });
-    },
-    [currentQuestionIndex, createEmptyQuestion],
-  );
-
-  const handleNext = () => {
-    if (currentQuestionIndex + 1 >= answersCount!) return;
-
-    const nextIndex = currentQuestionIndex + 1;
-    if (!questions[nextIndex]) {
-      setQuestions((prevQuestions) => [
-        ...prevQuestions,
-        createEmptyQuestion(),
-      ]);
-    }
-    setCurrentQuestionIndex(nextIndex);
-  };
-
-  const handleBack = () => {
-    if (currentQuestionIndex === 0) {
-      setMode("init");
       return;
     }
-    setCurrentQuestionIndex((prev) => prev - 1);
-  };
+    if (
+      seconds === null
+        ? originalSeconds.current !== null
+        : !Number.isSafeInteger(seconds) || seconds < 60
+    ) {
+      setError("Укажите время от 1 минуты.");
+      return;
+    }
+    return { questionCount, seconds };
+  }
 
-  const handleSave = async () => {
-    if (saving) return;
+  function updateQuestion(updates: Partial<QuestionDraft>) {
+    setQuestions((previous) => {
+      const next = previous.slice();
+      next[index] = { ...(previous[index] ?? emptyQuestion()), ...updates };
+      return next;
+    });
+  }
+
+  async function save() {
+    if (saving || loading !== "ready") return;
+    const values = readSettings();
+    if (!values) {
+      setStep("settings");
+      scroll.current?.scrollTo({ top: 0 });
+      return;
+    }
+    const { questionCount, seconds } = values;
+    const drafts = questions.slice(0, questionCount);
+    const missing = drafts.findIndex((question) => !question);
+    if (missing !== -1 || drafts.length < questionCount) {
+      const firstMissing = missing === -1 ? drafts.length : missing;
+      navigate(firstMissing);
+      setError(`Вопрос ${firstMissing + 1}: введите текст.`);
+      return;
+    }
+    const issue = validateQuestions(drafts);
+    if (issue) {
+      navigate(issue.index);
+      setError(issue.message);
+      return;
+    }
+
     setSaving(true);
+    setError("");
     try {
-      toast({ title: "Сохранение теста..." });
-
+      let testId = existingId ?? createdId.current;
       if (!testId) {
-        toast({
-          title: "Ошибка",
-          description: "Тест не найден",
-          variant: "error",
-        });
-        return;
+        const test = await api.test.createTest(
+          courseId,
+          moduleId,
+          material.id,
+          {
+            num_questions: questionCount,
+            time_limit_seconds: seconds,
+            status: "draft",
+            title: material.title?.trim() || String(material.id),
+            pass_threshold: 100,
+          },
+        );
+        testId = test.id;
+        createdId.current = testId;
       }
-
       await saveQuestions(
         [courseId, moduleId, material.id, testId],
-        questions,
-        (index, saved) => {
-          setQuestions((prev) => prev.map((q, i) => (i === index ? saved : q)));
+        drafts,
+        (position, saved) => {
+          setQuestions((previous) => {
+            const next = previous.slice();
+            next[position] = saved;
+            return next;
+          });
         },
       );
-
       await api.test.updateTest(courseId, moduleId, material.id, testId, {
+        num_questions: questionCount,
+        time_limit_seconds: seconds,
         status: "published",
       });
-
-      toast({ title: "Тест сохранён ✅" });
+      toast({ title: "Тест сохранён" });
       clear();
       router.refresh();
-      router.push(
-        formatEndpoint(Endpoint.MATERIAL, [courseId, moduleId, material.id]),
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Не удалось сохранить тест.",
       );
-    } catch (error) {
-      console.error("Ошибка при сохранении теста:", error);
-      toast({
-        title: "Ошибка сохранения теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
-        variant: "error",
-      });
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  const handleCreateNew = async () => {
-    if (!validate()) return;
-
-    try {
-      toast({ title: "Создание теста..." });
-
-      const res = await api.test.createTest(courseId, moduleId, material.id, {
-        num_questions: answersCount!,
-        time_limit_seconds: time! * 60,
-        status: "draft",
-        title: material.id.toString(),
-        pass_threshold: 100,
-      });
-
-      setTestId(res.id);
-      setQuestions([]);
-      setMode("edit");
-      setCurrentQuestionIndex(0);
-      toast({ title: "Тест создан, начните добавлять вопросы" });
-    } catch (error) {
-      console.error("Ошибка при создании теста:", error);
-      toast({
-        title: "Ошибка создания теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
-        variant: "error",
-      });
-    }
-  };
-
-  if (mode === "init") {
+  if (loading !== "ready") {
     return (
-      <div className="flex flex-col gap-4">
-        {test ? (
-          <div className="flex flex-col gap-2 p-4 bg-base-100 rounded-lg">
-            <Label>Найден существующий тест:</Label>
-            <div className="text-sm">
-              <div>Название: {test.title}</div>
-              <div>Вопросов: {test.num_questions}</div>
-              <div>
-                Время:{" "}
-                {test.time_limit_seconds
-                  ? `${test.time_limit_seconds / 60} мин`
-                  : "не ограничено"}
-              </div>
-            </div>
-            <Button onClick={loadExistingTest}>
-              Редактировать существующий тест
-            </Button>
-          </div>
+      <div className="p-4 sm:p-6">
+        {loading === "loading" ? (
+          <p role="status">Загружаем вопросы…</p>
         ) : (
-          <div className="flex flex-col gap-2 p-4 bg-base-100 rounded-lg">
-            <p>
-              Тест ещё не создан. Настройте параметры для создания нового теста.
+          <>
+            <p role="alert" className="mb-3">
+              Не удалось загрузить вопросы теста.
             </p>
-          </div>
+            <Button
+              type="button"
+              variant="muted"
+              onClick={() => {
+                setLoading("loading");
+                setReload((attempt) => attempt + 1);
+              }}
+            >
+              Повторить
+            </Button>
+          </>
         )}
-
-        <div className="flex flex-col gap-1">
-          <Label>Установите время для прохождения теста в минутах:</Label>
-          <Input
-            placeholder="Время прохождения теста"
-            value={time ?? ""}
-            onChange={(e) => setTime(handleNumeric(e.target.value))}
-          />
-        </div>
-
-        <Input
-          placeholder="Введите число вопросов в тесте"
-          value={answersCount ?? ""}
-          onChange={(e) => setAnswersCount(handleNumeric(e.target.value))}
-        />
-
-        {!test && <Button onClick={handleCreateNew}>Создать тест</Button>}
       </div>
     );
   }
 
   return (
-    <fieldset disabled={saving} className="min-w-0 flex flex-col gap-4">
-      <QuestionEditor
-        key={currentQuestionIndex}
-        question={currentQuestion}
-        number={currentQuestionIndex + 1}
-        total={answersCount ?? 1}
-        onChange={updateCurrentQuestion}
-      />
-
-      <div className="sticky bottom-0 z-10 flex justify-between border-t border-base-border bg-base py-3">
-        <Button variant="ghost" onClick={handleBack}>
-          Назад
+    <fieldset
+      disabled={saving}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
+      <nav
+        aria-label="Шаги редактирования теста"
+        className="flex shrink-0 flex-wrap items-center gap-1 border-b border-base-border px-4 py-2 sm:px-6"
+      >
+        <Button
+          type="button"
+          variant={settings ? "muted" : "ghost"}
+          size="small"
+          className="rounded-md"
+          aria-current={settings ? "step" : undefined}
+          onClick={() => navigate("settings")}
+        >
+          Настройки
         </Button>
-
-        {currentQuestionIndex + 1 === answersCount ? (
-          <Button onClick={handleSave}>Сохранить</Button>
+        <Button
+          type="button"
+          variant={settings ? "ghost" : "muted"}
+          size="small"
+          className="rounded-md"
+          aria-current={settings ? undefined : "step"}
+          onClick={() => {
+            if (settings && readSettings()) navigate(0);
+          }}
+        >
+          Вопросы
+        </Button>
+      </nav>
+      <div
+        ref={scroll}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+      >
+        {settings ? (
+          <div className="max-w-md space-y-4">
+            <Typography.Subtitle>Настройки теста</Typography.Subtitle>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-minutes`}>Время на прохождение, мин</Label>
+              <Input
+                id={`${id}-minutes`}
+                inputMode="decimal"
+                value={minutes}
+                placeholder="Без ограничения"
+                onChange={(event) => setMinutes(event.currentTarget.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`${id}-count`}>Количество вопросов</Label>
+              <Input
+                id={`${id}-count`}
+                type="number"
+                min={Math.max(1, savedCount)}
+                value={count}
+                onChange={(event) => setCount(event.currentTarget.value)}
+              />
+            </div>
+          </div>
         ) : (
-          <Button onClick={handleNext}>Далее</Button>
+          <QuestionEditor
+            key={index}
+            question={question}
+            number={index + 1}
+            total={total}
+            onChange={updateQuestion}
+          />
         )}
       </div>
+      <footer className="shrink-0 border-t border-base-border bg-base px-4 py-3 sm:px-6">
+        {error && (
+          <p role="alert" className="mb-2 text-sm text-red">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {!settings && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => navigate(index === 0 ? "settings" : index - 1)}
+              >
+                Назад
+              </Button>
+            )}
+            {(settings || index + 1 < total) && (
+              <Button
+                type="button"
+                variant="muted"
+                onClick={() => {
+                  if (settings) {
+                    if (readSettings()) navigate(0);
+                  } else {
+                    navigate(index + 1);
+                  }
+                }}
+              >
+                Далее
+              </Button>
+            )}
+          </div>
+          <Button type="button" loading={saving} onClick={save}>
+            Сохранить
+          </Button>
+        </div>
+      </footer>
     </fieldset>
   );
-};
+}

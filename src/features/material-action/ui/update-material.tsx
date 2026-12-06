@@ -39,6 +39,7 @@ export const UpdateMaterial: React.FC<
       addModal({
         title: "Редактировать тест",
         fullScreen: true,
+        scrollContent: false,
         fields: (
           <EditTestForm
             material={material}

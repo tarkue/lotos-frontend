@@ -13,6 +13,7 @@ export const DefaultFormModal = ({
   fields,
   buttons,
   fullScreen,
+  scrollContent = true,
 }: DefaultFormModalProps) => {
   const { close } = useModal(id);
 
@@ -25,13 +26,17 @@ export const DefaultFormModal = ({
             <CloseModal close={close} />
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:px-6 sm:py-8">
-            {description && <Typography.Body>{description}</Typography.Body>}
-            {fields}
-            {buttons}
+        {scrollContent ? (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:px-6 sm:py-8">
+              {description && <Typography.Body>{description}</Typography.Body>}
+              {fields}
+              {buttons}
+            </div>
           </div>
-        </div>
+        ) : (
+          fields
+        )}
       </div>
     );
   }
