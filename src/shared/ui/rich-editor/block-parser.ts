@@ -3,7 +3,7 @@ import remarkParse from "remark-parse";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import type { PhrasingContent } from "mdast";
+import type { RootContent } from "mdast";
 import { isVisualLineBreak } from "../markdown-content/line-breaks";
 
 export const blockParser = unified()
@@ -12,30 +12,19 @@ export const blockParser = unified()
   .use(remarkGfm)
   .use(remarkMath);
 
-function isVisualText(node: PhrasingContent): boolean {
+// Keep legacy constructs that cannot round-trip through the visual editor intact.
+export function canEditVisually(node: RootContent): boolean {
   switch (node.type) {
-    case "text":
-    case "break":
-    case "inlineCode":
-      return true;
     case "html":
       return isVisualLineBreak(node.value);
-    case "strong":
-    case "emphasis":
-    case "delete":
-    case "link":
-      return node.children.every(isVisualText);
-    default:
+    case "definition":
+    case "footnoteReference":
+    case "footnoteDefinition":
+    case "imageReference":
+    case "linkReference":
+    case "yaml":
       return false;
+    default:
+      return !("children" in node) || node.children.every(canEditVisually);
   }
-}
-
-export function canEditVisually(value: string) {
-  if (!value.trim()) return true;
-  const [block, ...rest] = blockParser.parse(value).children;
-  return (
-    !rest.length &&
-    (block?.type === "paragraph" || block?.type === "heading") &&
-    block.children.every(isVisualText)
-  );
 }

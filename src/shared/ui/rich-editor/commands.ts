@@ -6,18 +6,6 @@ export type Format = {
   block?: boolean;
 };
 
-export const inlineFormats: Format[] = [
-  { label: "Полужирный", before: "**", sample: "текст", after: "**" },
-  { label: "Курсив", before: "*", sample: "текст", after: "*" },
-  {
-    label: "Ссылка",
-    before: "[",
-    sample: "название",
-    after: "](https://example.org)",
-  },
-  { label: "Формула в строке", before: "$", sample: "a^2 + b^2", after: "$" },
-];
-
 export const blocks: Format[] = [
   { label: "Заголовок", before: "## ", sample: "Заголовок" },
   { label: "Подзаголовок", before: "### ", sample: "Подзаголовок" },
