@@ -9,6 +9,7 @@ import {
 } from "@tiptap/react";
 import { common, createLowlight } from "lowlight";
 import { Select } from "../select";
+import { CodeWithLineNumbers } from "../markdown-content/numbered-code";
 
 const lowlight = createLowlight(common);
 const languageNames: Record<string, string> = {
@@ -64,6 +65,7 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
           className="w-full max-w-44 text-sm"
           value={selected ?? { value: language, label: language }}
           options={languages}
+          menuPlacement="auto"
           maxMenuHeight={180}
           onChange={(option) => {
             if (!option) return;
@@ -72,7 +74,9 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
           }}
         />
       </div>
-      <NodeViewContent<"pre"> as="pre" className="font-mono text-sm" />
+      <CodeWithLineNumbers lineCount={node.textContent.split("\n").length}>
+        <NodeViewContent<"pre"> as="pre" style={{ whiteSpace: "pre" }} />
+      </CodeWithLineNumbers>
     </NodeViewWrapper>
   );
 }

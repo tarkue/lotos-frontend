@@ -168,14 +168,14 @@ a {
   border-radius: 0.5em;
   background: var(--color-base-raised);
 }
-.markdown-content .numbered-code pre {
+.markdown-content .code-line-layout pre {
   margin: 0;
   padding: 0.5rem 0.75rem;
   border-radius: 0;
   background: transparent;
   font: inherit;
 }
-.markdown-content .numbered-code pre > code {
+.markdown-content .code-line-layout pre > code {
   display: block;
   padding: 0;
   overflow: visible;
