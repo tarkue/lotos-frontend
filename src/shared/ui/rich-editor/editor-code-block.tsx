@@ -8,6 +8,7 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { common, createLowlight } from "lowlight";
+import { useState } from "react";
 import { Select } from "../select";
 import { CodeWithLineNumbers } from "../markdown-content/numbered-code";
 
@@ -50,6 +51,66 @@ const languages = [
     .sort((left, right) => left.label.localeCompare(right.label)),
 ];
 
+type Indentation = 2 | 4;
+
+const indentationOptions = [
+  { value: "4", label: "4 пробела" },
+  { value: "2", label: "2 пробела" },
+];
+const indentationPreferences = new Map<string, Indentation>();
+
+function languageIndentation(language: string): Indentation {
+  const preferred = indentationPreferences.get(language);
+  if (preferred) return preferred;
+  try {
+    return window.localStorage.getItem(`lotos:code-indent:${language}`) === "2"
+      ? 2
+      : 4;
+  } catch {
+    return 4;
+  }
+}
+
+function IndentationSelect({
+  language,
+  onChange,
+}: {
+  language: string;
+  onChange: () => void;
+}) {
+  const [indentation, setIndentation] = useState(() =>
+    languageIndentation(language),
+  );
+
+  return (
+    <Select
+      aria-label="Размер отступа"
+      className="min-w-0 w-32 text-sm"
+      isSearchable={false}
+      menuPlacement="auto"
+      value={indentationOptions.find(
+        ({ value }) => value === String(indentation),
+      )}
+      options={indentationOptions}
+      onChange={(option) => {
+        if (!option) return;
+        const next = option.value === "2" ? 2 : 4;
+        indentationPreferences.set(language, next);
+        setIndentation(next);
+        try {
+          window.localStorage.setItem(
+            `lotos:code-indent:${language}`,
+            String(next),
+          );
+        } catch {
+          // Keep the in-memory preference when browser storage is unavailable.
+        }
+        onChange();
+      }}
+    />
+  );
+}
+
 function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
   const language = String(node.attrs.language || "plaintext");
   const selected = languages.find(({ value }) => value === language);
@@ -58,11 +119,11 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
     <NodeViewWrapper className="rounded-lg border border-base-border bg-base">
       <div
         contentEditable={false}
-        className="relative z-10 flex justify-end border-b border-base-border px-2 py-1"
+        className="relative z-10 flex flex-wrap justify-end gap-1 border-b border-base-border px-2 py-1"
       >
         <Select
           aria-label="Язык программирования"
-          className="w-full max-w-44 text-sm"
+          className="min-w-0 w-44 max-w-full text-sm"
           value={selected ?? { value: language, label: language }}
           options={languages}
           menuPlacement="auto"
@@ -73,6 +134,11 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
             editor.commands.focus();
           }}
         />
+        <IndentationSelect
+          key={language}
+          language={language}
+          onChange={() => editor.commands.focus()}
+        />
       </div>
       <CodeWithLineNumbers lineCount={node.textContent.split("\n").length}>
         <NodeViewContent<"pre"> as="pre" style={{ whiteSpace: "pre" }} />
@@ -82,6 +148,28 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
 }
 
 export const EditorCodeBlock = CodeBlockLowlight.extend({
+  addKeyboardShortcuts() {
+    const shortcuts = this.parent?.() ?? {};
+    const { options, type } = this;
+    const indent = (key: "Tab" | "Shift-Tab") => {
+      const command = shortcuts[key];
+      return (context: Parameters<NonNullable<typeof command>>[0]) => {
+        const { parent } = context.editor.state.selection.$from;
+        if (parent.type !== type) return false;
+        options.tabSize = languageIndentation(
+          String(parent.attrs.language || "plaintext"),
+        );
+        return command?.(context) ?? false;
+      };
+    };
+
+    return {
+      ...shortcuts,
+      Tab: indent("Tab"),
+      "Shift-Tab": indent("Shift-Tab"),
+    };
+  },
+
   addNodeView() {
     return ReactNodeViewRenderer(EditorCodeView, {
       contentDOMElementTag: "code",
