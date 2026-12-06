@@ -188,12 +188,6 @@ export function BlockList({
         }
         const actions: BlockAction[] = [
           {
-            label: h5p === undefined ? "Редактировать" : "Настроить H5P",
-            shortcut: "F2",
-            disabled: !editable,
-            select: () => editBlock(),
-          },
-          {
             label: "Вверх",
             shortcut: "Alt+ArrowUp",
             disabled: !canMove || index === firstMovable,
