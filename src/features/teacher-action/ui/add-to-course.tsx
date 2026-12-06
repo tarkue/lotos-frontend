@@ -6,7 +6,7 @@ import { Button } from "@/src/shared/ui/button";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { ScrollArea } from "@/src/shared/ui/scroll-area";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -96,9 +96,7 @@ const AdditionalList = ({
         </ScrollArea>
       </div>
       <div className="flex justify-end">
-        <Button variant="primary" type="submit">
-          Сохранить
-        </Button>
+        <ModalSaveButton variant="primary" type="submit" />
       </div>
     </form>
   );

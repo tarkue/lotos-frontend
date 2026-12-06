@@ -94,7 +94,7 @@ export function RichEditor(props: RichEditorProps) {
 
   useEffect(() => {
     if (!canLeaveBlock) return;
-    function finishOnOutsideClick(event: PointerEvent) {
+    function finishOnOutsideClick(event: MouseEvent) {
       if (
         event.target instanceof Node &&
         !surface.current?.contains(event.target)
@@ -102,9 +102,9 @@ export function RichEditor(props: RichEditorProps) {
         setSelected(null);
       }
     }
-    document.addEventListener("pointerdown", finishOnOutsideClick, true);
+    document.addEventListener("click", finishOnOutsideClick);
     return () =>
-      document.removeEventListener("pointerdown", finishOnOutsideClick, true);
+      document.removeEventListener("click", finishOnOutsideClick);
   }, [canLeaveBlock]);
 
   const separator = value && !value.endsWith("\n\n") ? "\n\n" : "";

@@ -6,7 +6,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,9 +48,7 @@ const ModalContent: React.FC<ModuleProps & { courseId: number }> = ({
           onChange={(e) => setTitle(e.currentTarget.value)}
         />
       </div>
-      <Button variant="primary" onClick={handleModal} className="w-min">
-        Сохранить
-      </Button>
+      <ModalSaveButton variant="primary" onClick={handleModal} className="w-min" />
     </>
   );
 };

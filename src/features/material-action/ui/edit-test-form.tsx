@@ -12,7 +12,7 @@ import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModalDraft } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft } from "@/src/shared/ui/modal";
 import { Typography } from "@/src/shared/ui/typography";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
@@ -344,9 +344,7 @@ export function EditTestForm({
               </Button>
             )}
           </div>
-          <Button type="button" loading={saving} onClick={save}>
-            Сохранить
-          </Button>
+          <ModalSaveButton type="button" loading={saving} onClick={save} />
         </div>
       </footer>
     </fieldset>

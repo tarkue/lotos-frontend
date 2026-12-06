@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DefaultFormModalProps } from "../models/form-modal-props";
 import { ModalContainer } from "../ui/container";
 import { DefaultFormModal } from "../ui/form";
+import { UnsavedChangesDialog } from "../ui/unsaved-changes";
 import { ModalContext, ModalIdContext } from "./context";
 
 const MAX_MODALS = 2 as const;
@@ -12,6 +13,8 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
   const [modals, setModals] = useState<DefaultFormModalProps[]>([]);
   const nextModalId = useRef(0);
   const drafts = useRef(new Set<number>());
+  const saveButtons = useRef(new Map<number, HTMLButtonElement>());
+  const [pendingClose, setPendingClose] = useState<{ id: number; canSave: boolean } | null>(null);
   const [dirtyIds, setDirtyIds] = useState<ReadonlySet<number>>(new Set());
 
   const setDraftDirty = useCallback((id: number, dirty: boolean) => {
@@ -20,6 +23,14 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
     else drafts.current.delete(id);
     setDirtyIds(new Set(drafts.current));
   }, []);
+
+  const setSaveButton = useCallback(
+    (id: number, button: HTMLButtonElement | null) => {
+      if (button) saveButtons.current.set(id, button);
+      else saveButtons.current.delete(id);
+    },
+    [],
+  );
 
   const hasDirtyDrafts = dirtyIds.size > 0;
   useEffect(() => {
@@ -43,6 +54,7 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
   }, [modals]);
 
   const clear = () => {
+    setPendingClose(null);
     drafts.current.clear();
     setDirtyIds(new Set());
     setModals([]);
@@ -61,22 +73,32 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
   };
 
   const removeModal = (id: number) => {
+    setPendingClose((pending) => (pending?.id === id ? null : pending));
     setDraftDirty(id, false);
     setModals((prevModals) => prevModals.filter((modal) => modal.id !== id));
   };
 
   const requestClose = (id: number) => {
-    if (
-      drafts.current.has(id) &&
-      !window.confirm("Изменения не сохранены. Закрыть форму без сохранения?")
-    )
+    if (!drafts.current.has(id)) {
+      removeModal(id);
       return;
-    removeModal(id);
+    }
+    const saveButton = saveButtons.current.get(id);
+    setPendingClose({ id, canSave: Boolean(saveButton && !saveButton.matches(":disabled")) });
   };
 
   return (
     <ModalContext.Provider
-      value={{ modals, addModal, removeModal, clear, dirtyIds, setDraftDirty, requestClose }}
+      value={{
+        modals,
+        addModal,
+        removeModal,
+        clear,
+        dirtyIds,
+        setDraftDirty,
+        setSaveButton,
+        requestClose,
+      }}
     >
       {children}
       {modals.map((modal) => (
@@ -94,6 +116,17 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
           </ModalContainer>
         </ModalIdContext.Provider>
       ))}
+      {pendingClose !== null && (
+        <UnsavedChangesDialog
+          canSave={pendingClose.canSave}
+          onCancel={() => setPendingClose(null)}
+          onDiscard={() => removeModal(pendingClose.id)}
+          onSave={() => {
+            setPendingClose(null);
+            saveButtons.current.get(pendingClose.id)?.click();
+          }}
+        />
+      )}
     </ModalContext.Provider>
   );
 };

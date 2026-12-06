@@ -8,7 +8,7 @@ import { Pair } from "@/src/shared/ui/select/pair";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { MultiSelect } from "@/src/shared/ui/select";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { Label } from "@/src/shared/ui/label";
@@ -185,14 +185,12 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
         />
       </div>
       <div className="flex justify-end w-full">
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={saving || !ready}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

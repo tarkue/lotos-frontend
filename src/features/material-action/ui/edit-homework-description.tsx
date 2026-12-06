@@ -3,10 +3,9 @@
 import { useState } from "react";
 import { api } from "@/src/shared/api";
 import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
-import { Button } from "@/src/shared/ui/button";
 import { LumiEditor } from "@/src/shared/ui/rich-editor/lumi-editor";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 
@@ -65,9 +64,7 @@ export function EditHomeworkDescription({
           />
         </section>
       )}
-      <Button disabled={saving || (!h5p && !description.trim())} onClick={save}>
-        Сохранить
-      </Button>
+      <ModalSaveButton disabled={saving || (!h5p && !description.trim())} onClick={save} />
     </div>
   );
 }
