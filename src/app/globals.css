@@ -144,6 +144,32 @@ a {
     opacity: 1;
   }
 }
+.code-indent-select .code-indent__control {
+  min-height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: var(--color-primary-subtitle);
+}
+.code-indent-select .code-indent__control--is-focused {
+  outline: 1px solid var(--color-primary);
+}
+.code-indent-select .code-indent__single-value,
+.code-indent-select .code-indent__dropdown-indicator {
+  color: var(--color-primary);
+}
+.code-indent-select .code-indent__single-value {
+  font-weight: 500;
+}
+.code-indent-select .code-indent__dropdown-indicator svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.code-indent-select .code-indent__option {
+  justify-content: center;
+  padding-inline: 0.25rem;
+  font-size: 0.75rem;
+}
 .editor-block-row .numbered-code {
   margin-block: 0.125rem;
 }
