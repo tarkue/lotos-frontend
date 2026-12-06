@@ -20,6 +20,7 @@ interface RichEditorProps {
   label: string;
   rows?: number;
   allowH5p?: boolean;
+  showExistingH5p?: boolean;
   maxLength?: number;
   compact?: boolean;
 }
@@ -285,7 +286,7 @@ export function RichEditor(props: RichEditorProps) {
       >
         <BlockList
           value={selected?.snapshot ?? value}
-          allowH5p={allowH5p}
+          allowH5p={allowH5p || props.showExistingH5p}
           activeStart={
             selected?.separator === undefined ? selected?.start : undefined
           }

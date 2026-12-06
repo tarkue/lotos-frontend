@@ -65,7 +65,6 @@ export const LectureForm: React.FC<LectureFormProps> = ({
         value={textContent}
         onChange={setTextContent}
         rows={9}
-        allowH5p
       />
 
       <div className="flex justify-end w-full gap-2">
