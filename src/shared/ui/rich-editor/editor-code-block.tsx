@@ -54,8 +54,8 @@ const languages = [
 type Indentation = 2 | 4;
 
 const indentationOptions = [
-  { value: "4", label: "4 пробела" },
-  { value: "2", label: "2 пробела" },
+  { value: "4", label: "4" },
+  { value: "2", label: "2" },
 ];
 const indentationPreferences = new Map<string, Indentation>();
 
@@ -83,31 +83,35 @@ function IndentationSelect({
   );
 
   return (
-    <Select
-      aria-label="Размер отступа"
-      className="min-w-0 w-32 text-sm"
-      isSearchable={false}
-      menuPlacement="auto"
-      value={indentationOptions.find(
-        ({ value }) => value === String(indentation),
-      )}
-      options={indentationOptions}
-      onChange={(option) => {
-        if (!option) return;
-        const next = option.value === "2" ? 2 : 4;
-        indentationPreferences.set(language, next);
-        setIndentation(next);
-        try {
-          window.localStorage.setItem(
-            `lotos:code-indent:${language}`,
-            String(next),
-          );
-        } catch {
-          // Keep the in-memory preference when browser storage is unavailable.
-        }
-        onChange();
-      }}
-    />
+    <div className="inline-flex items-center gap-2">
+      <span className="text-xs text-dark-gray">Отступ</span>
+      <Select
+        aria-label="Размер отступа в пробелах"
+        className="code-indent-select w-[3.25rem] text-xs"
+        classNamePrefix="code-indent"
+        isSearchable={false}
+        menuPlacement="auto"
+        value={indentationOptions.find(
+          ({ value }) => value === String(indentation),
+        )}
+        options={indentationOptions}
+        onChange={(option) => {
+          if (!option) return;
+          const next = option.value === "2" ? 2 : 4;
+          indentationPreferences.set(language, next);
+          setIndentation(next);
+          try {
+            window.localStorage.setItem(
+              `lotos:code-indent:${language}`,
+              String(next),
+            );
+          } catch {
+            // Keep the in-memory preference when browser storage is unavailable.
+          }
+          onChange();
+        }}
+      />
+    </div>
   );
 }
 
@@ -134,15 +138,20 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
             editor.commands.focus();
           }}
         />
+      </div>
+      <CodeWithLineNumbers lineCount={node.textContent.split("\n").length}>
+        <NodeViewContent<"pre"> as="pre" style={{ whiteSpace: "pre" }} />
+      </CodeWithLineNumbers>
+      <div
+        contentEditable={false}
+        className="relative z-10 flex justify-end border-t border-base-border px-2 py-1"
+      >
         <IndentationSelect
           key={language}
           language={language}
           onChange={() => editor.commands.focus()}
         />
       </div>
-      <CodeWithLineNumbers lineCount={node.textContent.split("\n").length}>
-        <NodeViewContent<"pre"> as="pre" style={{ whiteSpace: "pre" }} />
-      </CodeWithLineNumbers>
     </NodeViewWrapper>
   );
 }

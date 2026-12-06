@@ -7,15 +7,7 @@ import {
   useEditorState,
   type Editor,
 } from "@tiptap/react";
-import {
-  Bold,
-  Code2,
-  Italic,
-  Link2,
-  Sigma,
-  Strikethrough,
-  Type,
-} from "lucide-react";
+import { Bold, Code2, Italic, Link2, Sigma, Strikethrough } from "lucide-react";
 import { TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import { InlineMath, BlockMath } from "@tiptap/extension-mathematics";
@@ -35,6 +27,7 @@ import { EditorTable } from "./editor-table";
 import { EditorCodeBlock } from "./editor-code-block";
 
 type Insertion = Format | "image" | "h5p";
+type EditorAction = Insertion | "link" | "inline-formula";
 type Slash = { from: number; to: number; query: string };
 
 const extensions = [
@@ -209,7 +202,6 @@ export function VisualTextBlock({
   const id = useId();
   const editorRef = useRef<Editor | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const [toolbarOpen, setToolbarOpen] = useState(false);
   const [detail, setDetail] = useState<{
     kind: "link" | "formula";
     text: string;
@@ -234,9 +226,11 @@ export function VisualTextBlock({
       document.removeEventListener("pointerdown", dismissOutside, true);
   }, [tools]);
 
-  const entries: { label: string; action: Insertion }[] = [
+  const entries: { label: string; action: EditorAction }[] = [
     ...blocks.map((format) => ({ label: format.label, action: format })),
     { label: "Изображение", action: "image" },
+    { label: "Ссылка", action: "link" },
+    { label: "Формула в строке", action: "inline-formula" },
     ...(allowH5p ? [{ label: "Упражнение H5P", action: "h5p" as const }] : []),
   ];
   const filtered = slash
@@ -251,12 +245,16 @@ export function VisualTextBlock({
       })
     : [];
 
-  function choose(insertion: Insertion, command?: Slash | null) {
+  function choose(insertion: EditorAction, command?: Slash | null) {
     const editor = editorRef.current;
     if (!editor) return;
     setTools(false);
     setSlash(null);
     if (command) editor.commands.deleteRange(command);
+    if (insertion === "link" || insertion === "inline-formula") {
+      setDetail({ kind: insertion === "link" ? "link" : "formula", text: "" });
+      return;
+    }
     if (
       typeof insertion !== "string" &&
       insertion.headingLevel !== undefined &&
@@ -484,7 +482,6 @@ export function VisualTextBlock({
         event.stopPropagation();
         if (detail) setDetail(null);
         else if (tools) setTools(false);
-        else if (toolbarOpen) setToolbarOpen(false);
         else return onFinish();
         editor?.commands.focus();
       }}
@@ -561,21 +558,8 @@ export function VisualTextBlock({
             />
           )}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="none"
-          aria-label="Форматирование"
-          title="Форматирование"
-          aria-expanded={toolbarOpen}
-          className="size-6 shrink-0 rounded-md text-dark-gray hover:bg-base-sunken"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setToolbarOpen(!toolbarOpen)}
-        >
-          <Type size={16} />
-        </Button>
       </div>
-      {(toolbarOpen || selectionVisible) && !slash && !tools && (
+      {selectionVisible && !slash && !tools && (
         <div
           role="group"
           aria-label="Форматирование текста"
