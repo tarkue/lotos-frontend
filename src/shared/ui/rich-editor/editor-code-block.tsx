@@ -84,7 +84,7 @@ function IndentationSelect({
 
   return (
     <div className="inline-flex items-center gap-2">
-      <span className="text-xs text-dark-gray">Отступ</span>
+      <span className="text-xs text-white/85">Отступ</span>
       <Select
         aria-label="Размер отступа в пробелах"
         className="code-indent-select w-[3.25rem] text-xs"
@@ -144,7 +144,7 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
       </CodeWithLineNumbers>
       <div
         contentEditable={false}
-        className="relative z-10 flex justify-end border-t border-base-border px-2 py-1"
+        className="relative z-10 flex justify-end rounded-b-[7px] bg-primary px-2 py-0.5"
       >
         <IndentationSelect
           key={language}
