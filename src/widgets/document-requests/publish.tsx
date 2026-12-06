@@ -122,7 +122,10 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                 ))}
               </div>
             ) : (
-              <p>У учеников пока нет групп</p>
+              <p>
+                Группы для документов пока не назначены. Откройте «Группы
+                учеников».
+              </p>
             ))}
         </fieldset>
         <fieldset>
