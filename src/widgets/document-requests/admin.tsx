@@ -5,14 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { useModals } from "@/src/shared/ui/modal";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/src/shared/ui/table";
+import { TableBuilder } from "@/src/shared/ui/table";
 import { DownloadPdf } from "@/src/features/document-requests/file";
 import { FetchError, Pages, statusLabel } from "./common";
 import { Publish } from "./publish";
@@ -29,39 +22,38 @@ function Recipients({ id }: { id: number }) {
   return (
     <section className="space-y-3">
       <h3 className="font-medium">Получатели ({list.data.total})</h3>
-      {list.data.total ? (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Получатель</TableHead>
-              <TableHead>Ответ</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {list.data.items.map((row) => (
-              <TableRow key={row.student_id}>
-                <TableCell className="p-2 whitespace-normal break-words">
-                  {row.last_name} {row.first_name}
-                  <div className="text-sm">{row.group_name}</div>
-                </TableCell>
-                <TableCell className="p-2">
-                  {statusLabel(row.submitted_at)}
-                  {row.submitted_at && (
-                    <DownloadPdf
-                      load={() => api.documents.response(id, row.student_id)}
-                      name={`response-${id}-${row.student_id}.pdf`}
-                    >
-                      Скачать ответ
-                    </DownloadPdf>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      ) : (
-        <p>Получателей нет</p>
-      )}
+      <TableBuilder
+        data={list.data.items}
+        emptyMessage="Получателей нет"
+        columns={[
+          {
+            key: "last_name",
+            header: "Получатель",
+            cell: (_, row) => (
+              <div className="px-2 whitespace-normal wrap-anywhere">
+                {row.last_name} {row.first_name}
+                <div className="text-sm text-dark-gray">{row.group_name}</div>
+              </div>
+            ),
+          },
+          {
+            key: "submitted_at",
+            header: "Ответ",
+            cell: (_, row) => statusLabel(row.submitted_at),
+          },
+        ]}
+        action={({ row }) =>
+          row.submitted_at ? (
+            <DownloadPdf
+              load={() => api.documents.response(id, row.student_id)}
+              name={`response-${id}-${row.student_id}.pdf`}
+              iconOnly
+            >
+              Скачать ответ
+            </DownloadPdf>
+          ) : null
+        }
+      />
       <Pages page={page} total={list.data.total} onPage={setPage} />
     </section>
   );
