@@ -10,6 +10,7 @@ import {
   errorMessage,
   pdfError,
 } from "@/src/features/document-requests/file";
+import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { FetchError, Pages } from "./common";
@@ -60,7 +61,11 @@ function AssignmentCard({
             </span>
             <span aria-hidden="true" className="shrink-0">
               <Icon
-                glyph={expanded ? "arrow-up" : "arrow-down"}
+                glyph="arrow-down"
+                className={cn(
+                  "transition-transform duration-300 motion-reduce:transition-none",
+                  expanded && "rotate-180",
+                )}
                 size="20"
                 color="dark-gray"
               />
@@ -68,33 +73,48 @@ function AssignmentCard({
           </span>
         </Button>
       </h3>
-      <div id={contentId} hidden={!expanded} className="mt-4 space-y-4">
-        <p className="whitespace-pre-wrap break-words">{item.description}</p>
-        <DownloadPdf
-          load={() => api.documents.template(item.id)}
-          name={`template-${item.id}.pdf`}
-        >
-          Скачать шаблон
-        </DownloadPdf>
-        <fieldset disabled={submit.isPending} className="space-y-3 min-w-0">
-          <legend>Подписанный документ</legend>
-          <PdfPicker key={version} files={files} onChange={setFiles} />
-          <Button
-            disabled={!files.length || !!pdfError(files) || submit.isPending}
-            onClick={() => submit.mutate()}
-          >
-            {submit.isPending
-              ? "Загрузка…"
-              : sent
-                ? "Заменить ответ"
-                : "Отправить ответ"}
-          </Button>
-        </fieldset>
-        {submit.isError && (
-          <p role="alert" className="text-red">
-            {errorMessage(submit.error)}
-          </p>
+      <div
+        id={contentId}
+        inert={!expanded}
+        className={cn(
+          "grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none",
+          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-4 pt-4">
+            <p className="whitespace-pre-wrap break-words">
+              {item.description}
+            </p>
+            <DownloadPdf
+              load={() => api.documents.template(item.id)}
+              name={`template-${item.id}.pdf`}
+            >
+              Скачать шаблон
+            </DownloadPdf>
+            <fieldset disabled={submit.isPending} className="space-y-3 min-w-0">
+              <legend>Подписанный документ</legend>
+              <PdfPicker key={version} files={files} onChange={setFiles} />
+              <Button
+                disabled={
+                  !files.length || !!pdfError(files) || submit.isPending
+                }
+                onClick={() => submit.mutate()}
+              >
+                {submit.isPending
+                  ? "Загрузка…"
+                  : sent
+                    ? "Заменить ответ"
+                    : "Отправить ответ"}
+              </Button>
+            </fieldset>
+            {submit.isError && (
+              <p role="alert" className="text-red">
+                {errorMessage(submit.error)}
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );
