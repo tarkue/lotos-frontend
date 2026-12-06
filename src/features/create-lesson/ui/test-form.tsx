@@ -17,10 +17,22 @@ import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
+import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
 type Mode = "init" | "ai" | "hand";
+
+function testErrorMessage(error: unknown) {
+  if (
+    isAxiosError(error) &&
+    error.response?.status === 403 &&
+    error.response.data?.detail === "You don't have access to this course"
+  ) {
+    return "Создатель курса или его редактор может добавлять тесты.";
+  }
+  return error instanceof Error ? error.message : "Неизвестная ошибка";
+}
 
 export const AddTestForm = ({ module }: ModuleProps) => {
   const [mode, setMode] = useState<Mode>("init");
@@ -133,8 +145,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка генерации теста:", error);
       toast({
         title: "Ошибка генерации теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
     }
@@ -182,8 +193,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка при создании теста:", error);
       toast({
         title: "Ошибка создания теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
     }
@@ -268,8 +278,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка при сохранении теста:", error);
       toast({
         title: "Ошибка сохранения теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
     } finally {
