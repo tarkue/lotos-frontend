@@ -59,10 +59,12 @@ export function DownloadPdf({
   load,
   name,
   children,
+  iconOnly = false,
 }: {
   load: () => Promise<Blob>;
   name: string;
   children: string;
+  iconOnly?: boolean;
 }) {
   const download = useMutation({
     mutationFn: async () => {
@@ -80,11 +82,15 @@ export function DownloadPdf({
       <Button
         type="button"
         variant="muted"
+        size={iconOnly ? "none" : "default"}
+        className={iconOnly ? "size-11 rounded-lg" : undefined}
+        aria-label={iconOnly ? children : undefined}
+        title={iconOnly ? children : undefined}
         disabled={download.isPending}
         onClick={() => download.mutate()}
       >
         <Icon glyph="download" size="20" color="black" />
-        {children}
+        {!iconOnly && children}
       </Button>
       {download.isError && <p role="alert">{errorMessage(download.error)}</p>}
     </div>
