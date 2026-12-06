@@ -86,10 +86,7 @@ export function RichEditor(props: RichEditorProps) {
   return (
     <section
       aria-label={label}
-      className={cn(
-        "w-full min-w-0 text-black",
-        props.compact && "rounded-xl border border-base-border px-2 py-1",
-      )}
+      className={cn("w-full min-w-0 text-black", props.compact && "px-2 py-1")}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
         <Typography.Body bold className="text-dark-gray">
@@ -99,12 +96,23 @@ export function RichEditor(props: RichEditorProps) {
           type="button"
           size="small"
           variant="ghost"
+          aria-label="Markdown"
+          title={props.compact ? "Markdown" : undefined}
+          className={
+            props.compact
+              ? "h-9 w-9 rounded-md hover:bg-base-raised"
+              : undefined
+          }
           onClick={() => {
             setSelected(null);
             setSourceMode(true);
           }}
         >
-          Markdown
+          {props.compact ? (
+            <Icon glyph="text" size="16" color="dark-gray" />
+          ) : (
+            "Markdown"
+          )}
         </Button>
       </div>
       <div className="min-w-0 space-y-1">
@@ -127,7 +135,12 @@ export function RichEditor(props: RichEditorProps) {
             type="button"
             size="small"
             variant="ghost"
-            className="rounded-md text-dark-gray hover:bg-base-raised"
+            aria-label="Добавить блок"
+            title={props.compact ? "Добавить блок" : undefined}
+            className={cn(
+              "rounded-md text-dark-gray hover:bg-base-raised",
+              props.compact && "h-9 w-9",
+            )}
             disabled={!roomToAppend}
             onClick={() =>
               setSelected({
@@ -140,7 +153,7 @@ export function RichEditor(props: RichEditorProps) {
             }
           >
             <Icon glyph="add" size="16" color="dark-gray" />
-            Добавить блок
+            {!props.compact && "Добавить блок"}
           </Button>
         )}
       </div>
