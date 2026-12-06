@@ -35,7 +35,7 @@ function AssignmentCard({
     },
   });
   return (
-    <article className="min-w-0 rounded-2xl bg-base p-4 sm:p-6">
+    <article className="min-w-0">
       <h3>
         <Button
           type="button"
@@ -118,10 +118,10 @@ export function AssignedDocuments({ userId }: { userId: number }) {
       ) : list.isPending ? (
         <p>Загрузка документов…</p>
       ) : (
-        <>
+        <div className="space-y-6 rounded-2xl bg-base p-4 sm:p-6">
           {!list.data.total && <p>Вам пока не назначили запросы документов</p>}
           {pending.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-4">
               <h2 className="text-lg font-semibold">Ожидают ответа</h2>
               {pending.map((item) => (
                 <AssignmentCard
@@ -133,7 +133,7 @@ export function AssignedDocuments({ userId }: { userId: number }) {
             </section>
           )}
           {sent.length > 0 && (
-            <section className="space-y-3">
+            <section className="space-y-4">
               <h2 className="text-lg font-semibold">Отправленные документы</h2>
               {sent.map((item) => (
                 <AssignmentCard
@@ -145,7 +145,7 @@ export function AssignedDocuments({ userId }: { userId: number }) {
             </section>
           )}
           <Pages page={page} total={list.data.total} onPage={setPage} />
-        </>
+        </div>
       )}
     </div>
   );
