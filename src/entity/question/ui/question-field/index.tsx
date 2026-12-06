@@ -1,4 +1,5 @@
 "use client";
+import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
 
 export function QuestionField({
@@ -20,15 +21,12 @@ export function QuestionField({
         rows={2}
         onChange={(text) => onChange(text, checked)}
       />
-      <label className="inline-flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={checked}
-          onChange={(e) => onChange(value, e.currentTarget.checked)}
-        />{" "}
-        Правильный ответ<span className="sr-only"> — {label}</span>
-      </label>
+      <CheckboxField
+        field="Правильный ответ"
+        aria-label={`Правильный ответ — ${label}`}
+        checked={checked}
+        onChange={(event) => onChange(value, event.currentTarget.checked)}
+      />
     </fieldset>
   );
 }
