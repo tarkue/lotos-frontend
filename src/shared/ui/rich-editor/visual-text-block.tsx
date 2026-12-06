@@ -122,6 +122,26 @@ function markdownWithoutItem(
   };
 }
 
+function atVerticalBoundary(view: Editor["view"], direction: "up" | "down") {
+  const { doc, selection } = view.state;
+  const { $head } = selection;
+  if (
+    !selection.empty ||
+    !$head.parent.isTextblock ||
+    !view.endOfTextblock(direction)
+  )
+    return false;
+
+  const from = direction === "up" ? 0 : $head.after();
+  const to = direction === "up" ? $head.before() : doc.content.size;
+  let hasTextBlock = false;
+  doc.nodesBetween(from, to, (node) => {
+    if (node.isTextblock) hasTextBlock = true;
+    return !hasTextBlock;
+  });
+  return !hasTextBlock;
+}
+
 function splitMarkdown(editor: Editor) {
   const { selection, doc } = editor.state;
   const block = selection.$from.depth ? selection.$from.node(1) : null;
@@ -164,9 +184,11 @@ export function VisualTextBlock({
   allowH5p,
   maxLength,
   caret,
+  verticalCaret,
   onChange,
   onFinish,
   onBackspace,
+  onMoveVertically,
   onSplit,
   onAdvanced,
 }: {
@@ -176,9 +198,11 @@ export function VisualTextBlock({
   allowH5p?: boolean;
   maxLength?: number;
   caret?: { left: number; top: number };
+  verticalCaret?: { left: number; edge: "start" | "end" };
   onChange: (text: string) => void;
   onFinish: () => void;
   onBackspace: () => void;
+  onMoveVertically: (direction: "up" | "down", left: number) => void;
   onSplit: (left: string, right: string, following?: string) => boolean;
   onAdvanced: (insertion: Insertion, left: string, right: string) => void;
 }) {
@@ -254,7 +278,7 @@ export function VisualTextBlock({
     content: value,
     contentType: "markdown",
     immediatelyRender: false,
-    autofocus: focusOnMount ? "end" : false,
+    autofocus: focusOnMount ? (verticalCaret?.edge ?? "end") : false,
     editorProps: {
       handleKeyDown(view, event) {
         if (event.isComposing || event.defaultPrevented) return false;
@@ -314,6 +338,16 @@ export function VisualTextBlock({
             return true;
           }
         }
+        if (
+          unmodified &&
+          (event.key === "ArrowUp" || event.key === "ArrowDown")
+        ) {
+          const direction = event.key === "ArrowUp" ? "up" : "down";
+          if (atVerticalBoundary(view, direction)) {
+            onMoveVertically(direction, view.coordsAtPos(selection.head).left);
+            return true;
+          }
+        }
         if (event.key === "Enter" && unmodified) {
           const item = emptyListItem(selection);
           if (item) {
@@ -351,10 +385,20 @@ export function VisualTextBlock({
     },
     onCreate({ editor }) {
       editorRef.current = editor;
-      if (caret) {
+      if (caret || verticalCaret) {
         requestAnimationFrame(() => {
           if (editor.isDestroyed) return;
-          const hit = editor.view.posAtCoords(caret);
+          const { view } = editor;
+          const current = view.coordsAtPos(editor.state.selection.head);
+          const bounds = view.dom.getBoundingClientRect();
+          const point = caret ?? {
+            left: Math.min(
+              bounds.right - 1,
+              Math.max(bounds.left, verticalCaret?.left ?? current.left),
+            ),
+            top: (current.top + current.bottom) / 2,
+          };
+          const hit = view.posAtCoords(point);
           if (hit && editor.state.doc.resolve(hit.pos).parent.isTextblock) {
             editor.commands.setTextSelection(hit.pos);
           }
