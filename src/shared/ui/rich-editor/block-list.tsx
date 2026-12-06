@@ -439,6 +439,7 @@ export function BlockList({
                         <MarkdownContent
                           content={source + "\n\n" + definitions}
                           allowH5p={allowH5p}
+                          autoOpenH5p={false}
                         />
                       )}
                     </div>

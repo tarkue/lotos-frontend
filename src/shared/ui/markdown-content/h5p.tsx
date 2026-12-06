@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { api } from "../../api";
+import { useH5pFrameSource } from "./h5p-frame-source";
 import { useH5pFrameHeight } from "./h5p-frame-height";
 import { lumiFrameUrl } from "./lumi-url";
 import { Button } from "../button";
 
-import type { H5pContent } from "./h5p-value";
+import { h5pSource, type H5pContent } from "./h5p-value";
 
 function playerUrl(activity: Exclude<H5pContent, { type: "lumi" }>) {
   try {
@@ -48,9 +49,11 @@ function playerUrl(activity: Exclude<H5pContent, { type: "lumi" }>) {
 export function H5pActivity({
   activity,
   context,
+  autoOpen = true,
 }: {
   activity: H5pContent;
   context?: { courseId: number; homeworkId: number };
+  autoOpen?: boolean;
 }) {
   const label =
     activity.type === "package"
@@ -58,35 +61,24 @@ export function H5pActivity({
       : activity.type === "lumi"
         ? activity.title || "Lumi H5P"
         : "Верно / неверно";
-  const [src, setSrc] = useState<string>();
+  const [opened, setOpened] = useState(autoOpen);
+  const canOpen = activity.type !== "lumi" || Boolean(context);
+  const { src, loading, failed, retry } = useH5pFrameSource({
+    enabled: opened && canOpen,
+    key: JSON.stringify([h5pSource(activity), context?.courseId, context?.homeworkId]),
+    async resolveSource() {
+      if (activity.type !== "lumi") return playerUrl(activity);
+      if (!context) return;
+      const { ticket } = await api.h5p.playerSession(
+        context.courseId,
+        context.homeworkId,
+        activity.id,
+      );
+      return lumiFrameUrl(ticket)?.href;
+    },
+  });
   const { frame, height } = useH5pFrameHeight(src, 200);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  async function open() {
-    setLoading(true);
-    setError("");
-    try {
-      if (activity.type === "lumi" && context) {
-        const { ticket } = await api.h5p.playerSession(
-          context.courseId,
-          context.homeworkId,
-          activity.id,
-        );
-        const url = lumiFrameUrl(ticket);
-        if (!url) throw new Error();
-        setSrc(url.href);
-      } else if (activity.type !== "lumi") {
-        const url = playerUrl(activity);
-        if (!url) throw new Error();
-        setSrc(url);
-      }
-    } catch {
-      setError("Не удалось открыть упражнение. Обратитесь к преподавателю.");
-    } finally {
-      setLoading(false);
-    }
-  }
   return (
     <section className="my-3 overflow-hidden rounded-xl border border-base-border">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-base-raised p-3">
@@ -94,20 +86,23 @@ export function H5pActivity({
           <strong>Упражнение H5P</strong>
           <div className="text-sm text-dark-gray">{label}</div>
         </div>
-        {!src && (activity.type !== "lumi" || context) && (
+        {loading && <span role="status">Открываем упражнение…</span>}
+        {canOpen && !loading && !src && (
           <Button
             type="button"
             variant="ghost"
-            disabled={loading}
-            onClick={open}
+            onClick={() => {
+              setOpened(true);
+              retry();
+            }}
           >
-            {loading ? "Открываем…" : "Открыть упражнение"}
+            {failed ? "Повторить" : "Открыть упражнение"}
           </Button>
         )}
       </div>
-      {error && (
-        <p role="status" className="p-3">
-          {error}
+      {failed && (
+        <p role="alert" className="p-3">
+          Не удалось открыть упражнение.
         </p>
       )}
       {src && (
