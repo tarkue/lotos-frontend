@@ -151,7 +151,7 @@ function EditorTableView(props: NodeViewProps) {
   return (
     <NodeViewWrapper className="relative max-w-full">
       <div className="max-w-full p-0.5">
-        <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)_1.75rem] grid-rows-[auto_1.75rem] gap-1">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_1.75rem] grid-rows-[auto_1.75rem] gap-1">
           <div className="min-w-0 overflow-x-auto">
             <NodeViewContent<"table">
               as="table"
