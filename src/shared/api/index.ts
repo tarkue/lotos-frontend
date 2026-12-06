@@ -1,4 +1,5 @@
 import { H5pClient } from "./controllers/h5p.controller";
+import { DocumentRequestsClient } from "./controllers/document-requests.controller";
 import { AdminClient } from "./controllers/admin.controller";
 import { AIClient } from "./controllers/ai.controller";
 import { AuthClient } from "./controllers/auth.controller";
@@ -41,6 +42,7 @@ export class ApiClient {
   private baseURL: string;
   public auth: AuthClient;
   public users: UsersClient;
+  public documents: DocumentRequestsClient;
   public admin: AdminClient;
   public teacher: TeacherClient;
   public test: TestClient;
@@ -53,6 +55,7 @@ export class ApiClient {
     this.baseURL = baseURL;
     this.auth = new AuthClient(baseURL);
     this.users = new UsersClient(baseURL);
+    this.documents = new DocumentRequestsClient(baseURL);
     this.admin = new AdminClient(baseURL);
     this.teacher = new TeacherClient(baseURL);
     this.test = new TestClient(baseURL);
@@ -68,6 +71,7 @@ export class ApiClient {
     const clients = [
       this.users,
       this.admin,
+      this.documents,
       this.teacher,
       this.test,
       this.h5p,
