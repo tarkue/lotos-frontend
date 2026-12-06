@@ -14,7 +14,7 @@ export const Sidebar = forwardRef<
       {...props}
       ref={ref}
     >
-      <div className="flex flex-col bg-white border-r gap-4 px-4 py-5 md:h-[calc(100dvh-var(--header-height))] border-r-base-border w-full md:w-[333px] md:fixed top-(--header-height)">
+      <div className="flex flex-col bg-white border-r gap-4 px-4 py-5 md:h-[calc(100dvh-var(--header-height))] border-r-base-border w-full md:w-[333px] md:fixed md:top-(--header-height) overflow-y-auto">
         {children}
       </div>
     </aside>
