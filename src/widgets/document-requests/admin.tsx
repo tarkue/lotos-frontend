@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
+import { useModals } from "@/src/shared/ui/modal";
 import {
   Table,
   TableBody,
@@ -68,40 +69,46 @@ function Recipients({ id }: { id: number }) {
 
 export function AdminDocuments() {
   const [page, setPage] = useState(1);
-  const [create, setCreate] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const client = useQueryClient();
+  const { addModal, removeModal } = useModals();
   const list = useQuery({
     queryKey: ["published-documents", page],
     queryFn: () => api.documents.published(page),
   });
+  const createRequest = () => {
+    setMessage("");
+    const modalId = addModal({
+      title: "Новый запрос",
+      maxWidth: "700px",
+      className: "min-h-0 max-h-[calc(100dvh-2rem)] overflow-hidden",
+      fields: (
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-1 py-1">
+          <Publish
+            onPublished={() => {
+              removeModal(modalId);
+              setPage(1);
+              setOpen(null);
+              setMessage("Запрос опубликован");
+              void client.invalidateQueries({
+                queryKey: ["published-documents"],
+              });
+            }}
+          />
+        </div>
+      ),
+    });
+  };
+
   return (
     <div className="w-full min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Запросы документов</h1>
-        <Button
-          onClick={() => {
-            setCreate(!create);
-            setMessage("");
-          }}
-        >
-          {create ? "Закрыть форму" : "Создать запрос"}
+        <Button type="button" aria-haspopup="dialog" onClick={createRequest}>
+          Создать запрос
         </Button>
       </div>
-      {create && (
-        <Publish
-          onPublished={() => {
-            setCreate(false);
-            setPage(1);
-            setOpen(null);
-            setMessage("Запрос опубликован");
-            void client.invalidateQueries({
-              queryKey: ["published-documents"],
-            });
-          }}
-        />
-      )}
       {message && <p role="status">{message}</p>}
       {list.isError ? (
         <FetchError error={list.error} retry={() => list.refetch()} />

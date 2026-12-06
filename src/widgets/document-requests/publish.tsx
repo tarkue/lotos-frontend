@@ -90,14 +90,13 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
 
   return (
     <form
-      className="rounded-2xl bg-white p-4 sm:p-6 space-y-4"
+      className="min-w-0 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
         void form.handleSubmit();
       }}
     >
-      <h2 className="text-xl font-medium">Новый запрос</h2>
       <fieldset
         disabled={publish.isPending}
         className="flex min-w-0 flex-col gap-4"
