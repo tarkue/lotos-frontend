@@ -18,6 +18,7 @@ import { CommentList } from "@/src/widgets/comment-list";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isAxiosError } from "axios";
 import { HomeworkActionsBlock } from "@/src/widgets/homework-actions-block";
 import { HomeworkTable } from "@/src/widgets/homework-table";
 
@@ -97,13 +98,18 @@ async function fetchSubmissions(
   if (!role || Number.parseInt(role) == RoleType.STUDENT || !assignmentId)
     return undefined;
 
-  return await sfwr(
-    api.teacher.getHomeworkSubmissions,
-    courseId,
-    moduleId,
-    materialId,
-    assignmentId,
-  );
+  try {
+    return await sfwr(
+      api.teacher.getHomeworkSubmissions,
+      courseId,
+      moduleId,
+      materialId,
+      assignmentId,
+    );
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 403) return undefined;
+    throw error;
+  }
 }
 
 async function fetchTest(
@@ -143,6 +149,8 @@ export async function MaterialPage({
   const moduleId = Number.parseInt(slug[1]);
   const materialId = Number.parseInt(slug[2]);
 
+  const role = (await cookies()).get("role")?.value;
+  const canSubmitHomework = role === String(RoleType.STUDENT);
   const [material, homework] = await Promise.all([
     fetchMaterial(slug),
     fetchHomework(courseId, moduleId, materialId),
@@ -175,7 +183,7 @@ export async function MaterialPage({
         }
         bodyAction={
           <>
-            {homework && (
+            {homework && canSubmitHomework && (
               <Suspense fallback={<div>Загрузка...</div>}>
                 <HomeworkActionsBlock
                   homework={homework}
@@ -186,6 +194,7 @@ export async function MaterialPage({
               </Suspense>
             )}
             <FooterContentMaterialAction
+              homework={homework}
               material={material}
               courseId={slug[0]}
             />

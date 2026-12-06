@@ -1,3 +1,4 @@
+import { DocumentRequestsClient } from "./controllers/document-requests.controller";
 import { AdminClient } from "./controllers/admin.controller";
 import { AIClient } from "./controllers/ai.controller";
 import { AuthClient } from "./controllers/auth.controller";
@@ -29,13 +30,18 @@ const resolveApiBaseUrl = (): string => {
 };
 
 const resolvePublicApiBaseUrl = (): string => {
-  return process.env.NEXT_PUBLIC_API ?? process.env.SERVER_API_URL ?? DEFAULT_API_BASE_URL;
+  return (
+    process.env.NEXT_PUBLIC_API ??
+    process.env.SERVER_API_URL ??
+    DEFAULT_API_BASE_URL
+  );
 };
 
 export class ApiClient {
   private baseURL: string;
   public auth: AuthClient;
   public users: UsersClient;
+  public documents: DocumentRequestsClient;
   public admin: AdminClient;
   public teacher: TeacherClient;
   public test: TestClient;
@@ -47,6 +53,7 @@ export class ApiClient {
     this.baseURL = baseURL;
     this.auth = new AuthClient(baseURL);
     this.users = new UsersClient(baseURL);
+    this.documents = new DocumentRequestsClient(baseURL);
     this.admin = new AdminClient(baseURL);
     this.teacher = new TeacherClient(baseURL);
     this.test = new TestClient(baseURL);
@@ -61,6 +68,7 @@ export class ApiClient {
     const clients = [
       this.users,
       this.admin,
+      this.documents,
       this.teacher,
       this.test,
       this.student,
@@ -97,6 +105,13 @@ export class ApiClient {
       ? publicBaseURL
       : `${publicBaseURL}/`;
 
+    if (normalizedBaseURL.startsWith("/")) {
+      const resolved = new URL(
+        url,
+        "https://local.invalid" + normalizedBaseURL,
+      );
+      return resolved.pathname + resolved.search + resolved.hash;
+    }
     return new URL(url, normalizedBaseURL).toString();
   }
 

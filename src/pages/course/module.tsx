@@ -1,5 +1,4 @@
 import { TeacherAddLesson } from "@/src/features/create-lesson";
-import { DeleteModule } from "@/src/features/module-action/ui/delete";
 import { api } from "@/src/shared/api";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
@@ -12,12 +11,11 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MaterialPage } from "./material";
 import TestPage from "./test";
-import { SidebarPortal } from "@/src/shared/ui/sidebar";
+import { ModuleNavigation } from "./module-navigation";
 import { Typography } from "@/src/shared/ui/typography";
 import Link from "next/link";
 import { Icon } from "@/src/shared/ui/icon";
 import { MaterialList } from "@/src/entity/material";
-import { CourseAction } from "@/src/features/course-action";
 import { ModuleAction } from "@/src/features/module-action";
 
 export async function fetchModule(slug: [string, string]) {
@@ -89,7 +87,7 @@ export async function ModulePage({ slug }: { slug: string[] }) {
 
   return (
     <>
-      <SidebarPortal>
+      <ModuleNavigation>
         <div className="flex gap-3 p-3 bg-base-gray rounded-xl items-center">
           <Link
             href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
@@ -123,10 +121,10 @@ export async function ModulePage({ slug }: { slug: string[] }) {
             courseId={moduleFromCourse.course_id}
           />
         </div>
-      </SidebarPortal>
+      </ModuleNavigation>
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
-        <div className="flex flex-col gap-8 flex-1">
+        <div className="flex min-w-0 flex-col gap-8 flex-1">
           {/* Если это тест (длина slug 4) - показываем только тест */}
           {slug.length === 4 ? (
             <Suspense fallback={<Loader />}>

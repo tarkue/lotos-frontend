@@ -42,7 +42,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}
@@ -217,6 +217,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
         <UploadFile
           onFilesChange={handleFilesChange}
           accept="video/mp4,video/mpeg,video/quicktime,video/x-ms-wmv"
+          formatHint="MP4, MPEG, MOV или WMV"
           multiple={false}
           className={cn(isUploading && "opacity-50 pointer-events-none")}
         />
@@ -239,10 +240,6 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
           </Button>
         </div>
       )}
-
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: mp4, mov, wmv
-      </span>
 
       {material.has_tests && (
         <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">

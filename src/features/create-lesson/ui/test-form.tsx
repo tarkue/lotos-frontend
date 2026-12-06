@@ -1,9 +1,13 @@
 "use client";
 
 import { ModuleProps } from "@/src/entity/module";
-import { QuestionField } from "@/src/entity/question";
+import { QuestionEditor } from "@/src/entity/question";
 import { api } from "@/src/shared/api";
-import { QuestionType } from "@/src/shared/api/enum/question-type.enum";
+import {
+  questionDraft,
+  saveQuestions,
+  type QuestionDraft as Question,
+} from "@/src/entity/question/models/question-draft";
 import { MaterialType } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
@@ -12,21 +16,26 @@ import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
+import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
-export interface Question {
-  title: string;
-  fields: {
-    title: string;
-    isTrue: boolean;
-  }[];
-}
-
 type Mode = "init" | "ai" | "hand";
+
+function testErrorMessage(error: unknown) {
+  if (
+    isAxiosError(error) &&
+    error.response?.status === 403 &&
+    error.response.data?.detail === "You don't have access to this course"
+  ) {
+    return "Создатель курса или его редактор может добавлять тесты.";
+  }
+  return error instanceof Error ? error.message : "Неизвестная ошибка";
+}
 
 export const AddTestForm = ({ module }: ModuleProps) => {
   const [mode, setMode] = useState<Mode>("init");
+  const [saving, setSaving] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const { clear } = useModals();
@@ -127,32 +136,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
 
       setTestId(res.id);
 
-      const data: Question[] = res.questions.map((el) => ({
-        title: el.text,
-        fields: el.options.map((o) => ({
-          title: o.content,
-          isTrue: o.is_correct,
-        })),
-      }));
-
-      // Удаляем автоматически сгенерированные вопросы если нужно редактировать
-      if (res.questions && res.questions.length > 0) {
-        for (const q of res.questions) {
-          try {
-            await api.test.deleteQuestion(
-              module.course_id,
-              module.id,
-              newMaterialId,
-              q.test_id,
-              q.id,
-            );
-          } catch (deleteError) {
-            console.warn("Не удалось удалить вопрос:", deleteError);
-          }
-        }
-      }
-
-      setQuestions(data);
+      setQuestions(res.questions.map(questionDraft));
       setMode("ai");
       setCurrentQuestionIndex(0);
       toast({ title: "Тест сгенерирован 🎉" });
@@ -160,8 +144,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка генерации теста:", error);
       toast({
         title: "Ошибка генерации теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
     }
@@ -209,8 +192,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка при создании теста:", error);
       toast({
         title: "Ошибка создания теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
     }
@@ -252,10 +234,12 @@ export const AddTestForm = ({ module }: ModuleProps) => {
   };
 
   const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
       toast({ title: "Сохранение теста..." });
 
-      if (!materialId) {
+      if (!materialId || !testId) {
         toast({
           title: "Ошибка",
           description: "Материал не создан",
@@ -264,58 +248,13 @@ export const AddTestForm = ({ module }: ModuleProps) => {
         return;
       }
 
-      // Валидация вопросов
-      for (const [index, question] of questions.entries()) {
-        if (!question.title.trim()) {
-          toast({
-            title: `Вопрос ${index + 1}: текст не заполнен`,
-            variant: "warning",
-          });
-          return;
-        }
-
-        const validAnswers = question.fields.filter((f) => f.title.trim());
-        if (validAnswers.length === 0) {
-          toast({
-            title: `Вопрос ${index + 1}: нет заполненных ответов`,
-            variant: "warning",
-          });
-          return;
-        }
-
-        const correctAnswers = validAnswers.filter((f) => f.isTrue);
-        if (correctAnswers.length === 0) {
-          toast({
-            title: `Вопрос ${index + 1}: нет отмеченного правильного ответа`,
-            variant: "warning",
-          });
-          return;
-        }
-      }
-
-      for (const [index, question] of questions.entries()) {
-        const validAnswers = question.fields.filter((f) => f.title.trim());
-        const type =
-          validAnswers.filter((f) => f.isTrue).length > 1
-            ? QuestionType.MULTIPLE
-            : QuestionType.SINGLE;
-
-        await api.test.createQuestion(
-          module.course_id,
-          module.id,
-          materialId,
-          testId!,
-          {
-            text: question.title,
-            type,
-            position: index + 1,
-            options: validAnswers.map((q) => ({
-              content: q.title,
-              is_correct: q.isTrue,
-            })),
-          },
-        );
-      }
+      await saveQuestions(
+        [module.course_id, module.id, materialId, testId],
+        questions,
+        (index, saved) => {
+          setQuestions((prev) => prev.map((q, i) => (i === index ? saved : q)));
+        },
+      );
 
       await api.test.updateTest(
         module.course_id,
@@ -338,10 +277,11 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       console.error("Ошибка при сохранении теста:", error);
       toast({
         title: "Ошибка сохранения теста",
-        description:
-          error instanceof Error ? error.message : "Неизвестная ошибка",
+        description: testErrorMessage(error),
         variant: "warning",
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -373,31 +313,16 @@ export const AddTestForm = ({ module }: ModuleProps) => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Input
-        placeholder="Текст вопроса"
-        value={currentQuestion.title}
-        onChange={(e) => updateCurrentQuestion({ title: e.target.value })}
+    <fieldset disabled={saving} className="min-w-0 flex flex-col gap-4">
+      <QuestionEditor
+        key={currentQuestionIndex}
+        question={currentQuestion}
+        number={currentQuestionIndex + 1}
+        total={answersCount ?? 1}
+        onChange={updateCurrentQuestion}
       />
 
-      {currentQuestion.fields.map((field, index) => (
-        <QuestionField
-          key={`${currentQuestionIndex}-${index}`}
-          placeholder="Вариант ответа"
-          value={field.title}
-          checked={field.isTrue}
-          onChange={(e) => {
-            const newFields = [...currentQuestion.fields];
-            newFields[index] = {
-              title: e.target.value,
-              isTrue: e.target.checked,
-            };
-            updateCurrentQuestion({ fields: newFields });
-          }}
-        />
-      ))}
-
-      <div className="flex justify-between mt-4">
+      <div className="sticky bottom-0 z-10 flex justify-between border-t border-base-border bg-base py-3">
         <Button variant="ghost" onClick={handleBack}>
           Назад
         </Button>
@@ -408,6 +333,6 @@ export const AddTestForm = ({ module }: ModuleProps) => {
           <Button onClick={handleNext}>Далее</Button>
         )}
       </div>
-    </div>
+    </fieldset>
   );
 };

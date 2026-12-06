@@ -28,7 +28,7 @@ export const UserUpdateForm = ({
 }: {
   defaultValues: Pick<
     UserResponseDTO,
-    "email" | "last_name" | "first_name" | "patronymic"
+    "email" | "last_name" | "first_name" | "patronymic" | "group_name"
   >;
   buttons?: React.ReactNode;
 }) => {
@@ -48,12 +48,20 @@ export const UserUpdateForm = ({
           .optional()
           .nullable()
           .nonoptional(),
+        group_name: z.string().max(100).nullish(),
         email: z.email({ error: "Неправильно написана электронная почта." }),
       }),
     },
     onSubmit: async ({ value }) => {
       try {
-        await api.users.updateMyProfile(value);
+        const { first_name, last_name, patronymic, group_name } = value;
+        await api.users.updateMyProfile({
+          first_name,
+          last_name,
+          patronymic,
+          group_name,
+        });
+        toast({ title: "Данные профиля сохранены", variant: "success" });
       } catch {
         toast({
           title: "Некорректные данные",
@@ -87,7 +95,7 @@ export const UserUpdateForm = ({
         </div>
         <div className="flex flex-col w-full gap-4">
           <form.AppField
-            {...createFieldProps("group", "РИ-32", "text", "Группа")}
+            {...createFieldProps("group_name", "РИ-32", "text", "Группа")}
           />
           <form.AppField
             {...createFieldProps(

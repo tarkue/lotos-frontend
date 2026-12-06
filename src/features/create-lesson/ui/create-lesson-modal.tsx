@@ -45,7 +45,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
     } else if (lessonType === MaterialType.TEXT) {
       addModal({
         title: "Создать текстовый материал",
-        maxWidth: "700px",
+        fullScreen: true,
         fields: <LectureForm module={module} lessonTitle={title} />,
       });
     } else if (lessonType === MaterialType.PRESENTATION) {
@@ -57,7 +57,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
     } else if (lessonType === "test") {
       addModal({
         title: "Создать тест",
-        maxWidth: "700px",
+        fullScreen: true,
         fields: <AddTestForm module={module} />,
       });
     } else if (lessonType === "homework") {

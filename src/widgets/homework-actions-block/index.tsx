@@ -2,8 +2,7 @@
 
 import { HomeworkAction } from "@/src/features/homework-action";
 import { HomeworkStudentItemResponseDTO } from "@/src/shared/api/exports";
-import { Typography } from "@/src/shared/ui/typography";
-import { useState } from "react";
+import { CodeSolution } from "@/src/features/code-homework/solution";
 
 export function HomeworkActionsBlock({
   homework,
@@ -16,6 +15,8 @@ export function HomeworkActionsBlock({
   moduleId: number;
   materialId: number;
 }) {
+  if (homework.code_config)
+    return <CodeSolution key={homework.id} homework={homework} />;
   const hasSubmission = !!homework.submission;
   const isReviewed = homework.status === "reviewed";
   const canResubmit = homework.can_resubmit && isReviewed;

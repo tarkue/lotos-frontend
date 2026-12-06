@@ -9,6 +9,8 @@ export enum Endpoint {
   REGISTER = "/register",
   FORGET_PASSWORD = "forget-password",
   COURSES = "/catalog/courses",
+  ADMIN_DOCUMENTS = "/admin/documents",
+  PROFILE_DOCUMENTS = "/profile/documents",
   PROFILE = "/profile",
   PROGRESS = "/progress",
   PROGRESS_COURSE = `${PROGRESS}/{}`,

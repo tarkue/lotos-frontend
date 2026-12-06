@@ -15,6 +15,11 @@ const SubmissionStatusMap = {
   overdue: "Просрочено",
 } as const;
 
+const reviewLabels = {
+  [HomeworkReviewResult.CREDIT]: "Зачёт",
+  [HomeworkReviewResult.NO_CREDIT]: "Не зачёт",
+};
+
 export const HomeworkTable = ({
   submissions,
   courseId,
@@ -58,8 +63,8 @@ export const HomeworkTable = ({
           {
             key: "review_result",
             header: "Результат оценки",
-            cell: (v) =>
-              v == HomeworkReviewResult.CREDIT ? "Зачёт" : "Не зачёт",
+            cell: (_, { review_result }) =>
+              review_result ? reviewLabels[review_result] : "—",
           },
           {
             key: "text_answer",
