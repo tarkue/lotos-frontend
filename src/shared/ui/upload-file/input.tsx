@@ -9,6 +9,7 @@ import { Icon } from "../icon";
 export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   onFilesChange?: (files: File[]) => void;
   accept?: string;
+  formatHint?: string;
   multiple?: boolean;
   maxSize?: number;
 }
@@ -20,6 +21,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       isValid,
       onFilesChange,
       accept,
+      formatHint,
       multiple = true,
       maxSize,
       ...props
@@ -164,7 +166,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             Перетащите файлы, нажмите для выбора или просто вставьте
           </Typography.Body>
           <Typography.Caption className="text-light-gray">
-            {accept && `Допустимые форматы: ${accept}. До 10 МБ`}
+            {formatHint ??
+              (accept && `Допустимые форматы: ${accept}. До 10 МБ`)}
           </Typography.Caption>
         </div>
 

@@ -155,14 +155,11 @@ export const VideoLessonForm: React.FC<VideoLessonFormProps> = ({
         <UploadFile
           onFilesChange={handleFilesChange}
           accept="video/mp4,video/mpeg,video/quicktime,video/x-ms-wmv"
+          formatHint="MP4, MPEG, MOV или WMV"
           multiple={true}
           className={cn(isUploading && "opacity-50 pointer-events-none")}
         />
       )}
-
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: mp4, mov, wmv
-      </span>
 
       <div className="flex justify-end w-full">
         <Button
