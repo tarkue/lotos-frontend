@@ -134,6 +134,20 @@ a {
 .markdown-content :is(li.task-list-item, li.node-taskItem) {
   list-style: none;
 }
+.editor-block-row img:focus,
+.editor-block-row:focus-within img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.editor-block-row[data-draggable-image] img {
+  cursor: grab;
+}
+
+.editor-block-row[data-draggable-image] img:active {
+  cursor: grabbing;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .editor-block-control {
     opacity: 0;
