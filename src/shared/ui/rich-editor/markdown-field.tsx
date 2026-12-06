@@ -3,7 +3,6 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { Button } from "../button";
-import { Icon } from "../icon";
 import { Input } from "../input";
 import { Label } from "../label";
 import { TextArea } from "../textarea";
@@ -12,7 +11,7 @@ import { MarkdownContent } from "../markdown-content";
 import { activityIdPattern } from "../markdown-content/activity-id";
 import { blocks, inlineFormats, type Format } from "./commands";
 
-import { BlockPicker } from "./block-picker";
+import { BlockSuggestions, BlockTypeSelect } from "./block-picker";
 
 const formatLabels = ["B", "I", "Ссылка", "Σ"];
 
@@ -23,6 +22,7 @@ export interface RichEditorProps {
   rows?: number;
   allowH5p?: boolean;
   maxLength?: number;
+  compact?: boolean;
 }
 
 export function MarkdownField({
@@ -34,25 +34,89 @@ export function MarkdownField({
   maxLength,
   navigation,
   focusOnMount,
+  compact = false,
 }: RichEditorProps & { navigation?: ReactNode; focusOnMount?: boolean }) {
   const activityFieldId = useId();
+  const suggestionsId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
-  const [panel, setPanel] = useState<"blocks" | "image" | "h5p" | null>(null);
+  const [panel, setPanel] = useState<"image" | "h5p" | null>(null);
   const [activity, setActivity] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [slash, setSlash] = useState<{
+    start: number;
+    end: number;
+    query: string;
+  } | null>(null);
+  const [activeOption, setActiveOption] = useState(0);
+  const insertion = useRef<{
+    start: number;
+    end: number;
+    trigger: string;
+  } | null>(null);
+
+  function trackSlash(field: HTMLTextAreaElement) {
+    const caret = field.selectionStart;
+    const beforeCaret = field.value.slice(0, caret);
+    const command = beforeCaret.match(/(?:^|\n)\/([^\n/]{0,48})$/);
+    const codeFences = beforeCaret.match(/^ {0,3}(?:`{3,}|~{3,})/gm);
+    setSlash(
+      command &&
+        (codeFences?.length ?? 0) % 2 === 0 &&
+        caret === field.selectionEnd
+        ? {
+            start: caret - command[1].length - 1,
+            end: caret,
+            query: command[1],
+          }
+        : null,
+    );
+    setActiveOption(0);
+  }
+
+  function finishSlash(command: () => void) {
+    const field = source.current;
+    if (!field || !slash) return;
+    const { start, end } = slash;
+    insertion.current = { start, end, trigger: field.value.slice(start, end) };
+    setSlash(null);
+    command();
+  }
 
   function insert(format: Omit<Format, "label">, replaceSelection = false) {
     const field = source.current;
     if (!field) return;
     // Read the current draft and cursor even after an asynchronous upload.
-    const { selectionStart: start, selectionEnd: end, value: draft } = field;
+    const draft = field.value;
+    const saved = insertion.current;
+    const commandRange =
+      saved && draft.slice(saved.start, saved.end) === saved.trigger
+        ? saved
+        : null;
+    const start = commandRange?.start ?? field.selectionStart;
+    const end = commandRange?.end ?? field.selectionEnd;
     const text =
-      (!replaceSelection && draft.slice(start, end)) || format.sample;
-    const before = (format.block && start > 0 ? "\n\n" : "") + format.before;
-    const after = (format.after || "") + (format.block ? "\n\n" : "");
+      (!replaceSelection && !commandRange && draft.slice(start, end)) ||
+      format.sample;
+    const prefix = draft.slice(0, start);
+    const suffix = draft.slice(end);
+    const before =
+      (format.block && prefix
+        ? prefix.endsWith("\n\n")
+          ? ""
+          : prefix.endsWith("\n")
+            ? "\n"
+            : "\n\n"
+        : "") + format.before;
+    const after =
+      (format.after || "") +
+      (format.block && suffix && !suffix.startsWith("\n\n")
+        ? suffix.startsWith("\n")
+          ? "\n"
+          : "\n\n"
+        : "");
     const next =
       draft.slice(0, start) + before + text + after + draft.slice(end);
     if (maxLength !== undefined && next.length > maxLength) {
@@ -60,6 +124,8 @@ export function MarkdownField({
       return;
     }
     onChange(next);
+    insertion.current = null;
+    setSlash(null);
     setPanel(null);
     setError("");
     requestAnimationFrame(() => {
@@ -120,9 +186,21 @@ export function MarkdownField({
       : []),
   ];
 
-  function closePicker() {
-    setPanel(null);
-    source.current?.focus();
+  const suggestions = slash
+    ? blockCommands
+        .filter(({ label }) =>
+          label.toLowerCase().includes(slash.query.trim().toLowerCase()),
+        )
+        .map(({ label, select }) => ({
+          label,
+          select: () => finishSlash(select),
+        }))
+    : [];
+
+  function selectFromToolbar(select: () => void) {
+    insertion.current = null;
+    setSlash(null);
+    select();
   }
 
   return (
@@ -131,7 +209,7 @@ export function MarkdownField({
       className="min-w-0 w-full rounded-xl border border-base-border bg-white text-black"
     >
       <div className="flex flex-wrap gap-1 items-center justify-between border-b border-base-border p-2">
-        <strong className="px-1 text-sm">{label}</strong>
+        {!compact && <strong className="px-1 text-sm">{label}</strong>}
         {navigation}
         <Button
           type="button"
@@ -159,40 +237,31 @@ export function MarkdownField({
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap gap-1 items-center bg-base-raised p-2">
-            <Button
-              type="button"
-              variant="muted"
-              size="small"
-              disabled={uploading}
-              aria-expanded={panel === "blocks"}
-              onClick={() =>
-                panel === "blocks" ? closePicker() : openPanel("blocks")
-              }
-            >
-              <Icon glyph="add" size="16" color="dark-gray" />
-              Блок
-            </Button>
-            {inlineFormats.map((format, i) => {
-              return (
-                <Button
-                  key={format.label}
-                  type="button"
-                  variant="ghost"
-                  size="small"
-                  disabled={uploading}
-                  aria-label={format.label}
-                  title={format.label}
-                  onClick={() => insert(format)}
-                >
-                  {formatLabels[i]}
-                </Button>
-              );
-            })}
-          </div>
-          {panel === "blocks" && (
-            <div className="p-3">
-              <BlockPicker commands={blockCommands} onClose={closePicker} />
+          {!compact && (
+            <div className="flex flex-wrap gap-1 items-center bg-base-raised p-2">
+              <BlockTypeSelect
+                commands={blockCommands.map(({ label, select }) => ({
+                  label,
+                  select: () => selectFromToolbar(select),
+                }))}
+                disabled={uploading}
+              />
+              {inlineFormats.map((format, i) => {
+                return (
+                  <Button
+                    key={format.label}
+                    type="button"
+                    variant="ghost"
+                    size="small"
+                    disabled={uploading}
+                    aria-label={format.label}
+                    title={format.label}
+                    onClick={() => selectFromToolbar(() => insert(format))}
+                  >
+                    {formatLabels[i]}
+                  </Button>
+                );
+              })}
             </div>
           )}
           {(panel === "image" || panel === "h5p") && (
@@ -254,28 +323,63 @@ export function MarkdownField({
               {error}
             </p>
           )}
-          <TextArea
-            autoFocus={focusOnMount}
-            textareaRef={source}
-            aria-label={label}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            rows={rows}
-            maxLength={maxLength}
-            onKeyDown={(event) => {
-              if (
-                event.key === "/" &&
-                !event.nativeEvent.isComposing &&
-                !uploading &&
-                !event.currentTarget.value
-              ) {
-                event.preventDefault();
-                openPanel("blocks");
+          <div className="relative">
+            <TextArea
+              autoFocus={focusOnMount}
+              textareaRef={source}
+              aria-label={label}
+              aria-controls={slash ? suggestionsId : undefined}
+              aria-activedescendant={
+                slash && suggestions.length
+                  ? `${suggestionsId}-${activeOption}`
+                  : undefined
               }
-            }}
-            placeholder="Введите текст или нажмите /"
-            className="rounded-t-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary [&_textarea]:resize-y"
-          />
+              value={value}
+              onChange={(event) => {
+                insertion.current = null;
+                onChange(event.currentTarget.value);
+                if (!uploading) trackSlash(event.currentTarget);
+              }}
+              onClick={() => setSlash(null)}
+              onBlur={() => setSlash(null)}
+              rows={rows}
+              maxLength={maxLength}
+              onKeyDown={(event) => {
+                if (!slash || event.nativeEvent.isComposing) return;
+                if (
+                  event.key === "Escape" ||
+                  event.key === "ArrowLeft" ||
+                  event.key === "ArrowRight"
+                ) {
+                  setSlash(null);
+                  if (event.key === "Escape") event.stopPropagation();
+                } else if (
+                  (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+                  suggestions.length > 0
+                ) {
+                  event.preventDefault();
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setActiveOption(
+                    (index) =>
+                      (index + step + suggestions.length) % suggestions.length,
+                  );
+                } else if (event.key === "Enter" && suggestions[activeOption]) {
+                  event.preventDefault();
+                  suggestions[activeOption].select();
+                }
+              }}
+              placeholder="Введите текст или нажмите /"
+              className="rounded-t-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary [&_textarea]:resize-y"
+            />
+            {slash && (
+              <BlockSuggestions
+                id={suggestionsId}
+                commands={suggestions}
+                active={activeOption}
+                onHighlight={setActiveOption}
+              />
+            )}
+          </div>
         </>
       )}
     </section>

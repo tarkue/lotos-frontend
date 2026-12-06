@@ -1,5 +1,6 @@
 export interface DefaultFormModalProps {
   id: number;
+  fullScreen?: boolean;
   maxWidth?: `${number}px`;
   title?: string;
   description?: string;

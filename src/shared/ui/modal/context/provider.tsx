@@ -47,6 +47,7 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
           key={modal.id}
           id={modal.id}
           maxWidth={modal.maxWidth}
+          fullScreen={modal.fullScreen}
           title={modal.title}
         >
           <DefaultFormModal

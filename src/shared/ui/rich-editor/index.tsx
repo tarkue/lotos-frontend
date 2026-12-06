@@ -7,17 +7,24 @@ import { Typography } from "../typography";
 import { BlockList, type BlockRange } from "./block-list";
 import { MarkdownField, type RichEditorProps } from "./markdown-field";
 
-type SelectedBlock = BlockRange & { snapshot: string; separator?: string };
+type SelectedBlock = BlockRange & {
+  snapshot: string;
+  separator?: string;
+  autoFocus?: boolean;
+};
 
 export function RichEditor(props: RichEditorProps) {
   const { value, onChange, label, allowH5p, maxLength } = props;
   const [sourceMode, setSourceMode] = useState(false);
-  const [selected, setSelected] = useState<SelectedBlock | null>(null);
+  const [selected, setSelected] = useState<SelectedBlock | null>(() =>
+    value ? null : { start: 0, suffixLength: 0, separator: "", snapshot: "" },
+  );
 
   if (sourceMode) {
     return (
       <MarkdownField
         {...props}
+        compact={false}
         navigation={
           <Button
             type="button"
@@ -47,8 +54,8 @@ export function RichEditor(props: RichEditorProps) {
       key={start}
       {...props}
       label="Текст блока"
-      rows={3}
-      focusOnMount
+      rows={Math.min(props.rows ?? 3, 3)}
+      focusOnMount={selected.autoFocus}
       value={blockText}
       maxLength={
         maxLength === undefined
@@ -98,7 +105,11 @@ export function RichEditor(props: RichEditorProps) {
             selected?.separator === undefined ? selected?.start : undefined
           }
           editor={editor}
-          edit={(range) => setSelected({ ...range, snapshot: value })}
+          maxLength={maxLength}
+          onChange={onChange}
+          edit={(range) =>
+            setSelected({ ...range, snapshot: value, autoFocus: true })
+          }
         />
         {selected?.separator !== undefined && editor}
         {!selected && (
@@ -113,6 +124,7 @@ export function RichEditor(props: RichEditorProps) {
                 suffixLength: 0,
                 separator,
                 snapshot: value,
+                autoFocus: true,
               })
             }
           >
