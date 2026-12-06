@@ -68,10 +68,10 @@ function AssignmentCard({
   );
 }
 
-export function StudentDocuments({ studentId }: { studentId: number }) {
+export function AssignedDocuments({ userId }: { userId: number }) {
   const [page, setPage] = useState(1);
   const list = useQuery({
-    queryKey: ["assigned-documents", studentId, page],
+    queryKey: ["assigned-documents", userId, page],
     queryFn: () => api.documents.mine(page),
     gcTime: 0,
   });

@@ -76,6 +76,9 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
         </label>
         <fieldset className="space-y-2">
           <legend>Получатели</legend>
+          <p className="text-sm text-dark-gray">
+            Группы берём из профилей пользователей.
+          </p>
           <label className="flex gap-2">
             <input
               type="radio"
@@ -92,7 +95,7 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
               checked={scope === "all"}
               onChange={() => setScope("all")}
             />
-            Все ученики
+            Все пользователи
           </label>
           {scope === "groups" &&
             (groups.isError ? (
@@ -122,10 +125,7 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                 ))}
               </div>
             ) : (
-              <p>
-                Группы для документов пока не назначены. Откройте «Группы
-                учеников».
-              </p>
+              <p>Пользователи ещё не указали группы в профиле.</p>
             ))}
         </fieldset>
         <fieldset>

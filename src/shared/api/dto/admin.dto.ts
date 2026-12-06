@@ -7,8 +7,7 @@ export interface CreateUserRequestDTO {
   last_name: string;
   patronymic?: string | null;
   group_name?: string | null;
-  document_group_name?: string | null;
-  role: "student" | "teacher" | "admin";
+  role: RoleType;
 }
 
 export interface UpdateUserRequestDTO {
@@ -16,7 +15,6 @@ export interface UpdateUserRequestDTO {
   last_name?: string | null;
   patronymic?: string | null;
   group_name?: string | null;
-  document_group_name?: string | null;
   role?: string | null;
 }
 
@@ -31,7 +29,6 @@ export interface UserListResponseDTO {
   last_name: string;
   patronymic?: string | null;
   group_name?: string | null;
-  document_group_name?: string | null;
   role_id: RoleType;
   created_at: string;
 }

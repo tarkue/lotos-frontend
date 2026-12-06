@@ -14,7 +14,6 @@ import {
 } from "@/src/shared/ui/table";
 import { DownloadPdf } from "@/src/features/document-requests/file";
 import { FetchError, Pages, statusLabel } from "./common";
-import { DocumentGroups } from "./groups";
 import { Publish } from "./publish";
 
 function Recipients({ id }: { id: number }) {
@@ -33,7 +32,7 @@ function Recipients({ id }: { id: number }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Ученик</TableHead>
+              <TableHead>Получатель</TableHead>
               <TableHead>Ответ</TableHead>
             </TableRow>
           </TableHeader>
@@ -69,7 +68,6 @@ function Recipients({ id }: { id: number }) {
 
 export function AdminDocuments() {
   const [page, setPage] = useState(1);
-  const [manageGroups, setManageGroups] = useState(false);
   const [create, setCreate] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -82,25 +80,15 @@ export function AdminDocuments() {
     <div className="w-full min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Запросы документов</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            aria-expanded={manageGroups}
-            onClick={() => setManageGroups(!manageGroups)}
-          >
-            Группы учеников
-          </Button>
-          <Button
-            onClick={() => {
-              setCreate(!create);
-              setMessage("");
-            }}
-          >
-            {create ? "Закрыть форму" : "Создать запрос"}
-          </Button>
-        </div>
+        <Button
+          onClick={() => {
+            setCreate(!create);
+            setMessage("");
+          }}
+        >
+          {create ? "Закрыть форму" : "Создать запрос"}
+        </Button>
       </div>
-      {manageGroups && <DocumentGroups />}
       {create && (
         <Publish
           onPublished={() => {
