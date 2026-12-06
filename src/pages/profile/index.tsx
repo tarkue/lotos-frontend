@@ -31,7 +31,7 @@ export default async function ProfilePage() {
             {getFullName(user)}
           </Typography.Subtitle>
         </div>
-        <ProfileTab role={user.role_id} defaultValues={0} />
+        <ProfileTab defaultValues={0} />
         <UserAction.Logout />
       </SidebarPortal>
       <Container
