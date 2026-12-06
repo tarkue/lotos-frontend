@@ -95,12 +95,9 @@ export function RichEditor(props: RichEditorProps) {
   useEffect(() => {
     if (!canLeaveBlock) return;
     function finishOnOutsideClick(event: MouseEvent) {
-      if (
-        event.target instanceof Node &&
-        !surface.current?.contains(event.target)
-      ) {
+      const editorSurface = surface.current;
+      if (editorSurface && !event.composedPath().includes(editorSurface))
         setSelected(null);
-      }
     }
     document.addEventListener("click", finishOnOutsideClick);
     return () =>

@@ -254,11 +254,12 @@ export class TeacherClient extends BaseClient {
   }
 
   // Files
-  async uploadFile(file: File): Promise<FileResponseDTO> {
+  async uploadFile(file: File, signal?: AbortSignal): Promise<FileResponseDTO> {
     const formData = new FormData();
     formData.append("file", file);
 
     return await this.post("/teacher/files/upload", formData, {
+      signal,
       headers: {
         "Content-Type": "multipart/form-data",
       },

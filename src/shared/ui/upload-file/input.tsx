@@ -8,10 +8,11 @@ import { Icon } from "../icon";
 
 export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   onFilesChange?: (files: File[]) => void;
+  onFilesSelected?: (files: File[]) => void;
   accept?: string;
-  formatHint?: string;
   multiple?: boolean;
   maxSize?: number;
+  formatHint?: string;
 }
 
 export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
@@ -20,10 +21,12 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       className,
       isValid,
       onFilesChange,
+      onFilesSelected,
+      disabled,
       accept,
-      formatHint,
       multiple = true,
       maxSize,
+      formatHint,
       ...props
     },
     ref,
@@ -55,7 +58,12 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
 
     const handleFiles = useCallback(
       (newFiles: FileList | File[]) => {
+        if (disabled) return;
         const validFiles = Array.from(newFiles).filter(validateFile);
+        if (onFilesSelected) {
+          onFilesSelected(validFiles);
+          return;
+        }
         setFiles((prevFiles) => {
           const updatedFiles = multiple
             ? [...prevFiles, ...validFiles]
@@ -63,7 +71,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           return updatedFiles;
         });
       },
-      [multiple, validateFile],
+      [disabled, multiple, onFilesSelected, validateFile],
     );
 
     const removeFile = useCallback((index: number) => {
@@ -119,22 +127,6 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
     );
 
     useEffect(() => {
-      const element = ref && "current" in ref ? ref.current : null;
-      if (element) {
-        element.addEventListener(
-          "paste",
-          handlePaste as unknown as EventListener,
-        );
-        return () => {
-          element.removeEventListener(
-            "paste",
-            handlePaste as unknown as EventListener,
-          );
-        };
-      }
-    }, [handlePaste, ref]);
-
-    useEffect(() => {
       onFilesChange?.(files);
     }, [files, onFilesChange]);
 
@@ -147,6 +139,17 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             isValid === false && "border-error",
             className,
           )}
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled}
+          aria-label="Выбрать файл"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleClick();
+            }
+          }}
+          onPaste={handlePaste}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -159,6 +162,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             className="hidden"
             accept={accept}
             multiple={multiple}
+            disabled={disabled}
             onChange={handleInputChange}
             {...props}
           />
@@ -188,6 +192,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
                   </Typography.Caption>
                 </div>
                 <Button
+                  type="button"
+                  aria-label="Удалить файл"
                   onClick={() => removeFile(index)}
                   variant="ghost"
                   size="small"

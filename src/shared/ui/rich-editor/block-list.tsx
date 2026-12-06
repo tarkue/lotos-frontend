@@ -29,6 +29,7 @@ export interface BlockCaret {
   left: number;
   top: number;
   linkHref?: string;
+  mathLatex?: string;
 }
 
 const sourceOnly = new Set([
@@ -418,6 +419,10 @@ export function BlockList({
                           left: event.clientX,
                           top: event.clientY,
                           linkHref: linkHref ?? undefined,
+                          mathLatex:
+                            target.closest(".katex")
+                              ?.querySelector('annotation[encoding="application/x-tex"]')
+                              ?.textContent ?? undefined,
                         });
                       }}
                     >

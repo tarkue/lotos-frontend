@@ -29,11 +29,24 @@ import { blocks, type Format } from "./commands";
 import { EditorTaskItem } from "./task-item";
 import { EditorTable } from "./editor-table";
 import { EditorCodeBlock } from "./editor-code-block";
+import { EditorInputPopup } from "./editor-input-popup";
 import { LinkPopup, normalizeLink } from "./link-popup";
 import { useEditorPopupPosition } from "./popup-position";
 
 type Insertion = Format | "image";
-type EditorAction = Insertion | "link" | "inline-formula";
+type EditorAction = Insertion | "link" | "inline-formula" | "block-formula";
+type MathKind = "inlineMath" | "blockMath";
+type FormulaDraft = {
+  range: Range;
+  kind: MathKind;
+  latex: string;
+  editPos?: number;
+};
+
+function normalizeFormula(value: string) {
+  const latex = value.trim();
+  return latex && !latex.includes("$") ? latex : undefined;
+}
 type Slash = { from: number; to: number; query: string };
 
 const extensions = [
@@ -209,7 +222,7 @@ export function VisualTextBlock({
   const id = useId();
   const editorRef = useRef<Editor | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const [formula, setFormula] = useState<string | null>(null);
+  const [formula, setFormula] = useState<FormulaDraft | null>(null);
   const [link, setLink] = useState<{
     range: Range;
     value: string;
@@ -241,6 +254,7 @@ export function VisualTextBlock({
     { label: "Изображение", action: "image" },
     { label: "Ссылка", action: "link" },
     { label: "Формула в строке", action: "inline-formula" },
+    { label: "Формула отдельным блоком", action: "block-formula" },
   ];
   const filtered = slash
     ? entries.filter(({ label, action }) => {
@@ -288,6 +302,37 @@ export function VisualTextBlock({
     return true;
   }
 
+  function openFormula(current: Editor, kind: MathKind) {
+    const { from, to } = current.state.selection;
+    setLink(null);
+    setFormula({
+      kind,
+      range: { from, to },
+      latex: current.state.doc.textBetween(from, to, " "),
+    });
+  }
+
+  function editFormulaAt(
+    current: Editor,
+    positions: number[],
+    latexHint?: string,
+  ) {
+    for (const pos of positions) {
+      if (pos < 0 || pos >= current.state.doc.content.size) continue;
+      const node = current.state.doc.nodeAt(pos);
+      const kind = node?.type.name;
+      if (kind !== "inlineMath" && kind !== "blockMath") continue;
+      const latex = String(node?.attrs.latex ?? "");
+      if (latexHint !== undefined && latex.trim() !== latexHint.trim()) continue;
+      setLink(null);
+      setTools(false);
+      setSlash(null);
+      setFormula({ kind, range: { from: pos, to: pos + 1 }, latex, editPos: pos });
+      return true;
+    }
+    return false;
+  }
+
   function choose(insertion: EditorAction, command?: Slash | null) {
     const editor = editorRef.current;
     if (!editor) return;
@@ -298,8 +343,11 @@ export function VisualTextBlock({
       openLink(editor);
       return;
     }
-    if (insertion === "inline-formula") {
-      setFormula("");
+    if (insertion === "inline-formula" || insertion === "block-formula") {
+      openFormula(
+        editor,
+        insertion === "inline-formula" ? "inlineMath" : "blockMath",
+      );
       return;
     }
     if (
@@ -430,6 +478,34 @@ export function VisualTextBlock({
         }
         return false;
       },
+      handlePaste(view, event) {
+        const pasted = event.clipboardData?.getData("text/plain").trim();
+        if (!pasted || pasted.startsWith("/")) return false;
+        const href = normalizeLink(pasted);
+        const { state } = view;
+        const { empty, from, to, $from } = state.selection;
+        const linkMark = state.schema.marks.link;
+        if (
+          !href ||
+          !$from.parent.type.allowsMarkType(linkMark) ||
+          state.schema.marks.code.isInSet($from.marks())
+        )
+          return false;
+
+        const mark = linkMark.create({ href });
+        const tr = state.tr.setMeta("preventAutolink", true);
+        if (empty) {
+          const activeMarks = state.storedMarks ?? $from.marks();
+          tr.replaceSelectionWith(
+            state.schema.text(pasted, mark.addToSet(activeMarks)),
+            false,
+          );
+        } else {
+          tr.addMark(from, to, mark);
+        }
+        view.dispatch(tr.scrollIntoView());
+        return true;
+      },
       attributes: {
         role: "textbox",
         "aria-label": label,
@@ -454,6 +530,10 @@ export function VisualTextBlock({
             top: (current.top + current.bottom) / 2,
           };
           const hit = view.posAtCoords(point);
+          if (caret?.mathLatex !== undefined) {
+            const positions = hit ? [hit.inside, hit.pos, hit.pos - 1, 0] : [0];
+            if (editFormulaAt(editor, positions, caret.mathLatex)) return;
+          }
           if (hit && editor.state.doc.resolve(hit.pos).parent.isTextblock) {
             editor.commands.setTextSelection(hit.pos);
             if (caret?.linkHref) openLink(editor, hit.pos, caret.linkHref);
@@ -509,23 +589,24 @@ export function VisualTextBlock({
     editor,
     selector: ({ editor }) => ({
       marks: marks.map(({ name }) => Boolean(editor?.isActive(name))),
-      formula: editor?.isActive("blockMath") ?? false,
       inlineFormula: editor?.isActive("inlineMath") ?? false,
       image: editor?.isActive("image") ?? false,
       link: editor?.isActive("link") ?? false,
-      latex: String(editor?.getAttributes("blockMath").latex ?? ""),
-      inlineLatex: String(editor?.getAttributes("inlineMath").latex ?? ""),
       alt: String(editor?.getAttributes("image").alt ?? ""),
     }),
   });
 
-  function applyFormula() {
-    const latex = formula?.trim();
-    if (!editor || !latex || latex.includes("$")) return;
+  function applyFormula(latex: string) {
+    if (!editor || !formula) return;
+    const { kind, range, editPos } = formula;
     const chain = editor.chain().focus();
-    if (active?.inlineFormula) chain.updateInlineMath({ latex }).run();
-    else chain.insertInlineMath({ latex }).run();
-    setFormula(null);
+    const updated =
+      editPos === undefined
+        ? chain.insertContentAt(range, { type: kind, attrs: { latex } }).run()
+        : kind === "inlineMath"
+          ? chain.updateInlineMath({ pos: editPos, latex }).run()
+          : chain.updateBlockMath({ pos: editPos, latex }).run();
+    if (updated) setFormula(null);
   }
 
   function applyLink(href: string | null) {
@@ -620,9 +701,27 @@ export function VisualTextBlock({
             editor={editor}
             onClick={(event) => {
               const current = editorRef.current;
-              const anchor = (event.target as Element).closest("a[href]");
+              if (!current || !(event.target instanceof Element)) return;
+              const math = event.target.closest(
+                '[data-type="inline-math"], [data-type="block-math"]',
+              );
+              if (math) {
+                const hit = current.view.posAtCoords({
+                  left: event.clientX,
+                  top: event.clientY,
+                });
+                const pos = current.view.posAtDOM(math, 0);
+                const positions = hit
+                  ? [hit.inside, pos, hit.pos, pos - 1]
+                  : [pos, pos - 1];
+                const latex = math.getAttribute("data-latex") ?? undefined;
+                if (editFormulaAt(current, positions, latex))
+                  event.preventDefault();
+                return;
+              }
+              const anchor = event.target.closest("a[href]");
               const href = anchor?.getAttribute("href");
-              if (!current || !anchor || !href) return;
+              if (!anchor || !href) return;
               if (openLink(current, current.view.posAtDOM(anchor, 0), href))
                 event.preventDefault();
             }}
@@ -639,6 +738,33 @@ export function VisualTextBlock({
                 setLink(null);
                 if (restoreFocus) editor.commands.focus();
               }}
+            />
+          )}
+          {formula && editor && (
+            <EditorInputPopup
+              key={`${formula.kind}:${formula.range.from}:${formula.range.to}`}
+              icon={Sigma}
+              label={
+                formula.editPos === undefined
+                  ? "Вставить формулу"
+                  : "Редактировать формулу"
+              }
+              inputLabel="Формула LaTeX"
+              placeholder="a^2 + b^2"
+              applyLabel="Применить формулу"
+              initialValue={formula.latex}
+              getAnchorRect={() => {
+                const node =
+                  formula.editPos === undefined
+                    ? null
+                    : editor.view.nodeDOM(formula.editPos);
+                return node instanceof Element
+                  ? node.getBoundingClientRect()
+                  : posToDOMRect(editor.view, formula.range.from, formula.range.to);
+              }}
+              normalize={normalizeFormula}
+              onApply={applyFormula}
+              onDismiss={() => setFormula(null)}
             />
           )}
           {slash && (
@@ -695,51 +821,11 @@ export function VisualTextBlock({
             title="Формула в строке"
             pressed={active?.inlineFormula ?? false}
             onMouseDown={(event) => event.preventDefault()}
-            onPressedChange={() => setFormula(active?.inlineLatex ?? "")}
+            onPressedChange={() => editor && openFormula(editor, "inlineMath")}
           >
             <Sigma size={16} />
           </Toggle>
         </div>
-      )}
-      {formula !== null && (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Input
-            autoFocus
-            aria-label="Формула LaTeX"
-            placeholder="a^2 + b^2"
-            className="min-w-0 flex-1 bg-base"
-            value={formula}
-            onChange={(event) => setFormula(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                applyFormula();
-              }
-            }}
-          />
-          <Button type="button" size="small" onClick={applyFormula}>
-            Применить
-          </Button>
-          <Button
-            type="button"
-            size="small"
-            variant="muted"
-            onClick={() => setFormula(null)}
-          >
-            Отмена
-          </Button>
-        </div>
-      )}
-      {active?.formula && (
-        <Input
-          aria-label="Формула LaTeX"
-          value={active.latex}
-          className="mt-2 bg-base"
-          onChange={(event) => {
-            if (!event.target.value.includes("$"))
-              editor?.commands.updateBlockMath({ latex: event.target.value });
-          }}
-        />
       )}
       {active?.image && (
         <Input
