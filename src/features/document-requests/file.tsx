@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { useMutation } from "@tanstack/react-query";
 import { UploadFile } from "@/src/shared/ui/upload-file";
 import { Button } from "@/src/shared/ui/button";
+import { Icon } from "@/src/shared/ui/icon";
 
 export function errorMessage(error: unknown) {
   if (isAxiosError(error)) {
@@ -77,10 +78,12 @@ export function DownloadPdf({
   return (
     <div>
       <Button
-        variant="secondary"
+        type="button"
+        variant="muted"
         disabled={download.isPending}
         onClick={() => download.mutate()}
       >
+        <Icon glyph="download" size="20" color="black" />
         {children}
       </Button>
       {download.isError && <p role="alert">{errorMessage(download.error)}</p>}
