@@ -19,8 +19,9 @@ export interface BlockAction {
   disabled?: boolean;
 }
 
-function pressedShortcut(event: KeyboardEvent, isMac: boolean) {
-  if (event.shiftKey) return;
+export function pressedShortcut(event: KeyboardEvent) {
+  if (event.shiftKey || event.nativeEvent.isComposing) return;
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   if (event.altKey && !event.metaKey && !event.ctrlKey)
     return `Alt+${event.key}`;
   if (
@@ -118,7 +119,7 @@ export function BlockActions({
           setShowFormats(true);
           return;
         }
-        const shortcut = pressedShortcut(event, isMac);
+        const shortcut = pressedShortcut(event);
         const action = items.find(
           (item) => item.shortcut && item.shortcut === shortcut,
         );
