@@ -19,11 +19,13 @@ import "highlight.js/styles/github.css";
 export function MarkdownContent({
   content,
   allowH5p = false,
+  autoOpenH5p = true,
   taskScope,
   h5pContext,
 }: {
   content: string;
   allowH5p?: boolean;
+  autoOpenH5p?: boolean;
   taskScope?: string;
   h5pContext?: { courseId: number; homeworkId: number };
 }) {
@@ -108,6 +110,7 @@ export function MarkdownContent({
                   <H5pActivity
                     key={text.value}
                     activity={activity}
+                    autoOpen={autoOpenH5p}
                     context={h5pContext}
                   />
                 ) : (
