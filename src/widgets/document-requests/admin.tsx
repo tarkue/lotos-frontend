@@ -20,7 +20,7 @@ function Recipients({ id }: { id: number }) {
     return <FetchError error={list.error} retry={() => list.refetch()} />;
   if (list.isPending) return <p>Загрузка получателей…</p>;
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 [&_th]:px-1 sm:[&_th]:px-4">
       <h3 className="font-medium">Получатели ({list.data.total})</h3>
       <TableBuilder
         data={list.data.items}
