@@ -6,11 +6,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkFrontmatter from "remark-frontmatter";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
@@ -18,11 +13,7 @@ import { Button } from "../button";
 import { BlockTypeSelect } from "./block-picker";
 import { blocks as formats } from "./commands";
 
-const parser = unified()
-  .use(remarkParse)
-  .use(remarkFrontmatter)
-  .use(remarkGfm)
-  .use(remarkMath);
+import { blockParser } from "./block-parser";
 
 export interface BlockRange {
   start: number;
@@ -63,7 +54,7 @@ export function BlockList({
 }) {
   const blocks = useMemo(
     () =>
-      parser.parse(value).children.flatMap((node) => {
+      blockParser.parse(value).children.flatMap((node) => {
         const start = node.position?.start.offset;
         const end = node.position?.end.offset;
         return start === undefined || end === undefined

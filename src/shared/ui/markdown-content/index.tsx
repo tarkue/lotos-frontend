@@ -8,6 +8,7 @@ import rehypeHighlight from "rehype-highlight";
 import { Table } from "../table/table";
 import { parseH5p } from "./h5p-value";
 import { H5pActivity } from "./h5p";
+import { remarkVisualLineBreaks } from "./line-breaks";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github.css";
 
@@ -22,7 +23,13 @@ export function MarkdownContent({
     <div className="markdown-content min-w-0 w-full">
       <Markdown
         skipHtml
-        remarkPlugins={[remarkFrontmatter, remarkGfm, remarkMath, remarkBreaks]}
+        remarkPlugins={[
+          remarkFrontmatter,
+          remarkGfm,
+          remarkMath,
+          remarkBreaks,
+          remarkVisualLineBreaks,
+        ]}
         rehypePlugins={[
           [rehypeKatex, { trust: false, maxExpand: 500, maxSize: 20 }],
           [rehypeHighlight, { detect: false, plainText: ["h5p"] }],

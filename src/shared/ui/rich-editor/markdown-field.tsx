@@ -9,6 +9,7 @@ import { TextArea } from "../textarea";
 import { UploadFile } from "../upload-file";
 import { MarkdownContent } from "../markdown-content";
 import { h5pSource } from "../markdown-content/h5p-value";
+import { visualLineBreak } from "../markdown-content/line-breaks";
 import { H5pEditor } from "./h5p-editor";
 import { blocks, inlineFormats, type Format } from "./commands";
 
@@ -38,11 +39,13 @@ export function MarkdownField({
   compact = false,
   inline = false,
   onSplit,
+  initialPanel,
 }: RichEditorProps & {
   navigation?: ReactNode;
   focusOnMount?: boolean;
   inline?: boolean;
   onSplit?: (before: string, after: string) => boolean;
+  initialPanel?: "image" | "h5p";
 }) {
   const suggestionsId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
@@ -50,7 +53,9 @@ export function MarkdownField({
   const [tools, setTools] = useState(false);
   const [hasSelection, setHasSelection] = useState(false);
   const toolsId = useId();
-  const [panel, setPanel] = useState<"image" | "h5p" | null>(null);
+  const [panel, setPanel] = useState<"image" | "h5p" | null>(
+    initialPanel ?? null,
+  );
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -398,6 +403,34 @@ export function MarkdownField({
                 onKeyDown={(event) => {
                   if (event.nativeEvent.isComposing || event.defaultPrevented)
                     return;
+                  if (
+                    inline &&
+                    event.key === "Enter" &&
+                    event.shiftKey &&
+                    !event.altKey
+                  ) {
+                    event.preventDefault();
+                    setSlash(null);
+                    const field = event.currentTarget;
+                    const { selectionStart, selectionEnd } = field;
+                    const token = /^ {0,3}(?:`{3,}|~{3,}|\$\$)/.test(value)
+                      ? "\n"
+                      : visualLineBreak;
+                    const next =
+                      value.slice(0, selectionStart) +
+                      token +
+                      value.slice(selectionEnd);
+                    if (maxLength !== undefined && next.length > maxLength)
+                      return;
+                    onChange(next);
+                    requestAnimationFrame(() =>
+                      field.setSelectionRange(
+                        selectionStart + token.length,
+                        selectionStart + token.length,
+                      ),
+                    );
+                    return;
+                  }
                   if (!slash) {
                     if (
                       event.key === "Enter" &&

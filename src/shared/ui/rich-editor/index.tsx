@@ -7,6 +7,9 @@ import { Icon } from "../icon";
 import { Typography } from "../typography";
 import { h5pSource, parseH5p } from "../markdown-content/h5p-value";
 import { H5pEditor } from "./h5p-editor";
+import { canEditVisually } from "./block-parser";
+import { VisualTextBlock } from "./visual-text-block";
+import type { Format } from "./commands";
 import { BlockList, type BlockRange } from "./block-list";
 import { MarkdownField, type RichEditorProps } from "./markdown-field";
 
@@ -15,13 +18,23 @@ type SelectedBlock = BlockRange & {
   separator?: string;
   autoFocus?: boolean;
   h5p?: string;
+  visual?: boolean;
+  panel?: "image" | "h5p";
 };
 
 export function RichEditor(props: RichEditorProps) {
   const { value, onChange, label, allowH5p, maxLength } = props;
   const [sourceMode, setSourceMode] = useState(false);
   const [selected, setSelected] = useState<SelectedBlock | null>(() =>
-    value ? null : { start: 0, suffixLength: 0, separator: "", snapshot: "" },
+    value
+      ? null
+      : {
+          start: 0,
+          suffixLength: 0,
+          separator: "",
+          snapshot: "",
+          visual: true,
+        },
   );
 
   if (sourceMode) {
@@ -69,9 +82,54 @@ export function RichEditor(props: RichEditorProps) {
       separator,
       snapshot: committed + remainder,
       autoFocus: true,
+      visual: canEditVisually(right),
     });
     return true;
   }
+
+  const blockLimit =
+    maxLength === undefined
+      ? undefined
+      : maxLength - before.length - after.length - joiner.length;
+
+  function updateBlock(text: string) {
+    onChange(before + (text ? joiner + text : "") + after);
+  }
+
+  function openAdvanced(
+    insertion: Format | "image" | "h5p",
+    left: string,
+    right: string,
+  ) {
+    if (!selected) return;
+    const middle =
+      typeof insertion === "string"
+        ? ""
+        : insertion.before + insertion.sample + (insertion.after ?? "");
+    const text = [left, middle, right].filter(Boolean).join("\n\n");
+    if (blockLimit === undefined || text.length <= blockLimit)
+      updateBlock(text);
+    setSelected({
+      ...selected,
+      visual: false,
+      autoFocus: true,
+      panel: typeof insertion === "string" ? insertion : undefined,
+    });
+  }
+
+  const finish = (
+    <Button
+      type="button"
+      size="small"
+      variant="ghost"
+      aria-label="Готово"
+      title="Готово"
+      className="h-9 w-9 rounded-lg hover:bg-base-raised"
+      onClick={() => setSelected(null)}
+    >
+      <Icon glyph="done" size="16" color="dark-gray" />
+    </Button>
+  );
 
   const editor =
     selected &&
@@ -91,6 +149,19 @@ export function RichEditor(props: RichEditorProps) {
           setSelected(null);
         }}
       />
+    ) : selected.visual ? (
+      <VisualTextBlock
+        key={start}
+        label="Текст блока"
+        focusOnMount={selected.autoFocus}
+        value={blockText}
+        allowH5p={allowH5p}
+        maxLength={blockLimit}
+        onChange={updateBlock}
+        onSplit={splitBlock}
+        onAdvanced={openAdvanced}
+        navigation={finish}
+      />
     ) : (
       <MarkdownField
         key={start}
@@ -101,27 +172,10 @@ export function RichEditor(props: RichEditorProps) {
         focusOnMount={selected.autoFocus}
         onSplit={splitBlock}
         value={blockText}
-        maxLength={
-          maxLength === undefined
-            ? undefined
-            : maxLength - before.length - after.length - joiner.length
-        }
-        onChange={(text) =>
-          onChange(before + (text ? joiner + text : "") + after)
-        }
-        navigation={
-          <Button
-            type="button"
-            size="small"
-            variant="ghost"
-            aria-label="Готово"
-            title="Готово"
-            className="h-9 w-9 rounded-lg hover:bg-base-raised"
-            onClick={() => setSelected(null)}
-          >
-            <Icon glyph="done" size="16" color="dark-gray" />
-          </Button>
-        }
+        maxLength={blockLimit}
+        initialPanel={selected.panel}
+        onChange={updateBlock}
+        navigation={finish}
       />
     ));
 
@@ -171,7 +225,17 @@ export function RichEditor(props: RichEditorProps) {
           maxLength={maxLength}
           onChange={onChange}
           edit={(range, h5p) =>
-            setSelected({ ...range, h5p, snapshot: value, autoFocus: true })
+            setSelected({
+              ...range,
+              h5p,
+              snapshot: value,
+              autoFocus: true,
+              visual:
+                h5p === undefined &&
+                canEditVisually(
+                  value.slice(range.start, value.length - range.suffixLength),
+                ),
+            })
           }
         />
         {!selected && (
@@ -193,6 +257,7 @@ export function RichEditor(props: RichEditorProps) {
                 separator,
                 snapshot: value,
                 autoFocus: true,
+                visual: true,
               })
             }
           >
