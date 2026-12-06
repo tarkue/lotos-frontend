@@ -157,20 +157,18 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
           ))}
         </div>
       </fieldset>
-      <div className="flex flex-col gap-2 w-full">
-        <RichEditor
-          label="Описание задания"
-          value={description}
-          onChange={setDescription}
-          maxLength={5000}
-        />
-      </div>
+      <RichEditor
+        label="Описание задания"
+        value={description}
+        onChange={setDescription}
+        maxLength={5000}
+      />
       {kind === "h5p" ? (
         <section
           aria-label="Упражнение H5P"
-          className="min-w-0 space-y-2 rounded-lg border border-base-border p-3"
+          className="min-w-0 space-y-2"
         >
-          <p className="font-medium text-dark-gray">Упражнение H5P</p>
+          <p className="px-1 font-medium text-dark-gray">Упражнение H5P</p>
           {h5p && <p>{h5p.title || "Упражнение сохранено"}</p>}
           <LumiEditor
             courseId={module.course_id}

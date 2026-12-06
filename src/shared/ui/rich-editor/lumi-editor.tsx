@@ -82,7 +82,7 @@ export function LumiEditor({
         sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
         referrerPolicy="no-referrer"
         src={source.href}
-        className="block max-h-[min(65dvh,38rem)] w-full rounded-lg border border-base-border"
+        className="block max-h-[min(65dvh,38rem)] w-full border-0"
       />
     );
   }

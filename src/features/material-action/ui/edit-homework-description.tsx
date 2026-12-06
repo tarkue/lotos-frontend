@@ -35,7 +35,7 @@ export function EditHomeworkDescription({
   return (
     <div className="min-w-0 space-y-3">
       <div>
-        <p className="font-medium text-dark-gray">Тип домашнего задания</p>
+        <p className="px-1 font-medium text-dark-gray">Тип домашнего задания</p>
         <p>{h5p ? "H5P" : "Обычный"}</p>
       </div>
       <RichEditor
@@ -49,9 +49,9 @@ export function EditHomeworkDescription({
       {h5p && (
         <section
           aria-label="Упражнение H5P"
-          className="space-y-2 rounded-lg border border-base-border p-3"
+          className="min-w-0 space-y-2"
         >
-          <p className="font-medium text-dark-gray">
+          <p className="px-1 font-medium text-dark-gray">
             {h5p.title || "Упражнение H5P"}
           </p>
           <LumiEditor
