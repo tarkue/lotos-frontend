@@ -1,5 +1,6 @@
 "use client";
 
+import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
@@ -39,7 +40,14 @@ type SelectedBlock = BlockRange & {
 };
 
 export function RichEditor(props: RichEditorProps) {
-  const { value, onChange, label, maxLength } = props;
+  const { value, label, maxLength } = props;
+  const [history, setHistory] = useState<{
+    value: string;
+    past: string[];
+    future: string[];
+  }>({ value, past: [], future: [] });
+  const { past, future } =
+    history.value === value ? history : { past: [], future: [] };
   const [selected, setSelected] = useState<SelectedBlock | null>(() =>
     value
       ? null
@@ -53,6 +61,33 @@ export function RichEditor(props: RichEditorProps) {
   );
 
   const surface = useRef<HTMLElement>(null);
+
+  function onChange(next: string) {
+    if (next === value) return;
+    setHistory({ value: next, past: [...past.slice(-99), value], future: [] });
+    props.onChange(next);
+  }
+
+  function navigateHistory(redo: boolean) {
+    const next = (redo ? future : past).at(-1);
+    if (next === undefined) return;
+    setHistory({
+      value: next,
+      past: redo ? [...past, value] : past.slice(0, -1),
+      future: redo ? future.slice(0, -1) : [...future, value],
+    });
+    props.onChange(next);
+
+    const active = selected && !selected.panel && selected.h5p === undefined;
+    const blocks = active ? parseEditorBlocks(next) : [];
+    const neighbour = active && blocks.find((block) => block.end > selected.start);
+    if (neighbour) {
+      focusNeighbour(neighbour, next, undefined, (selected.revision ?? 0) + 1);
+    } else {
+      setSelected(null);
+      surface.current?.focus({ preventScroll: true });
+    }
+  }
   const canLeaveBlock = Boolean(
     selected && !selected.panel && selected.h5p === undefined,
   );
@@ -112,6 +147,7 @@ export function RichEditor(props: RichEditorProps) {
     block: ReturnType<typeof parseEditorBlocks>[number],
     snapshot: string,
     verticalCaret?: SelectedBlock["verticalCaret"],
+    revision?: number,
   ) {
     const { node, start, end } = block;
     if (
@@ -134,6 +170,7 @@ export function RichEditor(props: RichEditorProps) {
       snapshot,
       autoFocus: true,
       verticalCaret,
+      revision,
     });
   }
 
@@ -287,12 +324,61 @@ export function RichEditor(props: RichEditorProps) {
     <section
       ref={surface}
       aria-label={label}
+      tabIndex={-1}
+      onKeyDownCapture={(event) => {
+        const target = event.target;
+        if (
+          event.nativeEvent.isComposing ||
+          !(target instanceof Element) ||
+          target.closest("input, textarea, select") ||
+          event.altKey ||
+          event.metaKey === event.ctrlKey
+        )
+          return;
+        const isUndo = event.code === "KeyZ" || event.key.toLowerCase() === "z";
+        const isRedo =
+          (isUndo && event.shiftKey) ||
+          (event.ctrlKey && !event.shiftKey &&
+            (event.code === "KeyY" || event.key.toLowerCase() === "y"));
+        if (!isUndo && !isRedo) return;
+        event.preventDefault();
+        event.stopPropagation();
+        navigateHistory(isRedo);
+      }}
       className={cn("w-full min-w-0 text-black", props.compact && "px-2 py-1")}
     >
-      <div className="px-1 pb-2">
+      <div className="flex min-h-8 items-center justify-between gap-2 px-1 pb-2">
         <Typography.Body bold className="text-dark-gray">
           {label}
         </Typography.Body>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="size-7 rounded-md text-dark-gray"
+            disabled={!past.length}
+            aria-label="Отменить действие"
+            title="Отменить действие"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => navigateHistory(false)}
+          >
+            <Undo2 size={16} aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="none"
+            className="size-7 rounded-md text-dark-gray"
+            disabled={!future.length}
+            aria-label="Повторить действие"
+            title="Повторить действие"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => navigateHistory(true)}
+          >
+            <Redo2 size={16} aria-hidden />
+          </Button>
+        </div>
       </div>
       <div
         className={cn(

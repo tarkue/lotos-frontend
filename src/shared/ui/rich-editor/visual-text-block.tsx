@@ -39,6 +39,7 @@ const extensions = [
     hardBreak: false,
     codeBlock: false,
     trailingNode: false,
+    undoRedo: false,
     underline: false,
     link: { openOnClick: false, defaultProtocol: "https" },
   }),
