@@ -1,6 +1,5 @@
 "use client";
 import { cn } from "@/src/shared/libs/utils";
-import { Button } from "../../button";
 import { Typography } from "../../typography";
 import { useModal } from "../context/hooks";
 import { DefaultFormModalProps } from "../models/form-modal-props";
@@ -16,17 +15,7 @@ export const DefaultFormModal = ({
   fullScreen,
   scrollContent = true,
 }: DefaultFormModalProps) => {
-  const { close, dirty } = useModal(id);
-  const dismissal = (
-    <div className="ml-auto flex shrink-0 items-center gap-2">
-      {dirty && (
-        <Button type="button" variant="ghost" size="small" onClick={close}>
-          Отменить изменения
-        </Button>
-      )}
-      <CloseModal close={close} />
-    </div>
-  );
+  const { close } = useModal(id);
 
   if (fullScreen) {
     return (
@@ -34,7 +23,7 @@ export const DefaultFormModal = ({
         <div className="shrink-0 border-b border-base-border">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
             <Typography.Subtitle>{title}</Typography.Subtitle>
-            {dismissal}
+            <CloseModal close={close} />
           </div>
         </div>
         {scrollContent ? (
@@ -60,7 +49,7 @@ export const DefaultFormModal = ({
         {title && (
           <Typography.Subtitle className="w-full">{title}</Typography.Subtitle>
         )}
-        {dismissal}
+        <CloseModal close={close} />
       </div>
       {description && (
         <Typography.Body className="w-full text-base-500">

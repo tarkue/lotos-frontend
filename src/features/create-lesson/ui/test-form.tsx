@@ -14,7 +14,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
@@ -330,7 +330,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
         </Button>
 
         {currentQuestionIndex + 1 === answersCount ? (
-          <Button onClick={handleSave}>Сохранить</Button>
+          <ModalSaveButton onClick={handleSave} />
         ) : (
           <Button onClick={handleNext}>Далее</Button>
         )}

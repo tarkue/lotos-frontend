@@ -3,7 +3,7 @@ import { Material } from "@/src/entity/material";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
@@ -27,6 +27,8 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
     material.text_content || "",
   );
 
+  const [saving, setSaving] = useState(false);
+
   useModalDraft(title !== (material.title || "") || textContent !== (material.text_content || ""));
 
   const handleEditTest = () => {
@@ -44,6 +46,7 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
   };
 
   const handleSave = async () => {
+    if (saving) return;
     if (!title.trim()) {
       toast({
         title: "Ошибка",
@@ -62,6 +65,7 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
       return;
     }
 
+    setSaving(true);
     try {
       await api.teacher.updateMaterial(courseId, moduleId, material.id, {
         title,
@@ -82,6 +86,8 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
         description: "Не удалось обновить урок",
         variant: "error",
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -116,14 +122,13 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
             Редактировать тест
           </Button>
         )}
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
+          loading={saving}
           disabled={!title.trim() || !textContent.trim()}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

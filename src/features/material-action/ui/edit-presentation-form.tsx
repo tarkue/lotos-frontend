@@ -5,7 +5,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { UploadFile } from "@/src/shared/ui/upload-file";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
@@ -230,14 +230,12 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
             Редактировать тест
           </Button>
         )}
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={allFiles.length === 0}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

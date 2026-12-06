@@ -6,7 +6,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { UploadFile } from "@/src/shared/ui/upload-file";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
@@ -164,14 +164,12 @@ export const VideoLessonForm: React.FC<VideoLessonFormProps> = ({
       )}
 
       <div className="flex justify-end w-full">
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={uploadedFiles.length === 0}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

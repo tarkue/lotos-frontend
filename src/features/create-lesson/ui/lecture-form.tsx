@@ -2,8 +2,7 @@
 import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
-import { Button } from "@/src/shared/ui/button";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
@@ -70,14 +69,12 @@ export const LectureForm: React.FC<LectureFormProps> = ({
       />
 
       <div className="flex justify-end w-full gap-2">
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={!textContent.trim()}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );
