@@ -205,27 +205,13 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
         )}
       </div>
 
-      {allFiles.length === 0 && (
-        <UploadFile
-          onFilesChange={handleFilesChange}
-          accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
-          multiple={true}
-          className={cn(isUploading && "opacity-50 pointer-events-none")}
-        />
-      )}
-
-      {allFiles.length > 0 && (
-        <UploadFile
-          onFilesChange={handleFilesChange}
-          accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
-          multiple={true}
-          className={cn(isUploading && "opacity-50 pointer-events-none")}
-        />
-      )}
-
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: pptx, ppt, pdf
-      </span>
+      <UploadFile
+        onFilesChange={handleFilesChange}
+        accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
+        formatHint="PPTX, PPT или PDF"
+        multiple={true}
+        className={cn(isUploading && "opacity-50 pointer-events-none")}
+      />
 
       {material.has_tests && (
         <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
