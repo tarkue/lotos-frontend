@@ -5,12 +5,17 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type KeyboardEvent,
 } from "react";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
-import { BlockActions, type BlockAction } from "./block-actions";
+import {
+  BlockActions,
+  pressedShortcut,
+  type BlockAction,
+} from "./block-actions";
 import { textBlockFormats } from "./commands";
 
 import { canEditVisually, parseEditorBlocks } from "./block-parser";
@@ -88,6 +93,7 @@ export function BlockList({
   const [target, setTarget] = useState<Position | null>(null);
   const [message, setMessage] = useState("");
   const currentValue = useRef(liveValue);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     currentValue.current = liveValue;
   }, [liveValue]);
@@ -106,11 +112,21 @@ export function BlockList({
   }
 
   function replace(index: number, text: string) {
-    const { start, end } = blocks[index];
-    apply(value.slice(0, start) + text + value.slice(end));
+    const content = currentValue.current;
+    const start = getLiveStart(blocks[index].start);
+    const block = parseEditorBlocks(content).find(
+      (block) => block.start === start,
+    );
+    if (!block) return;
+    apply(content.slice(0, block.start) + text + content.slice(block.end));
   }
 
-  function move(fromIndex: number, targetIndex: number, after: boolean) {
+  function move(
+    fromIndex: number,
+    targetIndex: number,
+    after: boolean,
+    focus = false,
+  ) {
     const sourceBlock = blocks[fromIndex];
     const targetBlock = blocks[targetIndex];
     if (!sourceBlock || !targetBlock || sourceBlock === targetBlock) return;
@@ -138,6 +154,16 @@ export function BlockList({
       next += order[index] + separator;
     });
     apply(next);
+    if (!focus) return;
+    const start = parseEditorBlocks(next)[to]?.start;
+    if (start === undefined) return;
+    requestAnimationFrame(() => {
+      list.current
+        ?.querySelector<HTMLButtonElement>(
+          `button[data-block-start="${start}"]`,
+        )
+        ?.focus({ preventScroll: true });
+    });
   }
 
   function toggleMenu(start: number) {
@@ -149,13 +175,58 @@ export function BlockList({
 
   async function copy(index: number, cut: boolean) {
     setMessage("");
+    const content = currentValue.current;
+    const start = getLiveStart(blocks[index].start);
+    const block = parseEditorBlocks(content).find(
+      (block) => block.start === start,
+    );
+    if (!block) return;
     try {
-      await navigator.clipboard.writeText(blocks[index].source);
-      if (cut && currentValue.current === value) replace(index, "");
-      else setMenu(null);
+      await navigator.clipboard.writeText(block.source);
+      if (cut && currentValue.current === content) {
+        apply(content.slice(0, block.start) + content.slice(block.end));
+      } else {
+        setMenu(null);
+      }
     } catch {
       setMessage("Не удалось записать в буфер обмена.");
     }
+  }
+
+  function handleShortcut(
+    event: KeyboardEvent<HTMLDivElement>,
+    actions: BlockAction[],
+  ) {
+    const target = event.target;
+    if (
+      lockActions ||
+      event.defaultPrevented ||
+      !(target instanceof Element) ||
+      target.closest('input, textarea, select, [role="menu"]')
+    )
+      return;
+
+    const shortcut = pressedShortcut(event);
+    if (!shortcut) return;
+    const action = actions.find((item) => item.shortcut === shortcut);
+    if (!action || action.disabled) return;
+
+    if (shortcut === "Delete" && target.closest('[contenteditable="true"]'))
+      return;
+    if (shortcut === "Mod+C" || shortcut === "Mod+X") {
+      const selection = window.getSelection();
+      if (
+        (selection && !selection.isCollapsed) ||
+        event.currentTarget.querySelector(
+          ".selectedCell, .cm-selectionBackground",
+        )
+      )
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    action.select();
   }
 
   if (!blocks.length) return editor?.() ?? null;
@@ -165,7 +236,7 @@ export function BlockList({
       ? -1
       : blocks.findIndex(({ start }) => start >= insertAt);
   return (
-    <div>
+    <div ref={list}>
       {blocks.map(({ node, start, end, source }, index) => {
         const active = editor !== undefined && start === activeStart;
         const open = menu === start && !locked;
@@ -193,13 +264,13 @@ export function BlockList({
             label: "Вверх",
             shortcut: "Alt+ArrowUp",
             disabled: !canMove || index === firstMovable,
-            select: () => move(index, index - 1, false),
+            select: () => move(index, index - 1, false, true),
           },
           {
             label: "Вниз",
             shortcut: "Alt+ArrowDown",
             disabled: !canMove || index === blocks.length - 1,
-            select: () => move(index, index + 1, true),
+            select: () => move(index, index + 1, true, true),
           },
           {
             label: "Копировать",
@@ -261,7 +332,10 @@ export function BlockList({
         return (
           <Fragment key={start}>
             {index === insertionIndex && editor?.()}
-            <div className="relative min-w-0">
+            <div
+              className="relative min-w-0"
+              onKeyDownCapture={(event) => handleShortcut(event, actions)}
+            >
               <div
                 className={cn(
                   "editor-block-row flex min-w-0 items-start border-y border-transparent",
@@ -334,6 +408,12 @@ export function BlockList({
                         )
                           return;
                         if (anchor) event.preventDefault();
+                        if (!editable) {
+                          event.currentTarget.parentElement
+                            ?.querySelector<HTMLButtonElement>("[data-block-start]")
+                            ?.focus({ preventScroll: true });
+                          return;
+                        }
                         editBlock({
                           left: event.clientX,
                           top: event.clientY,
