@@ -12,6 +12,7 @@ import { VisualTextBlock } from "./visual-text-block";
 import type { Format } from "./commands";
 import { BlockList, type BlockRange } from "./block-list";
 import { ImageUpload } from "./image-upload";
+import { canEditVisually, parseEditorBlocks } from "./block-parser";
 
 interface RichEditorProps {
   value: string;
@@ -78,12 +79,17 @@ export function RichEditor(props: RichEditorProps) {
   const joiner = selected?.separator ?? "";
   const blockText = value.slice(start, end).slice(joiner.length);
 
-  function splitBlock(left: string, right: string) {
-    if (!left.trim()) return false;
-    const committed = before + joiner + left;
-    const separator = committed.endsWith("\n") ? "\n" : "\n\n";
+  function splitBlock(left: string, right: string, following?: string) {
+    if (!left.trim() && following === undefined) return false;
+    const committed = before + (left ? joiner + left : "");
+    const separator = left
+      ? committed.endsWith("\n")
+        ? "\n"
+        : "\n\n"
+      : joiner;
+    const rest = following ? "\n\n" + following + after : after;
     const remainder =
-      after && !/^\r?\n[ \t]*\r?\n/.test(after) ? "\n" + after : after;
+      rest && !/^\r?\n[ \t]*\r?\n/.test(rest) ? "\n" + rest : rest;
     const next = committed + (right ? separator + right : "") + remainder;
     if (maxLength !== undefined && next.length > maxLength) return false;
 
@@ -93,9 +99,43 @@ export function RichEditor(props: RichEditorProps) {
       suffixLength: remainder.length,
       separator,
       snapshot: committed + remainder,
+      revision: (selected?.revision ?? 0) + 1,
       autoFocus: true,
     });
     return true;
+  }
+
+  function removeEmptyBlock() {
+    const previousBlock = parseEditorBlocks(before).at(-1);
+    if (!previousBlock) return;
+    const {
+      node: previous,
+      start: previousStart,
+      end: previousEnd,
+    } = previousBlock;
+
+    const next = before.slice(0, previousEnd) + after;
+    onChange(next);
+    if (
+      !canEditVisually(previous) ||
+      (previous.type === "code" && previous.lang === "h5p")
+    ) {
+      setSelected(null);
+      requestAnimationFrame(() => {
+        surface.current
+          ?.querySelector<HTMLButtonElement>(
+            `button[data-block-start="${previousStart}"]`,
+          )
+          ?.focus();
+      });
+      return;
+    }
+    setSelected({
+      start: previousStart,
+      suffixLength: after.length,
+      snapshot: next,
+      autoFocus: true,
+    });
   }
 
   const blockLimit =
@@ -131,10 +171,17 @@ export function RichEditor(props: RichEditorProps) {
     )
       return;
     const snapshot = before + joiner + prefix + middle + suffix + after;
+    const insertionStart = before.length + joiner.length + prefix.length;
+    // Adjacent lists of the same type can parse as one block.
+    const containingBlock = parseEditorBlocks(snapshot).find(
+      ({ start, end }) => start <= insertionStart && insertionStart < end,
+    );
     onChange(snapshot);
     setSelected({
-      start: before.length + joiner.length + prefix.length,
-      suffixLength: suffix.length + after.length,
+      start: containingBlock?.start ?? insertionStart,
+      suffixLength: containingBlock
+        ? snapshot.length - containingBlock.end
+        : suffix.length + after.length,
       snapshot,
       revision: (selected.revision ?? 0) + 1,
       autoFocus: true,
@@ -209,6 +256,7 @@ export function RichEditor(props: RichEditorProps) {
         maxLength={blockLimit}
         onChange={updateBlock}
         onSplit={splitBlock}
+        onBackspace={removeEmptyBlock}
         onAdvanced={openAdvanced}
         caret={selected.caret}
         onFinish={() => setSelected(null)}

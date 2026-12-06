@@ -13,7 +13,7 @@ import { Button } from "../button";
 import { BlockTypeSelect } from "./block-picker";
 import { blocks as formats } from "./commands";
 
-import { blockParser, canEditVisually } from "./block-parser";
+import { canEditVisually, parseEditorBlocks } from "./block-parser";
 
 export interface BlockRange {
   start: number;
@@ -58,14 +58,13 @@ export function BlockList({
 }) {
   const blocks = useMemo(
     () =>
-      blockParser.parse(value).children.flatMap((node) => {
-        const start = node.position?.start.offset;
-        const end = node.position?.end.offset;
-        return start === undefined || end === undefined
-          ? []
-          : [{ node, start, end, source: value.slice(start, end) }];
-      }),
-    [value],
+      insertAt === undefined
+        ? parseEditorBlocks(value)
+        : [
+            ...parseEditorBlocks(value.slice(0, insertAt)),
+            ...parseEditorBlocks(value.slice(insertAt), insertAt),
+          ],
+    [insertAt, value],
   );
   const definitions = blocks
     .filter(
@@ -225,6 +224,7 @@ export function BlockList({
                   variant="ghost"
                   size="small"
                   aria-label={`Действия блока ${index + 1}`}
+                  data-block-start={start}
                   title={
                     canMove
                       ? "Действия блока · перетащите для перемещения"

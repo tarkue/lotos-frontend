@@ -28,3 +28,20 @@ export function canEditVisually(node: RootContent): boolean {
       return !("children" in node) || node.children.every(canEditVisually);
   }
 }
+
+export function parseEditorBlocks(value: string, offset = 0) {
+  return blockParser.parse(value).children.flatMap((node) => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    return start === undefined || end === undefined
+      ? []
+      : [
+          {
+            node,
+            start: start + offset,
+            end: end + offset,
+            source: value.slice(start, end),
+          },
+        ];
+  });
+}
