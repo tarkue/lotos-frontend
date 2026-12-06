@@ -141,12 +141,14 @@ function EditorTableView(props: NodeViewProps) {
 
   return (
     <NodeViewWrapper className="relative max-w-full">
-      <div className="max-w-full overflow-x-auto p-0.5">
-        <div className="inline-grid min-w-[9rem] grid-cols-[auto_1.75rem] grid-rows-[auto_1.75rem] gap-1 align-top">
-          <NodeViewContent<"table">
-            as="table"
-            className="w-full border-collapse bg-base [&_td]:min-w-14 [&_th]:min-w-14"
-          />
+      <div className="max-w-full p-0.5">
+        <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)_1.75rem] grid-rows-[auto_1.75rem] gap-1">
+          <div className="min-w-0 overflow-x-auto">
+            <NodeViewContent<"table">
+              as="table"
+              className="w-full border-collapse bg-base [&_td]:min-w-14 [&_th]:min-w-14"
+            />
+          </div>
           <Button
             type="button"
             contentEditable={false}

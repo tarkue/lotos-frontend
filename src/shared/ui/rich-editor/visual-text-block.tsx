@@ -216,9 +216,15 @@ export function VisualTextBlock({
     ...(allowH5p ? [{ label: "Упражнение H5P", action: "h5p" as const }] : []),
   ];
   const filtered = slash
-    ? entries.filter(({ label }) =>
-        label.toLowerCase().includes(slash.query.trim().toLowerCase()),
-      )
+    ? entries.filter(({ label, action }) => {
+        const query = slash.query.trim().toLowerCase();
+        return (
+          label.toLowerCase().includes(query) ||
+          (typeof action !== "string" &&
+            action.headingLevel !== undefined &&
+            query === `h${action.headingLevel}`)
+        );
+      })
     : [];
 
   function choose(insertion: Insertion, command?: Slash | null) {
@@ -229,13 +235,13 @@ export function VisualTextBlock({
     if (command) editor.commands.deleteRange(command);
     if (
       typeof insertion !== "string" &&
-      /^#{2,3} $/.test(insertion.before) &&
+      insertion.headingLevel !== undefined &&
       editor.state.selection.$from.depth === 1
     ) {
       editor
         .chain()
         .focus()
-        .setHeading({ level: insertion.before.length === 3 ? 2 : 3 })
+        .setHeading({ level: insertion.headingLevel })
         .run();
       return;
     }
@@ -340,7 +346,7 @@ export function VisualTextBlock({
         "aria-label": label,
         "aria-multiline": "true",
         autocapitalize: "sentences",
-        class: "min-h-7 px-2 py-0.5 outline-none",
+        class: "min-h-6 px-2 outline-none",
       },
     },
     onCreate({ editor }) {
@@ -439,7 +445,7 @@ export function VisualTextBlock({
         editor?.commands.focus();
       }}
     >
-      <div className="flex min-w-0 items-start gap-1">
+      <div className="editor-block-row flex min-w-0 items-start gap-1">
         <div ref={pickerRef} className="relative shrink-0">
           <Button
             type="button"
@@ -448,7 +454,7 @@ export function VisualTextBlock({
             aria-label="Добавить элемент"
             aria-expanded={tools}
             aria-controls={tools ? `${id}-picker` : undefined}
-            className="size-7 rounded-md hover:bg-base-sunken"
+            className="editor-block-control size-6 rounded-md text-dark-gray transition-opacity"
             onClick={() => {
               setSlash(null);
               setActiveOption(0);
@@ -487,7 +493,7 @@ export function VisualTextBlock({
           {!value && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0.5 left-2 text-light-gray"
+              className="pointer-events-none absolute top-0 left-2 text-light-gray"
             >
               Напишите текст или нажмите /
             </span>
@@ -518,7 +524,7 @@ export function VisualTextBlock({
           aria-label="Форматирование"
           title="Форматирование"
           aria-expanded={toolbarOpen}
-          className="size-7 shrink-0 rounded-md text-dark-gray hover:bg-base-sunken"
+          className="size-6 shrink-0 rounded-md text-dark-gray hover:bg-base-sunken"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setToolbarOpen(!toolbarOpen)}
         >

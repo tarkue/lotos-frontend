@@ -134,6 +134,20 @@ a {
 .markdown-content :is(li.task-list-item, li.node-taskItem) {
   list-style: none;
 }
+@media (hover: hover) and (pointer: fine) {
+  .editor-block-control {
+    opacity: 0;
+  }
+  .editor-block-row:hover .editor-block-control,
+  .editor-block-control:focus-visible,
+  .editor-block-control[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+.editor-block-row .numbered-code {
+  margin-block: 0.125rem;
+}
+
 .markdown-content a {
   color: var(--color-link);
   text-decoration: underline;
