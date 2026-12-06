@@ -29,7 +29,13 @@ export function QuestionEditor({
       </div>
       {question.fields.length > 0 && (
         <section aria-label="Варианты ответа" className="space-y-3">
-          <Typography.Subtitle>Варианты ответа</Typography.Subtitle>
+          <div className="space-y-1">
+            <Typography.Subtitle>Варианты ответа</Typography.Subtitle>
+            <p className="text-sm text-dark-gray">
+              Формулы LaTeX пишите между знаками <code>$</code>, например{" "}
+              <code>$x^2$</code>.
+            </p>
+          </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {question.fields.map((field, index) => (
               <QuestionField
