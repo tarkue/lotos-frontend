@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
 import { Icon } from "../icon";
 import { Typography } from "../typography";
@@ -54,7 +55,8 @@ export function RichEditor(props: RichEditorProps) {
       key={start}
       {...props}
       label="Текст блока"
-      rows={Math.min(props.rows ?? 3, 3)}
+      inline
+      rows={1}
       focusOnMount={selected.autoFocus}
       value={blockText}
       maxLength={
@@ -69,10 +71,13 @@ export function RichEditor(props: RichEditorProps) {
         <Button
           type="button"
           size="small"
-          variant="muted"
+          variant="ghost"
+          aria-label="Готово"
+          title="Готово"
+          className="h-9 w-9 rounded-lg hover:bg-base-raised"
           onClick={() => setSelected(null)}
         >
-          Готово
+          <Icon glyph="done" size="16" color="dark-gray" />
         </Button>
       }
     />
@@ -81,10 +86,15 @@ export function RichEditor(props: RichEditorProps) {
   return (
     <section
       aria-label={label}
-      className="w-full min-w-0 rounded-xl border border-base-border bg-base text-black"
+      className={cn(
+        "w-full min-w-0 text-black",
+        props.compact && "rounded-xl border border-base-border px-2 py-1",
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-border px-3 py-2">
-        <Typography.Body bold>{label}</Typography.Body>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
+        <Typography.Body bold className="text-dark-gray">
+          {label}
+        </Typography.Body>
         <Button
           type="button"
           size="small"
@@ -97,7 +107,7 @@ export function RichEditor(props: RichEditorProps) {
           Markdown
         </Button>
       </div>
-      <div className="space-y-3 p-3">
+      <div className="min-w-0 space-y-1">
         <BlockList
           value={selected?.snapshot ?? value}
           allowH5p={allowH5p}
@@ -116,7 +126,8 @@ export function RichEditor(props: RichEditorProps) {
           <Button
             type="button"
             size="small"
-            variant="muted"
+            variant="ghost"
+            className="rounded-md text-dark-gray hover:bg-base-raised"
             disabled={!roomToAppend}
             onClick={() =>
               setSelected({

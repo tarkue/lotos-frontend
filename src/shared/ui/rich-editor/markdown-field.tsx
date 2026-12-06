@@ -1,8 +1,10 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { cn } from "@/src/shared/libs/utils";
 import { api } from "../../api";
 import { Button } from "../button";
+import { Icon } from "../icon";
 import { Input } from "../input";
 import { Label } from "../label";
 import { TextArea } from "../textarea";
@@ -35,11 +37,19 @@ export function MarkdownField({
   navigation,
   focusOnMount,
   compact = false,
-}: RichEditorProps & { navigation?: ReactNode; focusOnMount?: boolean }) {
+  inline = false,
+}: RichEditorProps & {
+  navigation?: ReactNode;
+  focusOnMount?: boolean;
+  inline?: boolean;
+}) {
   const activityFieldId = useId();
   const suggestionsId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [hasSelection, setHasSelection] = useState(false);
+  const toolsId = useId();
   const [panel, setPanel] = useState<"image" | "h5p" | null>(null);
   const [activity, setActivity] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -128,6 +138,7 @@ export function MarkdownField({
     setSlash(null);
     setPanel(null);
     setError("");
+    setTools(false);
     requestAnimationFrame(() => {
       field.focus();
       field.setSelectionRange(
@@ -203,28 +214,63 @@ export function MarkdownField({
     select();
   }
 
+  const toolbarFormats = inlineFormats.map((format, index) => (
+    <Button
+      key={format.label}
+      type="button"
+      variant="ghost"
+      size="small"
+      disabled={uploading}
+      aria-label={format.label}
+      title={format.label}
+      className="rounded-md hover:bg-base-raised"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => selectFromToolbar(() => insert(format))}
+    >
+      {formatLabels[index]}
+    </Button>
+  ));
+
+  const picker = (
+    <BlockTypeSelect
+      commands={blockCommands.map(({ label, select }) => ({
+        label,
+        select: () => {
+          setTools(false);
+          selectFromToolbar(select);
+        },
+      }))}
+      disabled={uploading}
+    />
+  );
+
   return (
     <section
       aria-label={label}
-      className="min-w-0 w-full rounded-xl border border-base-border bg-white text-black"
+      className={cn(
+        "min-w-0 w-full text-black",
+        !inline && "rounded-xl border border-base-border bg-base",
+      )}
     >
-      <div className="flex flex-wrap gap-1 items-center justify-between border-b border-base-border p-2">
-        {!compact && <strong className="px-1 text-sm">{label}</strong>}
-        {navigation}
-        <Button
-          type="button"
-          size="small"
-          variant="ghost"
-          aria-pressed={preview}
-          disabled={uploading}
-          onClick={() => {
-            openPanel(null);
-            setPreview(!preview);
-          }}
-        >
-          {preview ? "К тексту" : "Предпросмотр"}
-        </Button>
-      </div>
+      {!inline && (
+        <div className="flex flex-wrap gap-1 items-center justify-between border-b border-base-border p-2">
+          {!compact && <strong className="px-1 text-sm">{label}</strong>}
+          {navigation}
+          <Button
+            type="button"
+            size="small"
+            variant="ghost"
+            aria-pressed={preview}
+            disabled={uploading}
+            onClick={() => {
+              openPanel(null);
+              setPreview(!preview);
+            }}
+          >
+            {preview ? "К тексту" : "Предпросмотр"}
+          </Button>
+        </div>
+      )}
       {preview ? (
         <div className="min-h-16 p-3">
           {value ? (
@@ -237,31 +283,10 @@ export function MarkdownField({
         </div>
       ) : (
         <>
-          {!compact && (
-            <div className="flex flex-wrap gap-1 items-center bg-base-raised p-2">
-              <BlockTypeSelect
-                commands={blockCommands.map(({ label, select }) => ({
-                  label,
-                  select: () => selectFromToolbar(select),
-                }))}
-                disabled={uploading}
-              />
-              {inlineFormats.map((format, i) => {
-                return (
-                  <Button
-                    key={format.label}
-                    type="button"
-                    variant="ghost"
-                    size="small"
-                    disabled={uploading}
-                    aria-label={format.label}
-                    title={format.label}
-                    onClick={() => selectFromToolbar(() => insert(format))}
-                  >
-                    {formatLabels[i]}
-                  </Button>
-                );
-              })}
+          {!inline && !compact && (
+            <div className="flex flex-wrap items-center gap-1 bg-base-raised p-2">
+              {picker}
+              {toolbarFormats}
             </div>
           )}
           {(panel === "image" || panel === "h5p") && (
@@ -323,62 +348,119 @@ export function MarkdownField({
               {error}
             </p>
           )}
-          <div className="relative">
-            <TextArea
-              autoFocus={focusOnMount}
-              textareaRef={source}
-              aria-label={label}
-              aria-controls={slash ? suggestionsId : undefined}
-              aria-activedescendant={
-                slash && suggestions.length
-                  ? `${suggestionsId}-${activeOption}`
-                  : undefined
-              }
-              value={value}
-              onChange={(event) => {
-                insertion.current = null;
-                onChange(event.currentTarget.value);
-                if (!uploading) trackSlash(event.currentTarget);
-              }}
-              onClick={() => setSlash(null)}
-              onBlur={() => setSlash(null)}
-              rows={rows}
-              maxLength={maxLength}
-              onKeyDown={(event) => {
-                if (!slash || event.nativeEvent.isComposing) return;
-                if (
-                  event.key === "Escape" ||
-                  event.key === "ArrowLeft" ||
-                  event.key === "ArrowRight"
-                ) {
-                  setSlash(null);
-                  if (event.key === "Escape") event.stopPropagation();
-                } else if (
-                  (event.key === "ArrowDown" || event.key === "ArrowUp") &&
-                  suggestions.length > 0
-                ) {
-                  event.preventDefault();
-                  const step = event.key === "ArrowDown" ? 1 : -1;
-                  setActiveOption(
-                    (index) =>
-                      (index + step + suggestions.length) % suggestions.length,
-                  );
-                } else if (event.key === "Enter" && suggestions[activeOption]) {
-                  event.preventDefault();
-                  suggestions[activeOption].select();
-                }
-              }}
-              placeholder="Введите текст или нажмите /"
-              className="rounded-t-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary [&_textarea]:resize-y"
-            />
-            {slash && (
-              <BlockSuggestions
-                id={suggestionsId}
-                commands={suggestions}
-                active={activeOption}
-                onHighlight={setActiveOption}
-              />
+          <div className={cn("relative", inline && "flex items-start gap-1")}>
+            {inline && (
+              <div className="relative shrink-0">
+                <Button
+                  type="button"
+                  size="small"
+                  variant="ghost"
+                  aria-label="Добавить элемент"
+                  aria-expanded={tools}
+                  aria-controls={tools ? toolsId : undefined}
+                  disabled={uploading}
+                  className="h-9 w-9 rounded-md hover:bg-base-raised"
+                  onClick={() => {
+                    setSlash(null);
+                    setTools(!tools);
+                  }}
+                >
+                  <Icon glyph="add" size="16" color="dark-gray" />
+                </Button>
+                {tools && (
+                  <div
+                    id={toolsId}
+                    className="absolute top-full left-0 z-20 w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-base-border bg-base p-2 shadow-md"
+                  >
+                    {picker}
+                  </div>
+                )}
+              </div>
             )}
+            <div className="relative min-w-0 flex-1">
+              <TextArea
+                autoFocus={focusOnMount}
+                textareaRef={source}
+                aria-label={label}
+                aria-controls={slash ? suggestionsId : undefined}
+                aria-activedescendant={
+                  slash && suggestions.length
+                    ? `${suggestionsId}-${activeOption}`
+                    : undefined
+                }
+                value={value}
+                onChange={(event) => {
+                  insertion.current = null;
+                  onChange(event.currentTarget.value);
+                  if (!uploading) trackSlash(event.currentTarget);
+                }}
+                onClick={() => {
+                  setSlash(null);
+                  setTools(false);
+                }}
+                onSelect={(event) => {
+                  const { selectionStart, selectionEnd } = event.currentTarget;
+                  setHasSelection(selectionStart !== selectionEnd);
+                }}
+                onBlur={() => {
+                  setSlash(null);
+                  setHasSelection(false);
+                }}
+                rows={rows}
+                maxLength={maxLength}
+                onKeyDown={(event) => {
+                  if (!slash || event.nativeEvent.isComposing) return;
+                  if (
+                    event.key === "Escape" ||
+                    event.key === "ArrowLeft" ||
+                    event.key === "ArrowRight"
+                  ) {
+                    setSlash(null);
+                    if (event.key === "Escape") event.stopPropagation();
+                  } else if (
+                    (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+                    suggestions.length > 0
+                  ) {
+                    event.preventDefault();
+                    const step = event.key === "ArrowDown" ? 1 : -1;
+                    setActiveOption(
+                      (index) =>
+                        (index + step + suggestions.length) %
+                        suggestions.length,
+                    );
+                  } else if (
+                    event.key === "Enter" &&
+                    suggestions[activeOption]
+                  ) {
+                    event.preventDefault();
+                    suggestions[activeOption].select();
+                  }
+                }}
+                placeholder="Напишите текст или нажмите /"
+                className={cn(
+                  "focus-within:ring-1 focus-within:ring-inset focus-within:ring-primary",
+                  inline
+                    ? "min-h-9 rounded-md bg-transparent px-2 py-1 [&_textarea]:field-sizing-content [&_textarea]:min-h-7 [&_textarea]:max-h-64 [&_textarea]:font-normal [&_textarea]:leading-7"
+                    : "rounded-t-none [&_textarea]:resize-y",
+                  inline &&
+                    value.startsWith("```") &&
+                    "bg-base-raised [&_textarea]:font-mono",
+                )}
+              />
+              {slash && (
+                <BlockSuggestions
+                  id={suggestionsId}
+                  commands={suggestions}
+                  active={activeOption}
+                />
+              )}
+              {inline && hasSelection && !slash && !tools && !uploading && (
+                <div className="absolute bottom-full left-0 z-20 mb-1 flex flex-wrap gap-1 rounded-lg border border-base-border bg-base p-1 shadow-md">
+                  {toolbarFormats}
+                </div>
+              )}
+            </div>
+            {inline && navigation}
           </div>
         </>
       )}
