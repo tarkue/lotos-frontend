@@ -213,12 +213,16 @@ export function BlockList({
 
     if (shortcut === "Delete" && target.closest('[contenteditable="true"]'))
       return;
-    if (
-      (shortcut === "Mod+C" || shortcut === "Mod+X") &&
-      (!window.getSelection()?.isCollapsed ||
-        event.currentTarget.querySelector(".selectedCell, .cm-selectionBackground"))
-    )
-      return;
+    if (shortcut === "Mod+C" || shortcut === "Mod+X") {
+      const selection = window.getSelection();
+      if (
+        (selection && !selection.isCollapsed) ||
+        event.currentTarget.querySelector(
+          ".selectedCell, .cm-selectionBackground",
+        )
+      )
+        return;
+    }
 
     event.preventDefault();
     event.stopPropagation();

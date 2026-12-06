@@ -27,8 +27,10 @@ export function pressedShortcut(event: KeyboardEvent) {
   if (
     !event.altKey &&
     (isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
-  )
-    return `Mod+${event.code.replace(/^Key/, "")}`;
+  ) {
+    const key = /^Key([A-Z])$/.exec(event.code)?.[1] ?? event.key;
+    return `Mod+${key.toUpperCase()}`;
+  }
   if (!event.altKey && !event.metaKey && !event.ctrlKey) return event.key;
 }
 
