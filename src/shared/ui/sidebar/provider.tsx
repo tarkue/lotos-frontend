@@ -27,9 +27,11 @@ export const SidebarProvider = ({ children }: SidebarProviderProps) => {
 
   return (
     <SidebarContext.Provider value={{ setOpened, setContent }}>
-      <div className="w-full h-max flex">
+      <div className="w-full h-max flex flex-col md:flex-row">
         <Sidebar>{content}</Sidebar>
-        <div className="w-full h-max px-4">{children}</div>
+        <div className="min-w-0 w-full h-max px-2 md:px-4 max-md:[&>div:first-child]:pt-0">
+          {children}
+        </div>
       </div>
     </SidebarContext.Provider>
   );
