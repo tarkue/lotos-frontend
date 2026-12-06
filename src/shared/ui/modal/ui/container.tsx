@@ -5,11 +5,13 @@ import { useModal } from "../context/hooks";
 export const ModalContainer = ({
   children,
   maxWidth,
+  title,
   id,
 }: {
   children: React.ReactNode;
   id: number;
   maxWidth?: `${number}px`;
+  title?: string;
 }) => {
   const { close } = useModal(id);
 
@@ -18,6 +20,7 @@ export const ModalContainer = ({
       <dialog
         role="dialog"
         aria-modal="true"
+        aria-label={title}
         open={true}
         style={{ maxWidth }}
         className={cn(
