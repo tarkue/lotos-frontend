@@ -17,8 +17,8 @@ import {
 } from "@/src/features/document-requests/file";
 
 const audiences = [
-  { value: "groups", label: "По группам" },
   { value: "all", label: "Все пользователи" },
+  { value: "groups", label: "По группам" },
 ] as const;
 
 function parseGroups(value: string) {
