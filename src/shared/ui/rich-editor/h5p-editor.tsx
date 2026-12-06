@@ -14,10 +14,6 @@ import {
   type H5pContent,
 } from "../markdown-content/h5p-value";
 
-const legacyModes = [
-  { value: "true-false", label: "Верно / неверно" },
-  { value: "package", label: "Опубликованный пакет" },
-];
 const answers = [
   { value: "true", label: "Верно" },
   { value: "false", label: "Неверно" },
@@ -42,16 +38,10 @@ export function H5pEditor({
   const lumiEnabled = Boolean(
     courseId && process.env.NEXT_PUBLIC_H5P_LUMI_ORIGIN,
   );
-  const modes =
-    lumiEnabled || initial?.type === "lumi"
-      ? [{ value: "lumi", label: "Редактор Lumi H5P" }, ...legacyModes]
-      : legacyModes;
   const [lumi, setLumi] = useState(
     initial?.type === "lumi" ? initial : undefined,
   );
-  const [mode, setMode] = useState<H5pContent["type"]>(
-    initial?.type ?? (lumiEnabled ? "lumi" : "true-false"),
-  );
+  const mode = initial?.type ?? "true-false";
   const [question, setQuestion] = useState(
     initial?.type === "true-false" ? initial.question : "",
   );
@@ -88,25 +78,6 @@ export function H5pEditor({
       aria-label="Редактор H5P"
       className="min-w-0 space-y-4 rounded-xl border border-base-border bg-base p-4 sm:p-5"
     >
-      <div className="space-y-2">
-        <Label htmlFor={fieldId + "-type"}>Тип упражнения H5P</Label>
-        <Select
-          inputId={fieldId + "-type"}
-          instanceId={fieldId + "-type"}
-          options={modes}
-          value={modes.find((option) => option.value === mode)}
-          isSearchable={false}
-          onChange={(option) =>
-            setMode(
-              option?.value === "lumi"
-                ? "lumi"
-                : option?.value === "package"
-                  ? "package"
-                  : "true-false",
-            )
-          }
-        />
-      </div>
       {mode === "lumi" ? (
         <>
           {lumi?.title && (

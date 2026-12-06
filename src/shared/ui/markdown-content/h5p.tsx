@@ -15,6 +15,10 @@ function playerUrl(activity: Exclude<H5pContent, { type: "lumi" }>) {
     const local =
       loopback.includes(origin.hostname) &&
       loopback.includes(window.location.hostname);
+    if (local && origin.hostname === window.location.hostname) {
+      origin.hostname =
+        origin.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    }
     if (
       origin.hostname === window.location.hostname ||
       origin.username ||

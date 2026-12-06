@@ -30,7 +30,7 @@ import { EditorTable } from "./editor-table";
 import { EditorCodeBlock } from "./editor-code-block";
 import { LinkPopup, normalizeLink } from "./link-popup";
 
-type Insertion = Format | "image" | "h5p";
+type Insertion = Format | "image";
 type EditorAction = Insertion | "link" | "inline-formula";
 type Slash = { from: number; to: number; query: string };
 
@@ -179,7 +179,6 @@ export function VisualTextBlock({
   label,
   handle,
   focusOnMount,
-  allowH5p,
   maxLength,
   caret,
   verticalCaret,
@@ -194,7 +193,6 @@ export function VisualTextBlock({
   label: string;
   handle?: ReactNode;
   focusOnMount?: boolean;
-  allowH5p?: boolean;
   maxLength?: number;
   caret?: BlockCaret;
   verticalCaret?: { left: number; edge: "start" | "end" };
@@ -239,7 +237,6 @@ export function VisualTextBlock({
     { label: "Изображение", action: "image" },
     { label: "Ссылка", action: "link" },
     { label: "Формула в строке", action: "inline-formula" },
-    ...(allowH5p ? [{ label: "Упражнение H5P", action: "h5p" as const }] : []),
   ];
   const filtered = slash
     ? entries.filter(({ label, action }) => {

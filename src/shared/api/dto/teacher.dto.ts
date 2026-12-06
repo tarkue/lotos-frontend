@@ -213,6 +213,11 @@ export interface TestsListResponseDTO {
   tests: TestSummaryResponseDTO[];
 }
 
+export interface HomeworkH5pActivityDTO {
+  id: string;
+  title: string;
+}
+
 export interface HomeworkCreateRequestDTO {
   description: string;
   allowed_formats: HomeworkSubmissionFormat[];
@@ -220,6 +225,7 @@ export interface HomeworkCreateRequestDTO {
 }
 
 export interface HomeworkResponseDTO {
+  h5p_activity?: HomeworkH5pActivityDTO | null;
   id: number;
   course_id: number;
   module_id: number;
@@ -267,6 +273,7 @@ export interface PaginatedHomeworkSubmissionsResponseDTO {
 }
 
 export interface HomeworkStudentItemResponseDTO {
+  h5p_activity?: HomeworkH5pActivityDTO | null;
   id: number;
   course_id: number;
   module_id: number;

@@ -20,7 +20,6 @@ export interface RichEditorProps {
   onChange: (value: string) => void;
   label: string;
   rows?: number;
-  allowH5p?: boolean;
   h5pCourseId?: number;
   showExistingH5p?: boolean;
   maxLength?: number;
@@ -36,11 +35,11 @@ type SelectedBlock = BlockRange & {
   autoFocus?: boolean;
   h5p?: string;
   surrounding?: { left: string; right: string };
-  panel?: "image" | "h5p";
+  panel?: "image";
 };
 
 export function RichEditor(props: RichEditorProps) {
-  const { value, onChange, label, allowH5p, maxLength } = props;
+  const { value, onChange, label, maxLength } = props;
   const [selected, setSelected] = useState<SelectedBlock | null>(() =>
     value
       ? null
@@ -169,7 +168,7 @@ export function RichEditor(props: RichEditorProps) {
   }
 
   function openAdvanced(
-    insertion: Format | "image" | "h5p",
+    insertion: Format | "image",
     left: string,
     right: string,
   ) {
@@ -235,26 +234,6 @@ export function RichEditor(props: RichEditorProps) {
     ? (handle?: ReactNode) =>
         selected.panel === "image" ? (
           <ImageUpload onInsert={insertMedia} onCancel={cancelMedia} />
-        ) : selected.panel === "h5p" ? (
-          <H5pEditor
-            courseId={props.h5pCourseId}
-            applyLabel="Вставить упражнение"
-            maxBlockLength={
-              blockLimit === undefined
-                ? undefined
-                : blockLimit -
-                  [selected.surrounding?.left, selected.surrounding?.right]
-                    .filter(Boolean)
-                    .reduce(
-                      (length, text) => length + (text?.length ?? 0) + 2,
-                      0,
-                    )
-            }
-            onCancel={cancelMedia}
-            onApply={(activity) =>
-              insertMedia("```h5p\n" + h5pSource(activity) + "\n```")
-            }
-          />
         ) : selected.h5p !== undefined ? (
           <H5pEditor
             courseId={props.h5pCourseId}
@@ -281,7 +260,6 @@ export function RichEditor(props: RichEditorProps) {
             handle={handle}
             focusOnMount={selected.autoFocus}
             value={blockText}
-            allowH5p={allowH5p}
             maxLength={blockLimit}
             onChange={updateBlock}
             onSplit={splitBlock}
@@ -332,7 +310,7 @@ export function RichEditor(props: RichEditorProps) {
           getLiveStart={getLiveStart}
           onFinish={() => setSelected(null)}
           lockActions={Boolean(selected?.panel || selected?.h5p !== undefined)}
-          allowH5p={allowH5p || props.showExistingH5p}
+          allowH5p={props.showExistingH5p}
           activeStart={
             selected?.separator === undefined ? selected?.start : undefined
           }
