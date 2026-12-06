@@ -346,7 +346,7 @@ export function VisualTextBlock({
         "aria-label": label,
         "aria-multiline": "true",
         autocapitalize: "sentences",
-        class: "min-h-6 px-2 outline-none",
+        class: "min-h-6 pr-2 outline-none",
       },
     },
     onCreate({ editor }) {
@@ -445,7 +445,7 @@ export function VisualTextBlock({
         editor?.commands.focus();
       }}
     >
-      <div className="editor-block-row flex min-w-0 items-start gap-1">
+      <div className="editor-block-row flex min-w-0 items-start">
         <div ref={pickerRef} className="relative shrink-0">
           <Button
             type="button"
@@ -493,7 +493,7 @@ export function VisualTextBlock({
           {!value && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-2 text-light-gray"
+              className="pointer-events-none absolute top-0 left-0 text-light-gray"
             >
               Напишите текст или нажмите /
             </span>
