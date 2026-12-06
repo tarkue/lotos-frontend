@@ -1,12 +1,12 @@
 "use client";
-import { Module, ModuleProps } from "@/src/entity/module";
+import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +18,8 @@ const ModalContent: React.FC<ModuleProps & { courseId: number }> = ({
   const router = useRouter();
   const { clear } = useModals();
   const [title, setTitle] = useState<string>(module.title);
+
+  useModalDraft(title !== module.title);
 
   const handleModal = async () => {
     try {
@@ -46,9 +48,7 @@ const ModalContent: React.FC<ModuleProps & { courseId: number }> = ({
           onChange={(e) => setTitle(e.currentTarget.value)}
         />
       </div>
-      <Button variant="primary" onClick={handleModal} className="w-min">
-        Сохранить
-      </Button>
+      <ModalSaveButton variant="primary" onClick={handleModal} className="w-min" />
     </>
   );
 };

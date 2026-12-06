@@ -1,3 +1,4 @@
+import { H5pClient } from "./controllers/h5p.controller";
 import { DocumentRequestsClient } from "./controllers/document-requests.controller";
 import { AdminClient } from "./controllers/admin.controller";
 import { AIClient } from "./controllers/ai.controller";
@@ -45,6 +46,7 @@ export class ApiClient {
   public admin: AdminClient;
   public teacher: TeacherClient;
   public test: TestClient;
+  public h5p: H5pClient;
   public student: StudentClient;
   public ai: AIClient;
   public course: CourseClient;
@@ -57,6 +59,7 @@ export class ApiClient {
     this.admin = new AdminClient(baseURL);
     this.teacher = new TeacherClient(baseURL);
     this.test = new TestClient(baseURL);
+    this.h5p = new H5pClient(baseURL);
     this.student = new StudentClient(baseURL);
     this.ai = new AIClient(baseURL);
     this.course = new CourseClient(baseURL);
@@ -71,6 +74,7 @@ export class ApiClient {
       this.documents,
       this.teacher,
       this.test,
+      this.h5p,
       this.student,
       this.ai,
       this.course,
@@ -105,6 +109,13 @@ export class ApiClient {
       ? publicBaseURL
       : `${publicBaseURL}/`;
 
+    if (normalizedBaseURL.startsWith("/")) {
+      const resolved = new URL(
+        url,
+        "https://local.invalid" + normalizedBaseURL,
+      );
+      return resolved.pathname + resolved.search + resolved.hash;
+    }
     return new URL(url, normalizedBaseURL).toString();
   }
 

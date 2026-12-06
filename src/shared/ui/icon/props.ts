@@ -24,6 +24,7 @@ export type glyphs =
   | "dislike-outline"
   | "done"
   | "download"
+  | "drag-handle"
   | "file"
   | "filter"
   | "homework"

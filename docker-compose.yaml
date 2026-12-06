@@ -4,6 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_H5P_PLAYER_ORIGIN: ${NEXT_PUBLIC_H5P_PLAYER_ORIGIN:-}
+        NEXT_PUBLIC_H5P_LUMI_ORIGIN: ${NEXT_PUBLIC_H5P_LUMI_ORIGIN:-}
     restart: always
     ports:
       - "5000:3000"

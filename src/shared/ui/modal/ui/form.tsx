@@ -12,8 +12,34 @@ export const DefaultFormModal = ({
   className,
   fields,
   buttons,
+  fullScreen,
+  scrollContent = true,
 }: DefaultFormModalProps) => {
   const { close } = useModal(id);
+
+  if (fullScreen) {
+    return (
+      <div className={cn("flex min-h-0 w-full flex-col bg-base", className)}>
+        <div className="shrink-0 border-b border-base-border">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+            <Typography.Subtitle>{title}</Typography.Subtitle>
+            <CloseModal close={close} />
+          </div>
+        </div>
+        {scrollContent ? (
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:px-6 sm:py-8">
+              {description && <Typography.Body>{description}</Typography.Body>}
+              {fields}
+              {buttons}
+            </div>
+          </div>
+        ) : (
+          fields
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

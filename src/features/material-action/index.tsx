@@ -7,6 +7,10 @@ import { DeleteMaterial } from "./ui/delete";
 import { StartTest } from "./ui/start-test";
 import { PrevMaterialAction } from "./ui/prev";
 import { NextMaterialAction } from "./ui/next";
+import {
+  MaterialType,
+  type HomeworkResponseDTO,
+} from "@/src/shared/api/exports";
 import { UpdateMaterial } from "./ui/update-material";
 
 export const MaterialAction = (props: MaterialActionProps) => {
@@ -27,7 +31,9 @@ export const MaterialAction = (props: MaterialActionProps) => {
   return <></>;
 };
 
-export const FooterContentMaterialAction = (props: MaterialActionProps) => {
+export const FooterContentMaterialAction = (
+  props: MaterialActionProps & { homework?: HomeworkResponseDTO },
+) => {
   const { role } = useAuth();
 
   if (role === RoleType.STUDENT) {
@@ -38,7 +44,9 @@ export const FooterContentMaterialAction = (props: MaterialActionProps) => {
   if (role === RoleType.ADMIN || role === RoleType.TEACHER) {
     return (
       <div className="w-full flex justify-end gap-2 flex-col md:flex-row">
-        {props.material.has_tests && <UpdateMaterial {...props} />}
+        {(props.material.has_tests ||
+          props.material.type === MaterialType.TEXT ||
+          props.homework) && <UpdateMaterial {...props} />}
       </div>
     );
   }

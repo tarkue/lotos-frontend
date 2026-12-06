@@ -52,6 +52,7 @@ export interface QuestionCreateRequestDTO {
 }
 
 export interface QuestionUpdateRequestDTO {
+  option_updates?: (AnswerOptionCreateDTO & { id: number })[];
   text?: string | null;
   type?: QuestionType | null;
   position?: number | null;

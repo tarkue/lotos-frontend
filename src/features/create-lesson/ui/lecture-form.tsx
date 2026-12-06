@@ -2,12 +2,10 @@
 import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
-import { Button } from "@/src/shared/ui/button";
-import { useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
-import { AddImageModal } from "./add-image-modal";
-import { TextArea } from "@/src/shared/ui/textarea";
+import { RichEditor } from "@/src/shared/ui/rich-editor";
 
 interface LectureFormProps extends ModuleProps {
   lessonTitle: string;
@@ -17,15 +15,10 @@ export const LectureForm: React.FC<LectureFormProps> = ({
   module,
   lessonTitle,
 }) => {
-  const { addModal, clear } = useModals();
+  const { clear } = useModals();
   const [textContent, setTextContent] = useState<string>("");
 
-  const handleAddImage = () => {
-    addModal({
-      title: "Добавить изображение",
-      fields: <AddImageModal />,
-    });
-  };
+  useModalDraft(Boolean(lessonTitle || textContent));
 
   const handleSave = async () => {
     if (!textContent.trim()) {
@@ -68,25 +61,20 @@ export const LectureForm: React.FC<LectureFormProps> = ({
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <TextArea
+      <RichEditor
+        label="Содержимое лекции"
         value={textContent}
-        onChange={(e) => setTextContent(e.target.value)}
-        placeholder="Введите содержимое лекции..."
-        rows={10}
+        onChange={setTextContent}
+        rows={9}
       />
 
       <div className="flex justify-end w-full gap-2">
-        <Button variant="ghost" onClick={handleAddImage} className="w-min">
-          Добавить изображение
-        </Button>
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={!textContent.trim()}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

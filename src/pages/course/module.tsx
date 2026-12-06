@@ -126,7 +126,7 @@ export async function ModulePage({ slug }: { slug: string[] }) {
       </SidebarPortal>
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
-        <div className="flex flex-col gap-8 flex-1">
+        <div className="min-w-0 flex flex-col gap-8 flex-1">
           {/* Если это тест (длина slug 4) - показываем только тест */}
           {slug.length === 4 ? (
             <Suspense fallback={<Loader />}>

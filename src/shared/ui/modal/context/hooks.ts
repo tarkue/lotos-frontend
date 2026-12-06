@@ -1,18 +1,23 @@
 "use client";
-import { useContext } from "react";
-import { ModalContext } from "./context";
+import { useContext, useEffect } from "react";
+import { ModalContext, ModalIdContext } from "./context";
 
-const useModals = () => useContext(ModalContext);
+export const useModals = () => useContext(ModalContext);
 
-const useModal = (id: number) => {
-  const { removeModal } = useModals();
-  const close = () => {
-    removeModal(id);
-  };
+export function useModal(id: number) {
+  const { dirtyIds, requestClose } = useModals();
+  return { close: () => requestClose(id), dirty: dirtyIds.has(id) };
+}
 
-  return {
-    close,
-  };
-};
+export function useModalDraft(dirty: boolean) {
+  const id = useContext(ModalIdContext);
+  const { clear, removeModal, setDraftDirty } = useModals();
 
-export { useModal, useModals };
+  useEffect(() => {
+    if (id === null) return;
+    setDraftDirty(id, dirty);
+    return () => setDraftDirty(id, false);
+  }, [dirty, id, setDraftDirty]);
+
+  return () => (id === null ? clear() : removeModal(id));
+}

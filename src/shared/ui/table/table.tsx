@@ -4,15 +4,19 @@ import * as React from "react";
 
 import { cn } from "@/src/shared/libs/utils";
 
+export const tableContainerClass =
+  "relative w-full min-w-0 overflow-x-auto rounded-2xl border border-base-border bg-white";
+export const tableClass = "w-full caption-bottom text-sm";
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto bg-white rounded-2xl border border-base-border"
+      className={tableContainerClass}
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn(tableClass, className)}
         {...props}
       />
     </div>

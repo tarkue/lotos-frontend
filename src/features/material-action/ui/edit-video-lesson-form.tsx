@@ -5,7 +5,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { UploadFile } from "@/src/shared/ui/upload-file";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
@@ -39,10 +39,12 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
   } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
+  useModalDraft(title !== (material.title || "") || existingFiles.length !== (material.files?.length ?? 0) || newFile !== null);
+
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}
@@ -217,6 +219,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
         <UploadFile
           onFilesChange={handleFilesChange}
           accept="video/mp4,video/mpeg,video/quicktime,video/x-ms-wmv"
+          formatHint="MP4, MPEG, MOV или WMV"
           multiple={false}
           className={cn(isUploading && "opacity-50 pointer-events-none")}
         />
@@ -240,10 +243,6 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
         </div>
       )}
 
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: mp4, mov, wmv
-      </span>
-
       {material.has_tests && (
         <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
           <Icon glyph="test" color="dark-gray" size="20" />
@@ -259,14 +258,12 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
             Редактировать тест
           </Button>
         )}
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={!currentFile}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

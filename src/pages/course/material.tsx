@@ -152,7 +152,7 @@ export async function MaterialPage({
     courseId,
     moduleId,
     materialId,
-    homework?.id,
+    homework?.h5p_activity ? undefined : homework?.id,
   );
 
   const test =
@@ -175,7 +175,7 @@ export async function MaterialPage({
         }
         bodyAction={
           <>
-            {homework && (
+            {homework && !homework.h5p_activity && (
               <Suspense fallback={<div>Загрузка...</div>}>
                 <HomeworkActionsBlock
                   homework={homework}
@@ -186,6 +186,7 @@ export async function MaterialPage({
               </Suspense>
             )}
             <FooterContentMaterialAction
+              homework={homework}
               material={material}
               courseId={slug[0]}
             />

@@ -6,7 +6,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { UploadFile } from "@/src/shared/ui/upload-file";
-import { useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
@@ -24,6 +24,8 @@ export const PresentationForm: React.FC<PresentationFormProps> = ({
     Array<{ id: number; name: string; file: File }>
   >([]);
   const [isUploading, setIsUploading] = useState(false);
+
+  useModalDraft(Boolean(lessonTitle || uploadedFiles.length));
 
   const handleFilesChange = async (files: File[]) => {
     if (files.length === 0) return;
@@ -151,23 +153,18 @@ export const PresentationForm: React.FC<PresentationFormProps> = ({
       <UploadFile
         onFilesChange={handleFilesChange}
         accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
+        formatHint="PPTX, PPT или PDF"
         multiple={true}
         className={cn(isUploading && "opacity-50 pointer-events-none")}
       />
 
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: pptx, ppt, pdf
-      </span>
-
       <div className="flex justify-end w-full">
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={uploadedFiles.length === 0}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

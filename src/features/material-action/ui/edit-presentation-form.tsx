@@ -5,7 +5,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { UploadFile } from "@/src/shared/ui/upload-file";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
@@ -37,10 +37,12 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
   >([]);
   const [isUploading, setIsUploading] = useState(false);
 
+  useModalDraft(title !== (material.title || "") || existingFiles.length !== (material.files?.length ?? 0) || newFiles.length > 0);
+
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}
@@ -205,27 +207,13 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
         )}
       </div>
 
-      {allFiles.length === 0 && (
-        <UploadFile
-          onFilesChange={handleFilesChange}
-          accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
-          multiple={true}
-          className={cn(isUploading && "opacity-50 pointer-events-none")}
-        />
-      )}
-
-      {allFiles.length > 0 && (
-        <UploadFile
-          onFilesChange={handleFilesChange}
-          accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
-          multiple={true}
-          className={cn(isUploading && "opacity-50 pointer-events-none")}
-        />
-      )}
-
-      <span className="text-sm text-base-500">
-        Поддерживаемые форматы: pptx, ppt, pdf
-      </span>
+      <UploadFile
+        onFilesChange={handleFilesChange}
+        accept=".pptx,.ppt,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/pdf"
+        formatHint="PPTX, PPT или PDF"
+        multiple={true}
+        className={cn(isUploading && "opacity-50 pointer-events-none")}
+      />
 
       {material.has_tests && (
         <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
@@ -242,14 +230,12 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
             Редактировать тест
           </Button>
         )}
-        <Button
+        <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={allFiles.length === 0}
           className="w-min"
-        >
-          Сохранить
-        </Button>
+        />
       </div>
     </div>
   );

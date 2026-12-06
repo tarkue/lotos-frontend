@@ -97,21 +97,146 @@ a {
 
 .markdown-content {
   font-family: var(--roboto-font);
-  font-size: 18px;
-  line-height: 140%;
-  word-break: break-all;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
+.markdown-content > * + * {
+  margin-top: 0.75em;
+}
+.markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.markdown-content h1 {
+  font-size: 1.65em;
+}
+.markdown-content h2 {
+  font-size: 1.4em;
+}
+.markdown-content h3 {
+  font-size: 1.2em;
+}
+.markdown-content ul {
+  list-style: disc;
+  padding-inline-start: 1.6em;
+}
+.markdown-content ol {
+  list-style: decimal;
+  padding-inline-start: 1.6em;
+}
+.markdown-content ul:is([data-type="taskList"], .contains-task-list:not(:has(> li:not(.task-list-item)))) {
+  padding-inline-start: 0;
+}
+.markdown-content li ul:is([data-type="taskList"], .contains-task-list) {
+  padding-inline-start: 1em;
+}
+.markdown-content :is(li.task-list-item, li.node-taskItem) {
+  list-style: none;
+}
+.editor-block-row img:focus,
+.editor-block-row:focus-within img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.editor-block-row[data-draggable-image] img {
+  cursor: grab;
+}
+
+.editor-block-row[data-draggable-image] img:active {
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .editor-block-control {
+    opacity: 0;
+  }
+  .editor-block-row:hover .editor-block-control,
+  .editor-block-control:focus-visible,
+  .editor-block-control[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+.code-indent-select .code-indent__control {
+  min-height: 1.5rem;
+  padding: 0 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+}
+.code-indent-select .code-indent__control--is-focused {
+  outline: 1px solid var(--color-light-gray);
+}
+.code-indent-select .code-indent__single-value,
+.code-indent-select .code-indent__dropdown-indicator {
+  color: var(--color-base-dark-gray);
+}
+.code-indent-select .code-indent__dropdown-indicator svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.code-indent-select .code-indent__option {
+  justify-content: center;
+  padding-inline: 0.25rem;
+  font-size: 0.6875rem;
+}
+.editor-block-row .numbered-code {
+  margin-block: 0.125rem;
+}
+
+.markdown-content a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+.markdown-content blockquote {
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--color-base-border);
+  color: var(--color-dark-gray);
+}
 .markdown-content img {
-  padding: 32px;
-  width: 100%;
+  max-width: 100%;
   height: auto;
-  max-width: 1000px;
-  margin: 0 auto;
 }
-
-.markdown-content p {
-  margin-bottom: 24px;
+.markdown-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.75em;
+  border-radius: 0.5em;
+  background: var(--color-base-raised);
+}
+.markdown-content .code-line-layout pre {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+}
+.markdown-content .code-line-layout pre > code {
+  display: block;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.markdown-content :not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.25em;
+  background: var(--color-base-raised);
+}
+.markdown-content table :is(td, th) {
+  min-width: 3.5rem;
+  padding: 0.4em 0.7em;
+  border: 1px solid var(--color-base-border);
+}
+.markdown-content th {
+  background: var(--color-base-raised);
+}
+.markdown-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.2em;
 }
 
 .media-time-range {

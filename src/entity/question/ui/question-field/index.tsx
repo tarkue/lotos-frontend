@@ -1,53 +1,49 @@
 "use client";
-import { cn } from "@/src/shared/libs/utils";
-import { Checkbox } from "@/src/shared/ui/checkbox";
-import { Input } from "@/src/shared/ui/input";
-import { forwardRef, useId } from "react";
+import { CheckboxField } from "@/src/shared/ui/checkbox";
+import { useId } from "react";
+import { TextArea } from "@/src/shared/ui/textarea";
 
-export const QuestionField = forwardRef<
-  HTMLInputElement,
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { name?: string }
->(({ className, checked, name, onChange, ...props }, ref) => {
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (onChange) onChange(event);
-  };
+export function QuestionField({
+  value,
+  checked,
+  label,
+  onChange,
+}: {
+  value: string;
+  checked: boolean;
+  label: string;
+  onChange: (value: string, checked: boolean) => void;
+}) {
   const id = useId();
+
   return (
-    <fieldset className={cn("flex gap-2 items-center w-full", className)}>
-      <Input
-        name={name}
-        className="w-full"
-        id={id}
-        ref={ref}
-        onChange={handleChange}
-        {...props}
-      />
-      <div className="h-4 w-4">
-        <Checkbox
-          id={id + "-checkbox"}
-          name={name}
+    <fieldset className="min-w-0 overflow-visible rounded-xl border border-base-border">
+      <div className="space-y-2 px-2 py-2">
+        <label htmlFor={id} className="px-1 font-medium text-dark-gray">
+          {label}
+        </label>
+        <TextArea
+          id={id}
+          rows={1}
+          className="px-3 py-2 focus-within:ring-1 focus-within:ring-primary"
+          placeholder="Введите ответ"
+          value={value}
+          onChange={(event) =>
+            onChange(
+              event.currentTarget.value.replace(/[\r\n]+/g, " "),
+              checked,
+            )
+          }
+        />
+      </div>
+      <div className="rounded-b-xl border-t border-base-border bg-base-raised px-3 py-2">
+        <CheckboxField
+          field="Правильный ответ"
+          aria-label={`Правильный ответ — ${label}`}
           checked={checked}
-          onChange={(e) => {
-            // Создаем синтетическое событие для input
-            const syntheticEvent = {
-              ...e,
-              currentTarget: {
-                ...e.currentTarget,
-                value: props.value || "",
-                checked: e.currentTarget.checked,
-              },
-              target: {
-                ...e.currentTarget,
-                value: props.value || "",
-                checked: e.currentTarget.checked,
-              },
-            } as React.ChangeEvent<HTMLInputElement>;
-            if (onChange) onChange(syntheticEvent);
-          }}
+          onChange={(event) => onChange(value, event.currentTarget.checked)}
         />
       </div>
     </fieldset>
   );
-});
-
-QuestionField.displayName = "QuestionField";
+}

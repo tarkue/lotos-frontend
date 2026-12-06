@@ -15,6 +15,7 @@ import {
   EnrolledStudentsListResponse,
   FileResponseDTO,
   HomeworkCreateRequestDTO,
+  HomeworkH5pActivityDTO,
   HomeworkResponseDTO,
   HomeworkReviewRequestDTO,
   HomeworkSubmissionResponseDTO,
@@ -253,11 +254,12 @@ export class TeacherClient extends BaseClient {
   }
 
   // Files
-  async uploadFile(file: File): Promise<FileResponseDTO> {
+  async uploadFile(file: File, signal?: AbortSignal): Promise<FileResponseDTO> {
     const formData = new FormData();
     formData.append("file", file);
 
     return await this.post("/teacher/files/upload", formData, {
+      signal,
       headers: {
         "Content-Type": "multipart/form-data",
       },
@@ -407,6 +409,17 @@ export class TeacherClient extends BaseClient {
     return await this.post(
       `/teacher/courses/${courseId}/modules/${moduleId}/materials/${materialId}/homework`,
       data,
+    );
+  }
+
+  async updateHomeworkDescription(
+    { course_id, module_id, material_id, id }: HomeworkResponseDTO,
+    description: string,
+    h5pActivity?: HomeworkH5pActivityDTO,
+  ): Promise<HomeworkResponseDTO> {
+    return this.patch(
+      `/teacher/courses/${course_id}/modules/${module_id}/materials/${material_id}/homework/${id}`,
+      { description, h5p_activity: h5pActivity },
     );
   }
 
