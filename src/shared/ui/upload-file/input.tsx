@@ -9,7 +9,6 @@ import { Icon } from "../icon";
 export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   onFilesChange?: (files: File[]) => void;
   accept?: string;
-  formatHint?: string;
   multiple?: boolean;
   maxSize?: number;
   formatHint?: string;
@@ -22,7 +21,6 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       isValid,
       onFilesChange,
       accept,
-      formatHint,
       multiple = true,
       maxSize,
       formatHint,
