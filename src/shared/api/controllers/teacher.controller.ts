@@ -1,3 +1,4 @@
+import type { Runtime } from "../dto/code-homework.dto";
 import { BaseClient } from "../base/base.client";
 import { MessageResponseDTO } from "../dto/auth.dto";
 import { CoursesCatalogParams } from "../dto/course.dto";
@@ -394,6 +395,21 @@ export class TeacherClient extends BaseClient {
             },
           }
         : undefined,
+    );
+  }
+
+  codeRuntimes(): Promise<Runtime[]> {
+    return this.get("/teacher/code-homework/runtimes");
+  }
+
+  createCodeLesson(
+    course: number,
+    module: number,
+    data: HomeworkCreateRequestDTO & { title: string; position: number },
+  ) {
+    return this.post(
+      `/teacher/courses/${course}/modules/${module}/code-homework`,
+      data,
     );
   }
 
