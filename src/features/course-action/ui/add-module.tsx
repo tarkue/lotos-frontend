@@ -8,49 +8,72 @@ import { Input } from "@/src/shared/ui/input";
 import { useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { isAxiosError } from "axios";
 
 const ModalContent: React.FC<CourseProps> = ({ course }) => {
   const router = useRouter();
   const { clear } = useModals();
-  const [title, setTitle] = useState<string>("");
+  const [title, setTitle] = useState("");
+  const [saving, setSaving] = useState(false);
+  const name = title.trim();
 
-  const handleModal = async () => {
-    if (course.modules?.length !== undefined) {
-      try {
-        const m = await api.teacher.createModule(course.id, {
-          title: title,
-          position: course.modules?.length + 1,
-        });
-        router.push(formatEndpoint(Endpoint.MODULE, [m.course_id, m.id]));
-        clear();
-      } catch {
-        toast({
-          title: "Некорректные данные",
-          description: "Имя модуля обязательно",
-          variant: "warning",
-        });
-      }
-    } else {
-      toast({
-        title: "Непредвиденная ошибка!",
-        variant: "warning",
-        description: "Перезагрузите страницу",
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!name || saving) return;
+
+    setSaving(true);
+    try {
+      const position =
+        Math.max(
+          0,
+          ...(course.modules ?? []).map((module) => module.position),
+        ) + 1;
+      const createdModule = await api.teacher.createModule(course.id, {
+        title: name,
+        position,
       });
+      clear();
+      router.push(
+        formatEndpoint(Endpoint.MODULE, [
+          createdModule.course_id,
+          createdModule.id,
+        ]),
+      );
+      router.refresh();
+    } catch (error) {
+      toast({
+        title: "Не удалось создать модуль",
+        description:
+          isAxiosError(error) && error.response?.status === 403
+            ? "У вас нет прав на редактирование этого курса"
+            : "Попробуйте ещё раз",
+        variant: "warning",
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <>
+    <form onSubmit={submit} className="flex flex-col gap-3">
       <Input
-        placeholder="Модуль 6. Название модуля"
+        aria-label="Название модуля"
+        placeholder="Название модуля"
         value={title}
+        maxLength={255}
+        required
         onChange={(e) => setTitle(e.currentTarget.value)}
       />
-      <Button variant="primary" onClick={handleModal} className="w-min">
-        Создать
+      <Button
+        variant="primary"
+        type="submit"
+        disabled={!name || saving}
+        className="w-min"
+      >
+        {saving ? "Создаём…" : "Создать"}
       </Button>
-    </>
+    </form>
   );
 };
 
