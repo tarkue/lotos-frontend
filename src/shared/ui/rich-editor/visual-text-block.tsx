@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   EditorContent,
   useEditor,
@@ -173,6 +173,7 @@ function splitMarkdown(editor: Editor) {
 export function VisualTextBlock({
   value,
   label,
+  handle,
   focusOnMount,
   allowH5p,
   maxLength,
@@ -187,6 +188,7 @@ export function VisualTextBlock({
 }: {
   value: string;
   label: string;
+  handle?: ReactNode;
   focusOnMount?: boolean;
   allowH5p?: boolean;
   maxLength?: number;
@@ -475,7 +477,7 @@ export function VisualTextBlock({
   return (
     <section
       aria-label={label}
-      className="min-w-0"
+      className="min-w-0 flex-1"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
@@ -487,49 +489,51 @@ export function VisualTextBlock({
       }}
     >
       <div className="editor-block-row flex min-w-0 items-start">
-        <div ref={pickerRef} className="relative shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            size="small"
-            aria-label="Добавить элемент"
-            aria-expanded={tools}
-            aria-controls={tools ? `${id}-picker` : undefined}
-            className="editor-block-control size-6 rounded-md text-dark-gray transition-opacity"
-            onClick={() => {
-              setSlash(null);
-              setActiveOption(0);
-              setTools(!tools);
-            }}
-            onKeyDown={(event) => {
-              if (!tools) return;
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                const step = event.key === "ArrowDown" ? 1 : -1;
-                setActiveOption(
-                  (index) => (index + step + entries.length) % entries.length,
-                );
-              }
-              if (event.key === "Enter" && entries[activeOption]) {
-                event.preventDefault();
-                choose(entries[activeOption].action);
-              }
-            }}
-          >
-            <Icon glyph="add" size="16" color="dark-gray" />
-          </Button>
-          {tools && (
-            <BlockSuggestions
-              id={`${id}-picker`}
-              active={activeOption}
-              commands={entries.map(({ label, action }) => ({
-                label,
-                select: () => choose(action),
-              }))}
-              onHighlight={setActiveOption}
-            />
-          )}
-        </div>
+        {handle ?? (
+          <div ref={pickerRef} className="relative shrink-0">
+            <Button
+              type="button"
+              variant="ghost"
+              size="small"
+              aria-label="Добавить элемент"
+              aria-expanded={tools}
+              aria-controls={tools ? `${id}-picker` : undefined}
+              className="editor-block-control size-6 rounded-md text-dark-gray transition-opacity"
+              onClick={() => {
+                setSlash(null);
+                setActiveOption(0);
+                setTools(!tools);
+              }}
+              onKeyDown={(event) => {
+                if (!tools) return;
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setActiveOption(
+                    (index) => (index + step + entries.length) % entries.length,
+                  );
+                }
+                if (event.key === "Enter" && entries[activeOption]) {
+                  event.preventDefault();
+                  choose(entries[activeOption].action);
+                }
+              }}
+            >
+              <Icon glyph="add" size="16" color="dark-gray" />
+            </Button>
+            {tools && (
+              <BlockSuggestions
+                id={`${id}-picker`}
+                active={activeOption}
+                commands={entries.map(({ label, action }) => ({
+                  label,
+                  select: () => choose(action),
+                }))}
+                onHighlight={setActiveOption}
+              />
+            )}
+          </div>
+        )}
         <div className="relative min-w-0 flex-1">
           {!value && (
             <span
