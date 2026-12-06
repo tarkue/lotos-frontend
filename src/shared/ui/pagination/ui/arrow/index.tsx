@@ -3,8 +3,20 @@ import { Icon } from "../../../icon";
 import { ArrowProps } from "./props";
 
 const Arrow = ({ onClick, disabled, variant }: ArrowProps) => (
-  <Button variant="ghost" disabled={disabled} onClick={onClick}>
-    <Icon glyph={`arrow-${variant}`} />
+  <Button
+    type="button"
+    variant="ghost"
+    size="small"
+    aria-label={
+      variant === "left" ? "Предыдущая страница" : "Следующая страница"
+    }
+    disabled={disabled}
+    onClick={onClick}
+  >
+    <Icon
+      glyph={`arrow-${variant}`}
+      color={disabled ? "light-gray" : "dark-gray"}
+    />
   </Button>
 );
 

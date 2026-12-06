@@ -11,6 +11,7 @@ export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   accept?: string;
   multiple?: boolean;
   maxSize?: number;
+  formatHint?: string;
 }
 
 export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
@@ -22,6 +23,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       accept,
       multiple = true,
       maxSize,
+      formatHint,
       ...props
     },
     ref,
@@ -117,22 +119,6 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
     );
 
     useEffect(() => {
-      const element = ref && "current" in ref ? ref.current : null;
-      if (element) {
-        element.addEventListener(
-          "paste",
-          handlePaste as unknown as EventListener,
-        );
-        return () => {
-          element.removeEventListener(
-            "paste",
-            handlePaste as unknown as EventListener,
-          );
-        };
-      }
-    }, [handlePaste, ref]);
-
-    useEffect(() => {
       onFilesChange?.(files);
     }, [files, onFilesChange]);
 
@@ -145,6 +131,16 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             isValid === false && "border-error",
             className,
           )}
+          role="button"
+          tabIndex={0}
+          aria-label="Выбрать файл"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleClick();
+            }
+          }}
+          onPaste={handlePaste}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -164,7 +160,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             Перетащите файлы, нажмите для выбора или просто вставьте
           </Typography.Body>
           <Typography.Caption className="text-light-gray">
-            {accept && `Допустимые форматы: ${accept}. До 10 МБ`}
+            {formatHint ??
+              (accept && `Допустимые форматы: ${accept}. До 10 МБ`)}
           </Typography.Caption>
         </div>
 
@@ -185,6 +182,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
                   </Typography.Caption>
                 </div>
                 <Button
+                  type="button"
+                  aria-label="Удалить файл"
                   onClick={() => removeFile(index)}
                   variant="ghost"
                   size="small"

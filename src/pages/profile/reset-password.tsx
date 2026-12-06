@@ -31,7 +31,7 @@ export default async function ResetPasswordPage() {
             {getFullName(user)}
           </Typography.Subtitle>
         </div>
-        <ProfileTab defaultValues={1} />
+        <ProfileTab role={user.role_id} defaultValues={1} />
         <UserAction.Logout />
       </SidebarPortal>
       <Container
