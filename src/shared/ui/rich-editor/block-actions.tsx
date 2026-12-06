@@ -4,7 +4,6 @@ import { cn } from "@/src/shared/libs/utils";
 import { useEditorPopupPosition } from "./popup-position";
 
 const shortcuts = {
-  F2: ["F2", "F2"],
   "Alt+ArrowUp": ["Alt+↑", "⌥↑"],
   "Alt+ArrowDown": ["Alt+↓", "⌥↓"],
   "Mod+C": ["Ctrl+C", "⌘C"],
@@ -33,7 +32,7 @@ function pressedShortcut(event: KeyboardEvent, isMac: boolean) {
 }
 
 const rowClass =
-  "flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-md px-2 text-left text-xs outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
+  "flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-md px-2 text-left font-roboto text-sm outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
 
 export function BlockActions({
   actions,
@@ -94,15 +93,16 @@ export function BlockActions({
       role="menu"
       aria-label={showFormats ? "Тип блока" : "Действия блока"}
       className="absolute z-30 overflow-y-auto overscroll-contain rounded-lg border border-base-border bg-base p-1 shadow-md"
-      onBlur={(event) => {
-        if (
-          event.relatedTarget &&
-          !event.currentTarget.parentElement?.contains(event.relatedTarget)
-        )
-          close();
+      onMouseDown={(event) => {
+        if ((event.target as Element).closest('[role="menuitem"]'))
+          event.preventDefault();
       }}
       onKeyDown={(event) => {
         const { key, currentTarget } = event;
+        if (key === "Tab") {
+          dismiss();
+          return;
+        }
         if (key === "Escape" || (showFormats && key === "ArrowLeft")) {
           event.preventDefault();
           event.stopPropagation();
@@ -158,6 +158,7 @@ export function BlockActions({
         <button
           type="button"
           role="menuitem"
+          tabIndex={-1}
           data-open-formats={showFormats ? undefined : "true"}
           className={rowClass}
           onClick={() => setShowFormats(!showFormats)}
@@ -174,6 +175,7 @@ export function BlockActions({
           key={label}
           type="button"
           role="menuitem"
+          tabIndex={-1}
           className={cn(rowClass, destructive && "text-red")}
           disabled={disabled}
           aria-keyshortcuts={shortcut?.replace(
@@ -186,7 +188,7 @@ export function BlockActions({
           {shortcut && (
             <kbd
               aria-hidden
-              className="ml-auto font-sans text-[11px] text-base-dark-gray"
+              className="ml-auto font-roboto text-[11px] text-base-dark-gray"
             >
               {shortcuts[shortcut][isMac ? 1 : 0]}
             </kbd>
