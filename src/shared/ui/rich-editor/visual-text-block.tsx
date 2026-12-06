@@ -28,7 +28,7 @@ import HardBreak from "@tiptap/extension-hard-break";
 import { Button } from "../button";
 import { Icon } from "../icon";
 import { visualLineBreak } from "../markdown-content/line-breaks";
-import { BlockSuggestions, BlockTypeSelect } from "./block-picker";
+import { BlockSuggestions } from "./block-picker";
 import { blocks, type Format } from "./commands";
 import { EditorTaskItem } from "./task-item";
 import { EditorTable } from "./editor-table";
@@ -447,23 +447,40 @@ export function VisualTextBlock({
             size="small"
             aria-label="Добавить элемент"
             aria-expanded={tools}
+            aria-controls={tools ? `${id}-picker` : undefined}
             className="size-7 rounded-md hover:bg-base-sunken"
             onClick={() => {
               setSlash(null);
+              setActiveOption(0);
               setTools(!tools);
+            }}
+            onKeyDown={(event) => {
+              if (!tools) return;
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                setActiveOption(
+                  (index) => (index + step + entries.length) % entries.length,
+                );
+              }
+              if (event.key === "Enter" && entries[activeOption]) {
+                event.preventDefault();
+                choose(entries[activeOption].action);
+              }
             }}
           >
             <Icon glyph="add" size="16" color="dark-gray" />
           </Button>
           {tools && (
-            <div className="absolute top-full left-0 z-20 w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-base-border bg-base p-2 shadow-md">
-              <BlockTypeSelect
-                commands={entries.map(({ label, action }) => ({
-                  label,
-                  select: () => choose(action),
-                }))}
-              />
-            </div>
+            <BlockSuggestions
+              id={`${id}-picker`}
+              active={activeOption}
+              commands={entries.map(({ label, action }) => ({
+                label,
+                select: () => choose(action),
+              }))}
+              onHighlight={setActiveOption}
+            />
           )}
         </div>
         <div className="relative min-w-0 flex-1">
@@ -483,6 +500,9 @@ export function VisualTextBlock({
             <BlockSuggestions
               id={id}
               active={activeOption}
+              getAnchorRect={
+                editor ? () => editor.view.coordsAtPos(slash.to) : undefined
+              }
               commands={filtered.map(({ label, action }) => ({
                 label,
                 select: () => choose(action, slash),
