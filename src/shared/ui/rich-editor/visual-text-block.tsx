@@ -16,7 +16,7 @@ import {
   Strikethrough,
   Type,
 } from "lucide-react";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { TaskList } from "@tiptap/extension-list";
 import { TableKit } from "@tiptap/extension-table";
 import { InlineMath, BlockMath } from "@tiptap/extension-mathematics";
 import Image from "@tiptap/extension-image";
@@ -30,6 +30,7 @@ import { Icon } from "../icon";
 import { visualLineBreak } from "../markdown-content/line-breaks";
 import { BlockSuggestions, BlockTypeSelect } from "./block-picker";
 import { blocks, type Format } from "./commands";
+import { EditorTaskItem } from "./task-item";
 
 type Insertion = Format | "image" | "h5p";
 type Slash = { from: number; to: number; query: string };
@@ -42,7 +43,7 @@ const extensions = [
     link: { openOnClick: false },
   }),
   TaskList,
-  TaskItem.configure({ nested: true }),
+  EditorTaskItem,
   TableKit,
   Image.configure({ inline: true }),
   InlineMath,
@@ -389,7 +390,7 @@ export function VisualTextBlock({
           )}
           <EditorContent
             editor={editor}
-            className="markdown-content cursor-text [&_.tableWrapper]:overflow-x-auto [&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0 [&_li[data-type=taskItem]]:flex [&_li[data-type=taskItem]]:gap-2 [&_.tiptap-mathematics-render]:max-w-full [&_.tiptap-mathematics-render]:overflow-auto"
+            className="markdown-content cursor-text [&_.tableWrapper]:overflow-x-auto [&_.tiptap-mathematics-render]:max-w-full [&_.tiptap-mathematics-render]:overflow-auto"
           />
           {slash && (
             <BlockSuggestions

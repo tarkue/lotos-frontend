@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
+import { Checkbox } from "../checkbox";
 import { Table } from "../table/table";
 import { parseH5p } from "./h5p-value";
 import { H5pActivity } from "./h5p";
@@ -36,6 +37,35 @@ export function MarkdownContent({
         ]}
         components={{
           table: ({ children }) => <Table>{children}</Table>,
+          input: () => null,
+          li: ({ node, className, children, ...props }) => {
+            const first = node?.children.find(
+              (child) => child.type === "element",
+            );
+            const checkbox =
+              first?.tagName === "p"
+                ? first.children.find((child) => child.type === "element")
+                : first;
+
+            return (
+              <li className={className} {...props}>
+                {checkbox?.tagName === "input" &&
+                checkbox.properties.type === "checkbox" ? (
+                  <div className="flex items-start gap-2">
+                    <Checkbox
+                      aria-label="Задача"
+                      checked={Boolean(checkbox.properties.checked)}
+                      disabled
+                      className="mt-0.5 shrink-0 cursor-default [&_label]:cursor-default"
+                    />
+                    <div className="min-w-0 flex-1">{children}</div>
+                  </div>
+                ) : (
+                  children
+                )}
+              </li>
+            );
+          },
           pre: ({ node, children }) => {
             const code = node?.children[0];
             if (code?.type === "element" && code.tagName === "code") {

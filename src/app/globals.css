@@ -125,7 +125,13 @@ a {
   list-style: decimal;
   padding-inline-start: 1.6em;
 }
-.markdown-content li.task-list-item {
+.markdown-content ul:is([data-type="taskList"], .contains-task-list:not(:has(> li:not(.task-list-item)))) {
+  padding-inline-start: 0;
+}
+.markdown-content li ul:is([data-type="taskList"], .contains-task-list) {
+  padding-inline-start: 1em;
+}
+.markdown-content :is(li.task-list-item, li.node-taskItem) {
   list-style: none;
 }
 .markdown-content a {
