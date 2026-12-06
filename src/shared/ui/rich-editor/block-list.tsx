@@ -20,6 +20,12 @@ export interface BlockRange {
   suffixLength: number;
 }
 
+export interface BlockCaret {
+  left: number;
+  top: number;
+  linkHref?: string;
+}
+
 const sourceOnly = new Set([
   "yaml",
   "definition",
@@ -53,11 +59,7 @@ export function BlockList({
   onFinish: () => void;
   lockActions: boolean;
   allowH5p?: boolean;
-  edit: (
-    range: BlockRange,
-    h5p?: string,
-    caret?: { left: number; top: number },
-  ) => void;
+  edit: (range: BlockRange, h5p?: string, caret?: BlockCaret) => void;
   activeStart?: number;
   insertAt?: number;
   editor?: (handle?: ReactNode) => ReactNode;
@@ -181,7 +183,7 @@ export function BlockList({
             ? node.value
             : undefined;
         const editable = h5p !== undefined || canEditVisually(node);
-        function editBlock(caret?: { left: number; top: number }) {
+        function editBlock(caret?: BlockCaret) {
           if (!editable) return;
           setMenu(null);
           edit({ start, suffixLength: value.length - end }, h5p, caret);
@@ -309,10 +311,19 @@ export function BlockList({
                         editable && "cursor-text",
                       )}
                       onClick={(event) => {
+                        const target = event.target as Element;
+                        if (target.closest("button, input, iframe")) return;
+                        const anchor = target.closest("a[href]");
+                        const linkHref = anchor?.getAttribute("href");
                         if (
-                          (event.target as HTMLElement).closest(
-                            "button, a, input, iframe",
-                          )
+                          anchor &&
+                          (!editable ||
+                            !linkHref ||
+                            event.altKey ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            !event.detail)
                         )
                           return;
                         const selection = window.getSelection();
@@ -322,7 +333,12 @@ export function BlockList({
                           event.currentTarget.contains(selection.anchorNode)
                         )
                           return;
-                        editBlock({ left: event.clientX, top: event.clientY });
+                        if (anchor) event.preventDefault();
+                        editBlock({
+                          left: event.clientX,
+                          top: event.clientY,
+                          linkHref: linkHref ?? undefined,
+                        });
                       }}
                     >
                       {h5p !== undefined && !locked && (
