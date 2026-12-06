@@ -11,6 +11,7 @@ import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
 import { BlockTypeSelect } from "./block-picker";
+import { useEditorPopupPosition } from "./popup-position";
 import { textBlockFormats } from "./commands";
 
 import { canEditVisually, parseEditorBlocks } from "./block-parser";
@@ -33,8 +34,43 @@ const textFormats = [
 
 type Position = { index: number; after: boolean };
 
+function BlockActions({
+  children,
+  close,
+}: {
+  children: ReactNode;
+  close: () => void;
+}) {
+  const popup = useRef<HTMLDivElement>(null);
+  useEditorPopupPosition(popup, {
+    itemCount: 8,
+    getAnchorRect: () =>
+      popup.current?.parentElement
+        ?.querySelector("[data-block-start]")
+        ?.getBoundingClientRect(),
+    preferredWidth: 256,
+  });
+  return (
+    <div
+      ref={popup}
+      className="absolute z-20 space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-base-border bg-base p-2 shadow-md"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.stopPropagation();
+        close();
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function BlockList({
   value,
+  liveValue,
+  getLiveStart,
+  onFinish,
+  lockActions,
   allowH5p,
   edit,
   activeStart,
@@ -44,6 +80,10 @@ export function BlockList({
   onChange,
 }: {
   value: string;
+  liveValue: string;
+  getLiveStart: (start: number) => number;
+  onFinish: () => void;
+  lockActions: boolean;
   allowH5p?: boolean;
   edit: (
     range: BlockRange,
@@ -52,7 +92,7 @@ export function BlockList({
   ) => void;
   activeStart?: number;
   insertAt?: number;
-  editor?: ReactNode;
+  editor?: (handle?: ReactNode) => ReactNode;
   maxLength?: number;
   onChange: (value: string) => void;
 }) {
@@ -77,10 +117,10 @@ export function BlockList({
   const [dragged, setDragged] = useState<number | null>(null);
   const [target, setTarget] = useState<Position | null>(null);
   const [message, setMessage] = useState("");
-  const currentValue = useRef(value);
+  const currentValue = useRef(liveValue);
   useEffect(() => {
-    currentValue.current = value;
-  }, [value]);
+    currentValue.current = liveValue;
+  }, [liveValue]);
   const locked = Boolean(editor);
   const firstMovable = blocks[0]?.node.type === "yaml" ? 1 : 0;
 
@@ -100,25 +140,41 @@ export function BlockList({
     apply(value.slice(0, start) + text + value.slice(end));
   }
 
-  function move(from: number, to: number) {
-    if (
-      from === to ||
-      from < firstMovable ||
-      to < firstMovable ||
-      to >= blocks.length
-    )
-      return;
-    const order = blocks.map(({ source }) => source);
+  function move(fromIndex: number, targetIndex: number, after: boolean) {
+    const sourceBlock = blocks[fromIndex];
+    const targetBlock = blocks[targetIndex];
+    if (!sourceBlock || !targetBlock || sourceBlock === targetBlock) return;
+    const content = currentValue.current;
+    const currentBlocks = parseEditorBlocks(content);
+    const from = currentBlocks.findIndex(
+      ({ start }) => start === getLiveStart(sourceBlock.start),
+    );
+    const target = currentBlocks.findIndex(
+      ({ start }) => start === getLiveStart(targetBlock.start),
+    );
+    if (from < firstMovable || target < firstMovable) return;
+
+    const boundary = target + (after ? 1 : 0);
+    const to = boundary > from ? boundary - 1 : boundary;
+    if (from === to) return;
+    const order = currentBlocks.map(({ source }) => source);
     const [source] = order.splice(from, 1);
     order.splice(to, 0, source);
-    let next = value.slice(0, blocks[0].start);
-    blocks.forEach(({ end }, index) => {
-      const following = blocks[index + 1];
-      const gap = value.slice(end, following?.start);
+    let next = content.slice(0, currentBlocks[0].start);
+    currentBlocks.forEach(({ end }, index) => {
+      const following = currentBlocks[index + 1];
+      const gap = content.slice(end, following?.start);
       const separator = following && !gap.includes("\n\n") ? "\n\n" : gap;
       next += order[index] + separator;
     });
     apply(next);
+  }
+
+  function toggleMenu(start: number) {
+    if (lockActions) return;
+    if (editor) onFinish();
+    const liveStart = getLiveStart(start);
+    setMenu(menu === liveStart ? null : liveStart);
   }
 
   async function copy(index: number, cut: boolean) {
@@ -132,7 +188,7 @@ export function BlockList({
     }
   }
 
-  if (!blocks.length) return editor ?? null;
+  if (!blocks.length) return editor?.() ?? null;
 
   const insertionIndex =
     insertAt === undefined
@@ -141,10 +197,12 @@ export function BlockList({
   return (
     <div>
       {blocks.map(({ node, start, end, source }, index) => {
-        if (start === activeStart) return <div key={start}>{editor}</div>;
+        const active = editor !== undefined && start === activeStart;
         const open = menu === start && !locked;
         const canMove =
-          !locked && index >= firstMovable && blocks.length > firstMovable + 1;
+          !lockActions &&
+          index >= firstMovable &&
+          blocks.length > firstMovable + 1;
         const canConvert =
           ["paragraph", "heading", "blockquote", "list", "code"].includes(
             node.type,
@@ -185,9 +243,43 @@ export function BlockList({
           },
           { id: "delete", label: "Удалить" },
         ] as const;
+        const handle = (
+          <Button
+            type="button"
+            variant="ghost"
+            size="small"
+            aria-label={`Действия блока ${index + 1}`}
+            data-block-start={start}
+            title={
+              canMove
+                ? "Действия блока · перетащите для перемещения"
+                : "Действия блока"
+            }
+            aria-expanded={open}
+            disabled={lockActions}
+            draggable={canMove}
+            className={cn(
+              "editor-block-control size-6 shrink-0 rounded-md text-dark-gray transition-opacity",
+              canMove && "cursor-grab active:cursor-grabbing",
+            )}
+            onClick={() => toggleMenu(start)}
+            onDragStart={(event) => {
+              event.dataTransfer.setData("text/plain", source);
+              event.dataTransfer.effectAllowed = "move";
+              setMenu(null);
+              setDragged(index);
+            }}
+            onDragEnd={() => {
+              setDragged(null);
+              setTarget(null);
+            }}
+          >
+            <Icon glyph="drag-handle" size="16" color="dark-gray" />
+          </Button>
+        );
         return (
           <Fragment key={start}>
-            {index === insertionIndex && editor}
+            {index === insertionIndex && editor?.()}
             <div className="relative min-w-0">
               <div
                 className={cn(
@@ -196,9 +288,13 @@ export function BlockList({
                     (target.after ? "border-b-primary" : "border-t-primary"),
                 )}
                 onContextMenu={(event) => {
-                  if (locked) return;
+                  if (
+                    lockActions ||
+                    (event.target as HTMLElement).closest(".tiptap")
+                  )
+                    return;
                   event.preventDefault();
-                  setMenu(start);
+                  toggleMenu(start);
                 }}
                 onDragOver={(event) => {
                   if (dragged === null || index < firstMovable) return;
@@ -212,99 +308,69 @@ export function BlockList({
                 onDrop={(event) => {
                   if (dragged === null || index < firstMovable) return;
                   event.preventDefault();
-                  const boundary =
-                    index + (target?.index === index && target.after ? 1 : 0);
-                  move(dragged, boundary > dragged ? boundary - 1 : boundary);
+                  const box = event.currentTarget.getBoundingClientRect();
+                  move(
+                    dragged,
+                    index,
+                    event.clientY > box.top + box.height / 2,
+                  );
                   setDragged(null);
                   setTarget(null);
                 }}
               >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="small"
-                  aria-label={`Действия блока ${index + 1}`}
-                  data-block-start={start}
-                  title={
-                    canMove
-                      ? "Действия блока · перетащите для перемещения"
-                      : "Действия блока"
-                  }
-                  aria-expanded={open}
-                  disabled={locked}
-                  draggable={canMove}
-                  className={cn(
-                    "editor-block-control size-6 shrink-0 rounded-md text-dark-gray transition-opacity",
-                    canMove && "cursor-grab active:cursor-grabbing",
-                  )}
-                  onClick={() => setMenu(open ? null : start)}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", source);
-                    event.dataTransfer.effectAllowed = "move";
-                    setMenu(null);
-                    setDragged(index);
-                  }}
-                  onDragEnd={() => {
-                    setDragged(null);
-                    setTarget(null);
-                  }}
-                >
-                  <Icon glyph="drag-handle" size="16" color="dark-gray" />
-                </Button>
-                <div
-                  className={cn(
-                    "min-w-0 flex-1 pr-2",
-                    editable && "cursor-text",
-                  )}
-                  onClick={(event) => {
-                    if (
-                      (event.target as HTMLElement).closest(
-                        "button, a, input, iframe",
-                      )
-                    )
-                      return;
-                    const selection = window.getSelection();
-                    if (
-                      !selection?.isCollapsed &&
-                      selection?.anchorNode &&
-                      event.currentTarget.contains(selection.anchorNode)
-                    )
-                      return;
-                    editBlock({ left: event.clientX, top: event.clientY });
-                  }}
-                >
-                  {h5p !== undefined && !locked && (
-                    <Button
-                      type="button"
-                      size="small"
-                      variant="muted"
-                      onClick={() => editBlock()}
+                {active ? (
+                  editor?.(handle)
+                ) : (
+                  <>
+                    {handle}
+                    <div
+                      className={cn(
+                        "min-w-0 flex-1 pr-2",
+                        editable && "cursor-text",
+                      )}
+                      onClick={(event) => {
+                        if (
+                          (event.target as HTMLElement).closest(
+                            "button, a, input, iframe",
+                          )
+                        )
+                          return;
+                        const selection = window.getSelection();
+                        if (
+                          !selection?.isCollapsed &&
+                          selection?.anchorNode &&
+                          event.currentTarget.contains(selection.anchorNode)
+                        )
+                          return;
+                        editBlock({ left: event.clientX, top: event.clientY });
+                      }}
                     >
-                      Настроить H5P
-                    </Button>
-                  )}
-                  {sourceOnly.has(node.type) ? (
-                    <p className="text-sm text-dark-gray">
-                      Служебные данные урока
-                    </p>
-                  ) : (
-                    <MarkdownContent
-                      content={source + "\n\n" + definitions}
-                      allowH5p={allowH5p}
-                    />
-                  )}
-                </div>
+                      {h5p !== undefined && !locked && (
+                        <Button
+                          type="button"
+                          size="small"
+                          variant="muted"
+                          onClick={() => editBlock()}
+                        >
+                          Настроить H5P
+                        </Button>
+                      )}
+                      {sourceOnly.has(node.type) ? (
+                        <p className="text-sm text-dark-gray">
+                          Служебные данные урока
+                        </p>
+                      ) : (
+                        <MarkdownContent
+                          content={source + "\n\n" + definitions}
+                          allowH5p={allowH5p}
+                        />
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
               {open && (
-                <div
-                  className="absolute top-full left-0 z-20 w-64 max-w-full space-y-2 rounded-xl border border-base-border bg-base p-2 shadow-md"
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      event.stopPropagation();
-                      setMenu(null);
-                    }
-                  }}
-                >
+                <BlockActions close={() => setMenu(null)}>
                   {canConvert && (
                     <BlockTypeSelect
                       label="Изменить тип блока"
@@ -356,9 +422,9 @@ export function BlockList({
                             case "edit":
                               return editBlock();
                             case "up":
-                              return move(index, index - 1);
+                              return move(index, index - 1, false);
                             case "down":
-                              return move(index, index + 1);
+                              return move(index, index + 1, true);
                             case "copy":
                               return void copy(index, false);
                             case "cut":
@@ -374,13 +440,13 @@ export function BlockList({
                       </Button>
                     ))}
                   </div>
-                </div>
+                </BlockActions>
               )}
             </div>
           </Fragment>
         );
       })}
-      {insertAt !== undefined && insertionIndex === -1 && editor}
+      {insertAt !== undefined && insertionIndex === -1 && editor?.()}
       {message && (
         <p role="status" className="text-sm text-red">
           {message}

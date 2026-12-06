@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
 import { Icon } from "../icon";
@@ -229,60 +229,77 @@ export function RichEditor(props: RichEditorProps) {
     );
   }
 
-  const editor =
-    selected &&
-    (selected.panel === "image" ? (
-      <ImageUpload onInsert={insertMedia} onCancel={cancelMedia} />
-    ) : selected.panel === "h5p" ? (
-      <H5pEditor
-        applyLabel="Вставить упражнение"
-        maxBlockLength={
-          blockLimit === undefined
-            ? undefined
-            : blockLimit -
-              [selected.surrounding?.left, selected.surrounding?.right]
-                .filter(Boolean)
-                .reduce((length, text) => length + (text?.length ?? 0) + 2, 0)
-        }
-        onCancel={cancelMedia}
-        onApply={(activity) =>
-          insertMedia("```h5p\n" + h5pSource(activity) + "\n```")
-        }
-      />
-    ) : selected.h5p !== undefined ? (
-      <H5pEditor
-        key={start}
-        initial={parseH5p(selected.h5p)}
-        applyLabel="Обновить упражнение"
-        maxBlockLength={
-          maxLength === undefined
-            ? undefined
-            : maxLength - before.length - after.length
-        }
-        onCancel={() => setSelected(null)}
-        onApply={(activity) => {
-          onChange(before + "```h5p\n" + h5pSource(activity) + "\n```" + after);
-          setSelected(null);
-        }}
-      />
-    ) : (
-      <VisualTextBlock
-        key={`${start}:${selected.revision ?? 0}`}
-        label="Текст блока"
-        focusOnMount={selected.autoFocus}
-        value={blockText}
-        allowH5p={allowH5p}
-        maxLength={blockLimit}
-        onChange={updateBlock}
-        onSplit={splitBlock}
-        onBackspace={removeEmptyBlock}
-        onMoveVertically={moveToNeighbour}
-        onAdvanced={openAdvanced}
-        caret={selected.caret}
-        verticalCaret={selected.verticalCaret}
-        onFinish={() => setSelected(null)}
-      />
-    ));
+  const editor = selected
+    ? (handle?: ReactNode) =>
+        selected.panel === "image" ? (
+          <ImageUpload onInsert={insertMedia} onCancel={cancelMedia} />
+        ) : selected.panel === "h5p" ? (
+          <H5pEditor
+            applyLabel="Вставить упражнение"
+            maxBlockLength={
+              blockLimit === undefined
+                ? undefined
+                : blockLimit -
+                  [selected.surrounding?.left, selected.surrounding?.right]
+                    .filter(Boolean)
+                    .reduce(
+                      (length, text) => length + (text?.length ?? 0) + 2,
+                      0,
+                    )
+            }
+            onCancel={cancelMedia}
+            onApply={(activity) =>
+              insertMedia("```h5p\n" + h5pSource(activity) + "\n```")
+            }
+          />
+        ) : selected.h5p !== undefined ? (
+          <H5pEditor
+            key={start}
+            initial={parseH5p(selected.h5p)}
+            applyLabel="Обновить упражнение"
+            maxBlockLength={
+              maxLength === undefined
+                ? undefined
+                : maxLength - before.length - after.length
+            }
+            onCancel={() => setSelected(null)}
+            onApply={(activity) => {
+              onChange(
+                before + "```h5p\n" + h5pSource(activity) + "\n```" + after,
+              );
+              setSelected(null);
+            }}
+          />
+        ) : (
+          <VisualTextBlock
+            key={`${start}:${selected.revision ?? 0}`}
+            label="Текст блока"
+            handle={handle}
+            focusOnMount={selected.autoFocus}
+            value={blockText}
+            allowH5p={allowH5p}
+            maxLength={blockLimit}
+            onChange={updateBlock}
+            onSplit={splitBlock}
+            onBackspace={removeEmptyBlock}
+            onMoveVertically={moveToNeighbour}
+            onAdvanced={openAdvanced}
+            caret={selected.caret}
+            verticalCaret={selected.verticalCaret}
+            onFinish={() => setSelected(null)}
+          />
+        )
+    : undefined;
+
+  function getLiveStart(snapshotStart: number) {
+    if (
+      !selected ||
+      snapshotStart < selected.start ||
+      (snapshotStart === selected.start && selected.separator === undefined)
+    )
+      return snapshotStart;
+    return snapshotStart + value.length - selected.snapshot.length;
+  }
 
   return (
     <section
@@ -307,6 +324,10 @@ export function RichEditor(props: RichEditorProps) {
       >
         <BlockList
           value={selected?.snapshot ?? value}
+          liveValue={value}
+          getLiveStart={getLiveStart}
+          onFinish={() => setSelected(null)}
+          lockActions={Boolean(selected?.panel || selected?.h5p !== undefined)}
           allowH5p={allowH5p || props.showExistingH5p}
           activeStart={
             selected?.separator === undefined ? selected?.start : undefined
@@ -316,7 +337,10 @@ export function RichEditor(props: RichEditorProps) {
           }
           editor={editor}
           maxLength={maxLength}
-          onChange={onChange}
+          onChange={(next) => {
+            onChange(next);
+            setSelected(null);
+          }}
           edit={(range, h5p, caret) => {
             if (selected?.panel || selected?.h5p !== undefined) return;
             const delta = selected
