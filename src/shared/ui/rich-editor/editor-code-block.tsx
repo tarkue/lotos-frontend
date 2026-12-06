@@ -123,7 +123,7 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
     <NodeViewWrapper className="rounded-lg border border-base-border bg-base">
       <div
         contentEditable={false}
-        className="relative z-10 flex flex-wrap justify-end gap-1 border-b border-base-border px-2 py-1"
+        className="relative z-10 flex border-b border-base-border px-2 py-1"
       >
         <Select
           aria-label="Язык программирования"
