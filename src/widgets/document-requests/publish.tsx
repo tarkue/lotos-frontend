@@ -161,9 +161,9 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                 <form.Field name="groupNames">
                   {(groups) => (
                     <div className="flex flex-col gap-2">
-                      <Label htmlFor={id + "-groups"}>Группы</Label>
+                      <Label htmlFor={id + "-group-names"}>Группы</Label>
                       <Input
-                        id={id + "-groups"}
+                        id={id + "-group-names"}
                         placeholder="Например, РИ-32, РИ-33"
                         aria-describedby={id + "-groups-hint"}
                         required
