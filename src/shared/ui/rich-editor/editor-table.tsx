@@ -10,6 +10,7 @@ import {
 import { MoreHorizontal, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../button";
+import { useEditorPopupPosition } from "./popup-position";
 
 function cellPosition(
   { node, getPos }: NodeViewProps,
@@ -136,6 +137,14 @@ function EditorTableView(props: NodeViewProps) {
     },
   ];
 
+  useEditorPopupPosition(menu, {
+    open,
+    itemCount: controls.length,
+    getAnchorRect: () => trigger.current?.getBoundingClientRect(),
+    align: "end",
+    preferredWidth: 208,
+  });
+
   const edgeStyle =
     "rounded-md bg-base-sunken/60 text-dark-gray hover:bg-base-border hover:text-primary focus-visible:outline-2 focus-visible:outline-primary";
 
@@ -198,12 +207,12 @@ function EditorTableView(props: NodeViewProps) {
           contentEditable={false}
           role="group"
           aria-label="Действия таблицы"
-          className="absolute bottom-full left-0 z-20 grid w-52 max-w-full gap-0.5 rounded-lg border border-base-border bg-base p-1 shadow-md"
+          className="absolute z-20 grid gap-0.5 overflow-y-auto overscroll-contain rounded-lg border border-base-border bg-base p-1 shadow-md"
           onKeyDown={(event) => {
             if (event.key !== "Escape") return;
             event.stopPropagation();
             setOpen(false);
-            trigger.current?.focus();
+            trigger.current?.focus({ preventScroll: true });
           }}
         >
           {controls.map(({ label, disabled, command }) => (
