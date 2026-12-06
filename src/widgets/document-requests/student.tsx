@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import type { Assignment } from "@/src/shared/api/controllers/document-requests.controller";
@@ -11,6 +11,7 @@ import {
   pdfError,
 } from "@/src/features/document-requests/file";
 import { Button } from "@/src/shared/ui/button";
+import { Icon } from "@/src/shared/ui/icon";
 import { FetchError, Pages } from "./common";
 
 function AssignmentCard({
@@ -20,6 +21,9 @@ function AssignmentCard({
   item: Assignment;
   refresh: () => Promise<unknown>;
 }) {
+  const contentId = useId();
+  const sent = Boolean(item.submitted_at);
+  const [expanded, setExpanded] = useState(!sent);
   const [files, setFiles] = useState<File[]>([]);
   const [version, setVersion] = useState(0);
   const submit = useMutation({
@@ -31,39 +35,67 @@ function AssignmentCard({
     },
   });
   return (
-    <article className="space-y-4 rounded-2xl bg-white p-4 sm:p-6">
-      <header>
-        <h2 className="text-xl font-medium break-words">{item.title}</h2>
-        <p className="text-sm text-dark-gray">
-          {item.submitted_at ? "Ответ получен" : "Ожидается ваш ответ"}
-        </p>
-      </header>
-      <p className="whitespace-pre-wrap break-words">{item.description}</p>
-      <DownloadPdf
-        load={() => api.documents.template(item.id)}
-        name={`template-${item.id}.pdf`}
-      >
-        Скачать шаблон
-      </DownloadPdf>
-      <fieldset disabled={submit.isPending} className="space-y-3 min-w-0">
-        <legend>Подписанный документ</legend>
-        <PdfPicker key={version} files={files} onChange={setFiles} />
+    <article className="min-w-0 rounded-2xl bg-base p-4 sm:p-6">
+      <h3>
         <Button
-          disabled={!files.length || !!pdfError(files) || submit.isPending}
-          onClick={() => submit.mutate()}
+          type="button"
+          variant="muted"
+          size="none"
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          onClick={() => setExpanded(!expanded)}
+          className="w-full min-h-11 rounded-lg whitespace-normal text-left"
         >
-          {submit.isPending
-            ? "Загрузка…"
-            : item.submitted_at
-              ? "Заменить ответ"
-              : "Отправить ответ"}
+          <span className="flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2">
+            <span className="min-w-0">
+              <span className="block text-lg wrap-anywhere">{item.title}</span>
+              {sent && (
+                <span className="flex items-center gap-2 text-sm text-green">
+                  <span aria-hidden="true">
+                    <Icon glyph="done" size="16" color="green" />
+                  </span>
+                  Отправлено
+                </span>
+              )}
+            </span>
+            <span aria-hidden="true" className="shrink-0">
+              <Icon
+                glyph={expanded ? "arrow-up" : "arrow-down"}
+                size="20"
+                color="dark-gray"
+              />
+            </span>
+          </span>
         </Button>
-      </fieldset>
-      {submit.isError && (
-        <p role="alert" className="text-red">
-          {errorMessage(submit.error)}
-        </p>
-      )}
+      </h3>
+      <div id={contentId} hidden={!expanded} className="mt-4 space-y-4">
+        <p className="whitespace-pre-wrap break-words">{item.description}</p>
+        <DownloadPdf
+          load={() => api.documents.template(item.id)}
+          name={`template-${item.id}.pdf`}
+        >
+          Скачать шаблон
+        </DownloadPdf>
+        <fieldset disabled={submit.isPending} className="space-y-3 min-w-0">
+          <legend>Подписанный документ</legend>
+          <PdfPicker key={version} files={files} onChange={setFiles} />
+          <Button
+            disabled={!files.length || !!pdfError(files) || submit.isPending}
+            onClick={() => submit.mutate()}
+          >
+            {submit.isPending
+              ? "Загрузка…"
+              : sent
+                ? "Заменить ответ"
+                : "Отправить ответ"}
+          </Button>
+        </fieldset>
+        {submit.isError && (
+          <p role="alert" className="text-red">
+            {errorMessage(submit.error)}
+          </p>
+        )}
+      </div>
     </article>
   );
 }
@@ -75,6 +107,9 @@ export function AssignedDocuments({ userId }: { userId: number }) {
     queryFn: () => api.documents.mine(page),
     gcTime: 0,
   });
+  const pending = list.data?.items.filter((item) => !item.submitted_at) ?? [];
+  const sent = list.data?.items.filter((item) => item.submitted_at) ?? [];
+
   return (
     <div className="w-full min-w-0 space-y-4">
       <h1 className="text-2xl font-semibold">Документы</h1>
@@ -85,9 +120,30 @@ export function AssignedDocuments({ userId }: { userId: number }) {
       ) : (
         <>
           {!list.data.total && <p>Вам пока не назначили запросы документов</p>}
-          {list.data.items.map((item) => (
-            <AssignmentCard key={item.id} item={item} refresh={list.refetch} />
-          ))}
+          {pending.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">Ожидают ответа</h2>
+              {pending.map((item) => (
+                <AssignmentCard
+                  key={item.id}
+                  item={item}
+                  refresh={list.refetch}
+                />
+              ))}
+            </section>
+          )}
+          {sent.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">Отправленные документы</h2>
+              {sent.map((item) => (
+                <AssignmentCard
+                  key={item.id}
+                  item={item}
+                  refresh={list.refetch}
+                />
+              ))}
+            </section>
+          )}
           <Pages page={page} total={list.data.total} onPage={setPage} />
         </>
       )}
