@@ -120,7 +120,7 @@ export function AdminDocuments() {
                 {item.description}
               </p>
               <Button
-                variant="secondary"
+                variant="muted"
                 aria-expanded={open === item.id}
                 onClick={() => setOpen(open === item.id ? null : item.id)}
               >
