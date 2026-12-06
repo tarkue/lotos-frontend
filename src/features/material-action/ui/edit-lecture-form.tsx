@@ -96,7 +96,7 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
         value={textContent}
         onChange={setTextContent}
         rows={9}
-        allowH5p
+        showExistingH5p
       />
 
       {material.has_tests && (

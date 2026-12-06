@@ -31,6 +31,8 @@ import { visualLineBreak } from "../markdown-content/line-breaks";
 import { BlockSuggestions, BlockTypeSelect } from "./block-picker";
 import { blocks, type Format } from "./commands";
 import { EditorTaskItem } from "./task-item";
+import { EditorTable } from "./editor-table";
+import { EditorCodeBlock } from "./editor-code-block";
 
 type Insertion = Format | "image" | "h5p";
 type Slash = { from: number; to: number; query: string };
@@ -38,13 +40,16 @@ type Slash = { from: number; to: number; query: string };
 const extensions = [
   StarterKit.configure({
     hardBreak: false,
+    codeBlock: false,
     trailingNode: false,
     underline: false,
     link: { openOnClick: false },
   }),
   TaskList,
   EditorTaskItem,
-  TableKit,
+  TableKit.configure({ table: false }),
+  EditorTable,
+  EditorCodeBlock,
   Image.configure({ inline: true }),
   InlineMath,
   BlockMath,
@@ -383,13 +388,10 @@ export function VisualTextBlock({
     editor,
     selector: ({ editor }) => ({
       marks: marks.map(({ name }) => Boolean(editor?.isActive(name))),
-      codeBlock: editor?.isActive("codeBlock") ?? false,
-      table: editor?.isActive("table") ?? false,
       formula: editor?.isActive("blockMath") ?? false,
       inlineFormula: editor?.isActive("inlineMath") ?? false,
       image: editor?.isActive("image") ?? false,
       link: editor?.isActive("link") ?? false,
-      language: String(editor?.getAttributes("codeBlock").language ?? ""),
       latex: String(editor?.getAttributes("blockMath").latex ?? ""),
       inlineLatex: String(editor?.getAttributes("inlineMath").latex ?? ""),
       alt: String(editor?.getAttributes("image").alt ?? ""),
@@ -586,20 +588,6 @@ export function VisualTextBlock({
           </Button>
         </div>
       )}
-      {active?.codeBlock && (
-        <Input
-          aria-label="Язык кода"
-          placeholder="Язык кода"
-          value={active.language}
-          className="mt-2 max-w-44 bg-base"
-          onChange={(event) => {
-            if (/^[a-z0-9_+#.-]*$/i.test(event.target.value))
-              editor?.commands.updateAttributes("codeBlock", {
-                language: event.target.value,
-              });
-          }}
-        />
-      )}
       {active?.formula && (
         <Input
           aria-label="Формула LaTeX"
@@ -622,26 +610,6 @@ export function VisualTextBlock({
             })
           }
         />
-      )}
-      {active?.table && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          <Button
-            type="button"
-            size="small"
-            variant="muted"
-            onClick={() => editor?.chain().focus().addRowAfter().run()}
-          >
-            Добавить строку
-          </Button>
-          <Button
-            type="button"
-            size="small"
-            variant="muted"
-            onClick={() => editor?.chain().focus().addColumnAfter().run()}
-          >
-            Добавить столбец
-          </Button>
-        </div>
       )}
       {limitReached && (
         <p role="alert" className="text-sm text-red">
