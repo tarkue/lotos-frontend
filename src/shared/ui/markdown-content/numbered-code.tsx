@@ -1,5 +1,28 @@
 import type { ReactNode } from "react";
 
+export function CodeWithLineNumbers({
+  lineCount,
+  children,
+}: {
+  lineCount: number;
+  children: ReactNode;
+}) {
+  return (
+    <div className="code-line-layout grid grid-cols-[auto_minmax(0,1fr)] bg-base-raised font-mono text-sm leading-6">
+      <div
+        aria-hidden="true"
+        contentEditable={false}
+        className="select-none border-r border-base-border px-3 py-2 text-right tabular-nums text-dark-gray"
+      >
+        {Array.from({ length: lineCount }, (_, index) => (
+          <div key={index}>{index + 1}</div>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function NumberedCode({
   language,
   source,
@@ -16,17 +39,9 @@ export function NumberedCode({
       <figcaption className="border-b border-base-border px-3 py-1.5 font-mono text-xs font-medium uppercase text-dark-gray">
         {language === "plaintext" || !language ? "Код" : language}
       </figcaption>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] font-mono text-sm leading-6">
-        <div
-          aria-hidden="true"
-          className="select-none border-r border-base-border px-3 py-2 text-right tabular-nums text-dark-gray"
-        >
-          {Array.from({ length: lineCount }, (_, index) => (
-            <div key={index}>{index + 1}</div>
-          ))}
-        </div>
+      <CodeWithLineNumbers lineCount={lineCount}>
         <pre>{children}</pre>
-      </div>
+      </CodeWithLineNumbers>
     </figure>
   );
 }
