@@ -5,12 +5,11 @@ import { cn } from "@/src/shared/libs/utils";
 import { api } from "../../api";
 import { Button } from "../button";
 import { Icon } from "../icon";
-import { Input } from "../input";
-import { Label } from "../label";
 import { TextArea } from "../textarea";
 import { UploadFile } from "../upload-file";
 import { MarkdownContent } from "../markdown-content";
-import { activityIdPattern } from "../markdown-content/activity-id";
+import { h5pSource } from "../markdown-content/h5p-value";
+import { H5pEditor } from "./h5p-editor";
 import { blocks, inlineFormats, type Format } from "./commands";
 
 import { BlockSuggestions, BlockTypeSelect } from "./block-picker";
@@ -43,7 +42,6 @@ export function MarkdownField({
   focusOnMount?: boolean;
   inline?: boolean;
 }) {
-  const activityFieldId = useId();
   const suggestionsId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
@@ -51,7 +49,6 @@ export function MarkdownField({
   const [hasSelection, setHasSelection] = useState(false);
   const toolsId = useId();
   const [panel, setPanel] = useState<"image" | "h5p" | null>(null);
-  const [activity, setActivity] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -182,7 +179,6 @@ export function MarkdownField({
   function openPanel(next: typeof panel) {
     setError("");
     setFiles([]);
-    setActivity("");
     setPanel(next);
   }
 
@@ -310,36 +306,25 @@ export function MarkdownField({
                   </Button>
                 </>
               ) : (
-                <>
-                  <Label htmlFor={activityFieldId}>
-                    Идентификатор опубликованного упражнения
-                  </Label>
-                  <Input
-                    autoFocus
-                    id={activityFieldId}
-                    placeholder="Например, fractions"
-                    value={activity}
-                    onChange={(e) => setActivity(e.target.value)}
-                  />
-                  <Button
-                    type="button"
-                    size="small"
-                    disabled={!activityIdPattern.test(activity)}
-                    onClick={() =>
-                      insert(
-                        {
-                          before: "```h5p\n",
-                          sample: activity,
-                          after: "\n```",
-                          block: true,
-                        },
-                        true,
-                      )
-                    }
-                  >
-                    Вставить упражнение
-                  </Button>
-                </>
+                <H5pEditor
+                  applyLabel="Вставить упражнение"
+                  onCancel={() => {
+                    insertion.current = null;
+                    setPanel(null);
+                    source.current?.focus();
+                  }}
+                  onApply={(activity) =>
+                    insert(
+                      {
+                        before: "```h5p\n",
+                        sample: h5pSource(activity),
+                        after: "\n```",
+                        block: true,
+                      },
+                      true,
+                    )
+                  }
+                />
               )}
             </div>
           )}
