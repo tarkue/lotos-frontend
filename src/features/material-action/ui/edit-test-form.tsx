@@ -12,7 +12,7 @@ import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft } from "@/src/shared/ui/modal";
 import { Typography } from "@/src/shared/ui/typography";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
@@ -38,6 +38,11 @@ export function EditTestForm({
   moduleId: number;
 }) {
   const existingId = material.tests?.[0]?.id;
+  const [baseline, setBaseline] = useState({
+    questions: [] as QuestionDraft[],
+    count: "1",
+    minutes: "5",
+  });
   const [loading, setLoading] = useState<Loading>(
     existingId ? "loading" : "ready",
   );
@@ -51,9 +56,14 @@ export function EditTestForm({
   const createdId = useRef<number | undefined>(undefined);
   const originalSeconds = useRef<number | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const { clear } = useModals();
   const router = useRouter();
   const id = useId();
+  const closeSaved = useModalDraft(
+    loading === "ready" &&
+      (count !== baseline.count ||
+        minutes !== baseline.minutes ||
+        JSON.stringify(questions) !== JSON.stringify(baseline.questions)),
+  );
 
   useEffect(() => {
     if (existingId === undefined) return;
@@ -61,13 +71,17 @@ export function EditTestForm({
     api.test.getTest(courseId, moduleId, material.id, existingId).then(
       (test) => {
         if (!current) return;
-        setQuestions(test.questions.map(questionDraft));
-        setCount(
-          String(Math.max(test.num_questions, test.questions.length, 1)),
-        );
         const seconds = test.time_limit_seconds ?? null;
         originalSeconds.current = seconds;
-        setMinutes(seconds === null ? "" : String(seconds / 60));
+        const initial = {
+          questions: test.questions.map(questionDraft),
+          count: String(Math.max(test.num_questions, test.questions.length, 1)),
+          minutes: seconds === null ? "" : String(seconds / 60),
+        };
+        setBaseline(initial);
+        setQuestions(initial.questions);
+        setCount(initial.count);
+        setMinutes(initial.minutes);
         setLoading("ready");
       },
       () => {
@@ -190,7 +204,7 @@ export function EditTestForm({
         status: "published",
       });
       toast({ title: "Тест сохранён" });
-      clear();
+      closeSaved();
       router.refresh();
     } catch (cause) {
       setError(

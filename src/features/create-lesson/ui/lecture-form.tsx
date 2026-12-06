@@ -3,7 +3,7 @@ import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 import { Button } from "@/src/shared/ui/button";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
@@ -18,6 +18,8 @@ export const LectureForm: React.FC<LectureFormProps> = ({
 }) => {
   const { clear } = useModals();
   const [textContent, setTextContent] = useState<string>("");
+
+  useModalDraft(Boolean(lessonTitle || textContent));
 
   const handleSave = async () => {
     if (!textContent.trim()) {

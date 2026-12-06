@@ -13,7 +13,7 @@ import { Pair } from "@/src/shared/ui/select/pair";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { MultiSelect } from "@/src/shared/ui/select";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { Label } from "@/src/shared/ui/label";
@@ -40,6 +40,8 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
   const codeDraft = useCodeHomeworkDraft();
   const code = kind === "regular" && codeDraft.enabled ? codeDraft.value : null;
   const [saving, setSaving] = useState(false);
+
+  useModalDraft(Boolean(lessonTitle || description || h5p || deadline || allowedFormats.length));
   const regularReady =
     description.trim() && (code ? codeDraft.ready : allowedFormats.length > 0);
   const ready = Boolean(deadline && (kind === "h5p" ? h5p : regularReady));

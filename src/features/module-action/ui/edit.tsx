@@ -1,5 +1,5 @@
 "use client";
-import { Module, ModuleProps } from "@/src/entity/module";
+import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
@@ -8,7 +8,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +20,8 @@ const ModalContent: React.FC<ModuleProps & { courseId: number }> = ({
   const router = useRouter();
   const { clear } = useModals();
   const [title, setTitle] = useState<string>(module.title);
+
+  useModalDraft(title !== module.title);
 
   const handleModal = async () => {
     try {

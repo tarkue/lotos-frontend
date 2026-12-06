@@ -14,7 +14,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
@@ -45,6 +45,8 @@ export const AddTestForm = ({ module }: ModuleProps) => {
   const [testId, setTestId] = useState<number>();
   const [answersCount, setAnswersCount] = useState<number>();
   const [time, setTime] = useState<number>();
+
+  useModalDraft(Boolean(answersCount !== undefined || time !== undefined || questions.length));
 
   const createEmptyQuestion = useCallback(
     (): Question => ({

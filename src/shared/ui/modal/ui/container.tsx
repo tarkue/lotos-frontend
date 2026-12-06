@@ -32,7 +32,12 @@ export const ModalContainer = ({
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 z-30 grid h-dvh w-full place-items-center bg-modal p-4 backdrop-blur-xs sm:p-6">
+      <div
+        className="fixed inset-0 z-30 grid h-dvh w-full place-items-center bg-modal p-4 backdrop-blur-xs sm:p-6"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+      >
         <dialog
           ref={dialogRef}
           tabIndex={-1}
@@ -81,6 +86,11 @@ export const ModalContainer = ({
         aria-modal="true"
         aria-label={title}
         open={true}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          event.stopPropagation();
+          close();
+        }}
         style={{ maxWidth }}
         className={cn(
           "flex justify-center items-center sticky z-30 bg-transparent top-0 rounded-3xl m-auto px-4 md:px-0",

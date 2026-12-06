@@ -3,7 +3,7 @@ import { Material } from "@/src/entity/material";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
@@ -26,6 +26,8 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
   const [textContent, setTextContent] = useState<string>(
     material.text_content || "",
   );
+
+  useModalDraft(title !== (material.title || "") || textContent !== (material.text_content || ""));
 
   const handleEditTest = () => {
     addModal({
