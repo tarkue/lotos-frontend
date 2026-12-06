@@ -10,8 +10,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
-import { BlockTypeSelect } from "./block-picker";
-import { useEditorPopupPosition } from "./popup-position";
+import { BlockActions, type BlockAction } from "./block-actions";
 import { textBlockFormats } from "./commands";
 
 import { canEditVisually, parseEditorBlocks } from "./block-parser";
@@ -33,37 +32,6 @@ const textFormats = [
 ];
 
 type Position = { index: number; after: boolean };
-
-function BlockActions({
-  children,
-  close,
-}: {
-  children: ReactNode;
-  close: () => void;
-}) {
-  const popup = useRef<HTMLDivElement>(null);
-  useEditorPopupPosition(popup, {
-    itemCount: 8,
-    getAnchorRect: () =>
-      popup.current?.parentElement
-        ?.querySelector("[data-block-start]")
-        ?.getBoundingClientRect(),
-    preferredWidth: 256,
-  });
-  return (
-    <div
-      ref={popup}
-      className="absolute z-20 space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-base-border bg-base p-2 shadow-md"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || event.defaultPrevented) return;
-        event.stopPropagation();
-        close();
-      }}
-    >
-      {children}
-    </div>
-  );
-}
 
 export function BlockList({
   value,
@@ -218,31 +186,47 @@ export function BlockList({
           setMenu(null);
           edit({ start, suffixLength: value.length - end }, h5p, caret);
         }
-        const actions = [
+        const actions: BlockAction[] = [
           {
-            id: "edit",
             label: h5p === undefined ? "Редактировать" : "Настроить H5P",
+            shortcut: "F2",
             disabled: !editable,
+            select: () => editBlock(),
           },
           {
-            id: "up",
             label: "Вверх",
+            shortcut: "Alt+ArrowUp",
             disabled: !canMove || index === firstMovable,
+            select: () => move(index, index - 1, false),
           },
           {
-            id: "down",
             label: "Вниз",
+            shortcut: "Alt+ArrowDown",
             disabled: !canMove || index === blocks.length - 1,
+            select: () => move(index, index + 1, true),
           },
-          { id: "copy", label: "Копировать" },
-          { id: "cut", label: "Вырезать" },
           {
-            id: "duplicate",
+            label: "Копировать",
+            shortcut: "Mod+C",
+            select: () => void copy(index, false),
+          },
+          {
+            label: "Вырезать",
+            shortcut: "Mod+X",
+            select: () => void copy(index, true),
+          },
+          {
             label: "Дублировать",
             disabled: node.type === "yaml",
+            select: () => replace(index, source + "\n\n" + source),
           },
-          { id: "delete", label: "Удалить" },
-        ] as const;
+          {
+            label: "Удалить",
+            shortcut: "Delete",
+            destructive: true,
+            select: () => replace(index, ""),
+          },
+        ];
         const handle = (
           <Button
             type="button"
@@ -255,6 +239,7 @@ export function BlockList({
                 ? "Действия блока · перетащите для перемещения"
                 : "Действия блока"
             }
+            aria-haspopup="menu"
             aria-expanded={open}
             disabled={lockActions}
             draggable={canMove}
@@ -294,7 +279,8 @@ export function BlockList({
                   )
                     return;
                   event.preventDefault();
-                  toggleMenu(start);
+                  if (editor) onFinish();
+                  setMenu(getLiveStart(start));
                 }}
                 onDragOver={(event) => {
                   if (dragged === null || index < firstMovable) return;
@@ -370,77 +356,48 @@ export function BlockList({
                 )}
               </div>
               {open && (
-                <BlockActions close={() => setMenu(null)}>
-                  {canConvert && (
-                    <BlockTypeSelect
-                      label="Изменить тип блока"
-                      commands={textFormats.map((format) => ({
-                        label: format.label,
-                        select: () => {
-                          const body =
-                            node.type === "code"
-                              ? node.value
-                              : node.type === "heading"
-                                ? source
-                                    .replace(/^ {0,3}#{1,6}[ \t]+/, "")
-                                    .replace(/\n {0,3}(?:=+|-+)\s*$/, "")
-                                : node.type === "blockquote"
-                                  ? source.replace(/^ {0,3}> ?/gm, "")
-                                  : node.type === "list"
-                                    ? source.replace(
-                                        /^ {0,3}(?:[-*+] |\d+[.)] )(?:\[[ xX]\] )?/gm,
-                                        "",
-                                      )
-                                    : source;
-                          const prefix = format.before;
-                          const next =
-                            prefix === "- " ||
-                            prefix === "1. " ||
-                            prefix === "- [ ] " ||
-                            prefix === "> "
-                              ? body
-                                  .split("\n")
-                                  .map((line) => (line ? prefix + line : line))
-                                  .join("\n")
-                              : prefix + body;
-                          replace(index, next);
-                        },
-                      }))}
-                    />
-                  )}
-                  <div className="grid grid-cols-2 gap-1">
-                    {actions.map((action) => (
-                      <Button
-                        key={action.id}
-                        type="button"
-                        variant={action.id === "delete" ? "danger" : "ghost"}
-                        size="small"
-                        className="justify-start rounded-md px-2 hover:bg-base-raised"
-                        disabled={"disabled" in action && action.disabled}
-                        onClick={() => {
-                          switch (action.id) {
-                            case "edit":
-                              return editBlock();
-                            case "up":
-                              return move(index, index - 1, false);
-                            case "down":
-                              return move(index, index + 1, true);
-                            case "copy":
-                              return void copy(index, false);
-                            case "cut":
-                              return void copy(index, true);
-                            case "duplicate":
-                              return replace(index, source + "\n\n" + source);
-                            case "delete":
-                              return replace(index, "");
-                          }
-                        }}
-                      >
-                        {action.label}
-                      </Button>
-                    ))}
-                  </div>
-                </BlockActions>
+                <BlockActions
+                  actions={actions}
+                  close={() => setMenu(null)}
+                  formats={
+                    canConvert
+                      ? textFormats.map((format) => ({
+                          label: format.label,
+                          select: () => {
+                            const body =
+                              node.type === "code"
+                                ? node.value
+                                : node.type === "heading"
+                                  ? source
+                                      .replace(/^ {0,3}#{1,6}[ \t]+/, "")
+                                      .replace(/\n {0,3}(?:=+|-+)\s*$/, "")
+                                  : node.type === "blockquote"
+                                    ? source.replace(/^ {0,3}> ?/gm, "")
+                                    : node.type === "list"
+                                      ? source.replace(
+                                          /^ {0,3}(?:[-*+] |\d+[.)] )(?:\[[ xX]\] )?/gm,
+                                          "",
+                                        )
+                                      : source;
+                            const prefix = format.before;
+                            const next =
+                              prefix === "- " ||
+                              prefix === "1. " ||
+                              prefix === "- [ ] " ||
+                              prefix === "> "
+                                ? body
+                                    .split("\n")
+                                    .map((line) =>
+                                      line ? prefix + line : line,
+                                    )
+                                    .join("\n")
+                                : prefix + body;
+                            replace(index, next);
+                          },
+                        }))
+                      : undefined
+                  }
+                />
               )}
             </div>
           </Fragment>

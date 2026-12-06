@@ -123,7 +123,7 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
     <NodeViewWrapper className="rounded-lg border border-base-border bg-base">
       <div
         contentEditable={false}
-        className="relative z-10 flex border-b border-base-border px-2 py-1"
+        className="relative z-20 flex border-b border-base-border px-2 py-1"
       >
         <Select
           aria-label="Язык программирования"
@@ -144,7 +144,7 @@ function EditorCodeView({ node, updateAttributes, editor }: NodeViewProps) {
       </CodeWithLineNumbers>
       <div
         contentEditable={false}
-        className="relative z-10 flex justify-end rounded-b-[7px] bg-primary-subtitle px-2 py-0.5"
+        className="relative z-10 flex justify-end rounded-b-[7px] bg-base-border px-2 py-0.5"
       >
         <IndentationSelect
           key={language}

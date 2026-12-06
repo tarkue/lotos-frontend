@@ -43,12 +43,14 @@ export function useEditorPopupPosition(
     itemCount,
     align = "start",
     preferredWidth = 240,
+    maxHeight = 184,
   }: {
     open?: boolean;
     getAnchorRect?: () => PopupAnchor | undefined;
     itemCount: number;
     align?: "start" | "end";
     preferredWidth?: number;
+    maxHeight?: number;
   },
 ) {
   useLayoutEffect(() => {
@@ -63,7 +65,7 @@ export function useEditorPopupPosition(
       const gap = 4;
       const availableBelow = visible.bottom - anchor.bottom - gap;
       const availableAbove = anchor.top - visible.top - gap;
-      const idealHeight = Math.min(184, menu.scrollHeight + 2);
+      const idealHeight = Math.min(maxHeight, menu.scrollHeight + 2);
       const opensDown =
         availableBelow >= idealHeight || availableBelow >= availableAbove;
       const availableHeight = opensDown ? availableBelow : availableAbove;
@@ -88,7 +90,7 @@ export function useEditorPopupPosition(
       menu.style.bottom = opensDown
         ? "auto"
         : `${hostRect.bottom - anchor.top + gap}px`;
-      menu.style.maxHeight = `${Math.max(0, Math.min(184, availableHeight))}px`;
+      menu.style.maxHeight = `${Math.max(0, Math.min(maxHeight, availableHeight))}px`;
       menu.dataset.placement = opensDown ? "bottom" : "top";
     }
 
@@ -104,5 +106,5 @@ export function useEditorPopupPosition(
       window.visualViewport?.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("scroll", update);
     };
-  }, [popup, open, getAnchorRect, itemCount, align, preferredWidth]);
+  }, [popup, open, getAnchorRect, itemCount, align, preferredWidth, maxHeight]);
 }
