@@ -154,6 +154,21 @@ a {
   border-radius: 0.5em;
   background: var(--color-base-raised);
 }
+.markdown-content .numbered-code pre {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+}
+.markdown-content .numbered-code pre > code {
+  display: block;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
 .markdown-content :not(pre) > code {
   padding: 0.1em 0.3em;
   border-radius: 0.25em;

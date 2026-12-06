@@ -59,7 +59,10 @@ export const MaterialContent = ({
           <MaterialPresentationViewer presentations={material.files} />
         )}
         {material.type === MaterialType.TEXT && material.text_content && (
-          <MaterialTextViewer content={material.text_content} />
+          <MaterialTextViewer
+            content={material.text_content}
+            materialId={material.id}
+          />
         )}
         {homework && (
           <Suspense>

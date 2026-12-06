@@ -10,7 +10,11 @@ export const MaterialHomeWorkViewer = ({
   return (
     <div className="w-full flex flex-col gap-4">
       <HomeworkHeader homework={homework} />
-      <MarkdownContent allowH5p content={homework.description} />
+      <MarkdownContent
+        allowH5p
+        content={homework.description}
+        taskScope={`homework:${homework.id}`}
+      />
     </div>
   );
 };
