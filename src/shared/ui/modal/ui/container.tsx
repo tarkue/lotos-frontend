@@ -32,43 +32,45 @@ export const ModalContainer = ({
 
   if (fullScreen) {
     return (
-      <dialog
-        ref={dialogRef}
-        tabIndex={-1}
-        open
-        aria-modal="true"
-        aria-label={title}
-        className="fixed inset-0 z-30 m-0 flex h-dvh w-full max-w-none overflow-hidden bg-base"
-        onKeyDown={(event) => {
-          if (event.defaultPrevented) return;
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            close();
-          }
-          if (event.key !== "Tab") return;
-          const fields = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-              "button, input, textarea, select, a[href], [tabindex]",
-            ),
-          ).filter(
-            (field) =>
-              field.tabIndex >= 0 &&
-              !field.matches(":disabled") &&
-              field.getClientRects().length &&
-              !field.closest("[inert]"),
-          );
-          const boundary = event.shiftKey ? fields.at(0) : fields.at(-1);
-          if (
-            document.activeElement === boundary ||
-            document.activeElement === event.currentTarget
-          ) {
-            event.preventDefault();
-            (event.shiftKey ? fields.at(-1) : fields.at(0))?.focus();
-          }
-        }}
-      >
-        {children}
-      </dialog>
+      <div className="fixed inset-0 z-30 grid h-dvh w-full place-items-center bg-modal p-4 backdrop-blur-xs sm:p-6">
+        <dialog
+          ref={dialogRef}
+          tabIndex={-1}
+          open
+          aria-modal="true"
+          aria-label={title}
+          className="relative m-0 flex h-full max-h-none w-full max-w-5xl min-w-0 overflow-hidden rounded-2xl bg-base shadow-xl sm:rounded-3xl"
+          onKeyDown={(event) => {
+            if (event.defaultPrevented) return;
+            if (event.key === "Escape") {
+              event.stopPropagation();
+              close();
+            }
+            if (event.key !== "Tab") return;
+            const fields = Array.from(
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                "button, input, textarea, select, a[href], [tabindex]",
+              ),
+            ).filter(
+              (field) =>
+                field.tabIndex >= 0 &&
+                !field.matches(":disabled") &&
+                field.getClientRects().length &&
+                !field.closest("[inert]"),
+            );
+            const boundary = event.shiftKey ? fields.at(0) : fields.at(-1);
+            if (
+              document.activeElement === boundary ||
+              document.activeElement === event.currentTarget
+            ) {
+              event.preventDefault();
+              (event.shiftKey ? fields.at(-1) : fields.at(0))?.focus();
+            }
+          }}
+        >
+          {children}
+        </dialog>
+      </div>
     );
   }
 

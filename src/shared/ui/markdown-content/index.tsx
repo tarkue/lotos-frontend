@@ -6,7 +6,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import { Table } from "../table/table";
-import { activityIdPattern } from "./activity-id";
+import { parseH5p } from "./h5p-value";
 import { H5pActivity } from "./h5p";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github.css";
@@ -44,11 +44,11 @@ export function MarkdownContent({
                 language === "language-h5p" &&
                 text?.type === "text"
               ) {
-                const id = text.value.trim();
-                return activityIdPattern.test(id) ? (
-                  <H5pActivity key={id} id={id} />
+                const activity = parseH5p(text.value);
+                return activity ? (
+                  <H5pActivity key={text.value} activity={activity} />
                 ) : (
-                  <p>Некорректный идентификатор упражнения H5P.</p>
+                  <p>Не удалось прочитать упражнение H5P.</p>
                 );
               }
               if (typeof language === "string")

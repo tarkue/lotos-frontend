@@ -5,6 +5,8 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
 import { Icon } from "../icon";
 import { Typography } from "../typography";
+import { h5pSource, parseH5p } from "../markdown-content/h5p-value";
+import { H5pEditor } from "./h5p-editor";
 import { BlockList, type BlockRange } from "./block-list";
 import { MarkdownField, type RichEditorProps } from "./markdown-field";
 
@@ -12,6 +14,7 @@ type SelectedBlock = BlockRange & {
   snapshot: string;
   separator?: string;
   autoFocus?: boolean;
+  h5p?: string;
 };
 
 export function RichEditor(props: RichEditorProps) {
@@ -50,38 +53,56 @@ export function RichEditor(props: RichEditorProps) {
   const joiner = selected?.separator ?? "";
   const blockText = value.slice(start, end).slice(joiner.length);
 
-  const editor = selected && (
-    <MarkdownField
-      key={start}
-      {...props}
-      label="Текст блока"
-      inline
-      rows={1}
-      focusOnMount={selected.autoFocus}
-      value={blockText}
-      maxLength={
-        maxLength === undefined
-          ? undefined
-          : maxLength - before.length - after.length - joiner.length
-      }
-      onChange={(text) =>
-        onChange(before + (text ? joiner + text : "") + after)
-      }
-      navigation={
-        <Button
-          type="button"
-          size="small"
-          variant="ghost"
-          aria-label="Готово"
-          title="Готово"
-          className="h-9 w-9 rounded-lg hover:bg-base-raised"
-          onClick={() => setSelected(null)}
-        >
-          <Icon glyph="done" size="16" color="dark-gray" />
-        </Button>
-      }
-    />
-  );
+  const editor =
+    selected &&
+    (selected.h5p !== undefined ? (
+      <H5pEditor
+        key={start}
+        initial={parseH5p(selected.h5p)}
+        applyLabel="Обновить упражнение"
+        maxBlockLength={
+          maxLength === undefined
+            ? undefined
+            : maxLength - before.length - after.length
+        }
+        onCancel={() => setSelected(null)}
+        onApply={(activity) => {
+          onChange(before + "```h5p\n" + h5pSource(activity) + "\n```" + after);
+          setSelected(null);
+        }}
+      />
+    ) : (
+      <MarkdownField
+        key={start}
+        {...props}
+        label="Текст блока"
+        inline
+        rows={1}
+        focusOnMount={selected.autoFocus}
+        value={blockText}
+        maxLength={
+          maxLength === undefined
+            ? undefined
+            : maxLength - before.length - after.length - joiner.length
+        }
+        onChange={(text) =>
+          onChange(before + (text ? joiner + text : "") + after)
+        }
+        navigation={
+          <Button
+            type="button"
+            size="small"
+            variant="ghost"
+            aria-label="Готово"
+            title="Готово"
+            className="h-9 w-9 rounded-lg hover:bg-base-raised"
+            onClick={() => setSelected(null)}
+          >
+            <Icon glyph="done" size="16" color="dark-gray" />
+          </Button>
+        }
+      />
+    ));
 
   return (
     <section
@@ -125,8 +146,8 @@ export function RichEditor(props: RichEditorProps) {
           editor={editor}
           maxLength={maxLength}
           onChange={onChange}
-          edit={(range) =>
-            setSelected({ ...range, snapshot: value, autoFocus: true })
+          edit={(range, h5p) =>
+            setSelected({ ...range, h5p, snapshot: value, autoFocus: true })
           }
         />
         {selected?.separator !== undefined && editor}

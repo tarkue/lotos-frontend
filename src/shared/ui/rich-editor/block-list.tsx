@@ -46,7 +46,7 @@ export function BlockList({
 }: {
   value: string;
   allowH5p?: boolean;
-  edit: (range: BlockRange) => void;
+  edit: (range: BlockRange, h5p?: string) => void;
   activeStart?: number;
   editor?: ReactNode;
   maxLength?: number;
@@ -143,12 +143,19 @@ export function BlockList({
             node.type,
           ) && !(node.type === "code" && node.lang === "h5p");
         const isTarget = target?.index === index && dragged !== index;
+        const h5p =
+          allowH5p && node.type === "code" && node.lang === "h5p"
+            ? node.value
+            : undefined;
         function editBlock() {
           setMenu(null);
-          edit({ start, suffixLength: value.length - end });
+          edit({ start, suffixLength: value.length - end }, h5p);
         }
         const actions = [
-          { id: "edit", label: "Редактировать" },
+          {
+            id: "edit",
+            label: h5p === undefined ? "Редактировать" : "Настроить H5P",
+          },
           {
             id: "up",
             label: "Вверх",
@@ -254,6 +261,16 @@ export function BlockList({
                   editBlock();
                 }}
               >
+                {h5p !== undefined && !locked && (
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="muted"
+                    onClick={editBlock}
+                  >
+                    Настроить H5P
+                  </Button>
+                )}
                 {sourceOnly.has(node.type) ? (
                   <pre className="whitespace-pre-wrap wrap-anywhere text-sm">
                     {source}
