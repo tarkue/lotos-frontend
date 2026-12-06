@@ -10,7 +10,13 @@ export const RadioButton = forwardRef<HTMLInputElement, RadioButtonProps>(
 
     return (
       <label
-        className={RadioButtonVariant({ variant, className })}
+        className={RadioButtonVariant({
+          variant,
+          className: [
+            "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary",
+            className,
+          ],
+        })}
         htmlFor={id}
       >
         <div>
@@ -18,13 +24,7 @@ export const RadioButton = forwardRef<HTMLInputElement, RadioButtonProps>(
             <Icon glyph="minus" color="white" size="20" />
           )}
         </div>
-        <input
-          type="radio"
-          className="group hidden"
-          id={id}
-          ref={ref}
-          {...props}
-        />
+        <input type="radio" className="sr-only" id={id} ref={ref} {...props} />
       </label>
     );
   },

@@ -1,140 +1,217 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
+import { z } from "zod";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
+import { Label } from "@/src/shared/ui/label";
+import { RadioButton, RadioGroup } from "@/src/shared/ui/radio";
 import { TextArea } from "@/src/shared/ui/textarea";
 import {
   PdfPicker,
   errorMessage,
   pdfError,
 } from "@/src/features/document-requests/file";
-import { FetchError } from "./common";
+
+const audiences = [
+  { value: "groups", label: "По группам" },
+  { value: "all", label: "Все пользователи" },
+] as const;
+
+function parseGroups(value: string) {
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((group) => group.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+const details = z
+  .object({
+    title: z.string().trim().min(1).max(160),
+    description: z.string().trim().min(1).max(4000),
+    audience: z.enum(["groups", "all"]),
+    groupNames: z.string(),
+    files: z
+      .array(z.instanceof(File))
+      .refine((files) => files.length === 1 && !pdfError(files)),
+  })
+  .refine(
+    ({ audience, groupNames }) => {
+      if (audience === "all") return true;
+      const groups = parseGroups(groupNames);
+      return (
+        groups.length > 0 &&
+        groups.length <= 200 &&
+        groups.every((group) => group.length <= 100)
+      );
+    },
+    {
+      path: ["groupNames"],
+      message: "Укажите названия групп, до 100 символов на группу.",
+    },
+  );
+
+type Values = z.infer<typeof details>;
 
 export function Publish({ onPublished }: { onPublished: () => void }) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [scope, setScope] = useState<"all" | "groups">("groups");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
-  const groups = useQuery({
-    queryKey: ["document-groups"],
-    queryFn: () => api.documents.groups(),
-    enabled: scope === "groups",
-  });
+  const id = useId();
   const publish = useMutation({
-    mutationFn: () =>
+    mutationFn: ({ files, groupNames, audience, title, description }: Values) =>
       api.documents.publish(
         {
-          title,
-          description,
-          audience: scope,
-          groups: scope === "groups" ? selected : [],
+          title: title.trim(),
+          description: description.trim(),
+          audience,
+          groups: audience === "groups" ? parseGroups(groupNames) : [],
         },
         files[0],
       ),
     onSuccess: onPublished,
   });
-  const ready =
-    !!title.trim() &&
-    !!description.trim() &&
-    !!files.length &&
-    !pdfError(files) &&
-    (scope === "all" ||
-      (groups.isSuccess &&
-        selected.length &&
-        selected.every((group) => groups.data.includes(group))));
+  const defaultValues: Values = {
+    title: "",
+    description: "",
+    audience: "groups",
+    groupNames: "",
+    files: [],
+  };
+  const form = useForm({
+    defaultValues,
+    validators: { onChange: details, onSubmit: details },
+    onSubmit: ({ value }) => publish.mutateAsync(value).catch(() => undefined),
+  });
+
   return (
     <form
       className="rounded-2xl bg-white p-4 sm:p-6 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && !publish.isPending) publish.mutate();
+        event.stopPropagation();
+        void form.handleSubmit();
       }}
     >
       <h2 className="text-xl font-medium">Новый запрос</h2>
-      <fieldset disabled={publish.isPending} className="space-y-4 min-w-0">
-        <label className="block">
-          Заголовок
-          <Input
-            required
-            value={title}
-            maxLength={160}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <label className="block">
-          Описание
-          <TextArea
-            required
-            value={description}
-            maxLength={4000}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <fieldset className="space-y-2">
-          <legend>Получатели</legend>
-          <p className="text-sm text-dark-gray">
-            Группы берём из профилей пользователей.
-          </p>
-          <label className="flex gap-2">
-            <input
-              type="radio"
-              name="audience"
-              checked={scope === "groups"}
-              onChange={() => setScope("groups")}
-            />
-            Выбранные группы
-          </label>
-          <label className="flex gap-2">
-            <input
-              type="radio"
-              name="audience"
-              checked={scope === "all"}
-              onChange={() => setScope("all")}
-            />
-            Все пользователи
-          </label>
-          {scope === "groups" &&
-            (groups.isError ? (
-              <FetchError error={groups.error} retry={() => groups.refetch()} />
-            ) : groups.isPending ? (
-              <p>Загрузка групп…</p>
-            ) : groups.data.length ? (
-              <div className="max-h-52 overflow-y-auto border rounded-lg p-3">
-                {groups.data.map((group) => (
-                  <label
-                    key={group}
-                    className="flex items-start gap-2 break-all"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(group)}
-                      onChange={(e) =>
-                        setSelected(
-                          e.target.checked
-                            ? [...selected, group]
-                            : selected.filter((g) => g !== group),
-                        )
-                      }
-                    />
-                    {group}
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <p>Пользователи ещё не указали группы в профиле.</p>
-            ))}
-        </fieldset>
-        <fieldset>
-          <legend>Шаблон документа</legend>
-          <PdfPicker files={files} onChange={setFiles} />
-        </fieldset>
-        <Button type="submit" disabled={!ready || publish.isPending}>
-          {publish.isPending ? "Публикация…" : "Опубликовать"}
-        </Button>
+      <fieldset
+        disabled={publish.isPending}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        <form.Field name="title">
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={id + "-title"}>Заголовок</Label>
+              <Input
+                id={id + "-title"}
+                placeholder="Название запроса"
+                required
+                maxLength={160}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+              />
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="description">
+          {(field) => (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={id + "-description"}>Описание</Label>
+              <TextArea
+                id={id + "-description"}
+                placeholder="Укажите, какой документ нужно загрузить"
+                required
+                maxLength={4000}
+                value={field.state.value}
+                onChange={(e) => field.handleChange(e.target.value)}
+                onBlur={field.handleBlur}
+              />
+            </div>
+          )}
+        </form.Field>
+        <form.Field name="audience">
+          {(field) => (
+            <fieldset className="flex min-w-0 flex-col gap-2">
+              <legend className="font-medium text-dark-gray">Получатели</legend>
+              <RadioGroup className="mt-2">
+                {audiences.map(({ value, label }) => {
+                  const optionId = id + "-" + value;
+                  return (
+                    <div key={value} className="flex items-center gap-2">
+                      <RadioButton
+                        id={optionId}
+                        name={id + "-audience"}
+                        value={value}
+                        checked={field.state.value === value}
+                        onChange={() => field.handleChange(value)}
+                      />
+                      <Label htmlFor={optionId} className="cursor-pointer">
+                        {label}
+                      </Label>
+                    </div>
+                  );
+                })}
+              </RadioGroup>
+              {field.state.value === "groups" && (
+                <form.Field name="groupNames">
+                  {(groups) => (
+                    <div className="flex flex-col gap-2">
+                      <Label htmlFor={id + "-groups"}>Группы</Label>
+                      <Input
+                        id={id + "-groups"}
+                        placeholder="Например, РИ-32, РИ-33"
+                        aria-describedby={id + "-groups-hint"}
+                        required
+                        value={groups.state.value}
+                        onChange={(e) => groups.handleChange(e.target.value)}
+                        onBlur={groups.handleBlur}
+                      />
+                      <p
+                        id={id + "-groups-hint"}
+                        className="text-sm text-dark-gray"
+                      >
+                        Введите названия групп как в профиле. Несколько групп
+                        укажите через запятую.
+                      </p>
+                    </div>
+                  )}
+                </form.Field>
+              )}
+            </fieldset>
+          )}
+        </form.Field>
+        <form.Field name="files">
+          {(field) => (
+            <fieldset className="min-w-0 space-y-2">
+              <legend className="font-medium text-dark-gray">
+                Шаблон документа
+              </legend>
+              <PdfPicker
+                files={field.state.value}
+                onChange={field.handleChange}
+              />
+            </fieldset>
+          )}
+        </form.Field>
+        <form.Subscribe
+          selector={(state) => details.safeParse(state.values).success}
+        >
+          {(ready) => (
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-min"
+              disabled={!ready || publish.isPending}
+            >
+              {publish.isPending ? "Публикация…" : "Опубликовать"}
+            </Button>
+          )}
+        </form.Subscribe>
       </fieldset>
       {publish.isError && (
         <p role="alert" className="text-red">

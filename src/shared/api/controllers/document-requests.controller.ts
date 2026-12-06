@@ -27,10 +27,6 @@ interface Page<T> {
 }
 
 export class DocumentRequestsClient extends BaseClient {
-  groups() {
-    return this.get<string[]>(root + "/admin/groups");
-  }
-
   publish(
     details: {
       title: string;
