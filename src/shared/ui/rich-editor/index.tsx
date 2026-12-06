@@ -53,6 +53,26 @@ export function RichEditor(props: RichEditorProps) {
   const joiner = selected?.separator ?? "";
   const blockText = value.slice(start, end).slice(joiner.length);
 
+  function splitBlock(left: string, right: string) {
+    if (!left.trim()) return false;
+    const committed = before + joiner + left;
+    const separator = committed.endsWith("\n") ? "\n" : "\n\n";
+    const remainder =
+      after && !/^\r?\n[ \t]*\r?\n/.test(after) ? "\n" + after : after;
+    const next = committed + (right ? separator + right : "") + remainder;
+    if (maxLength !== undefined && next.length > maxLength) return false;
+
+    onChange(next);
+    setSelected({
+      start: committed.length,
+      suffixLength: remainder.length,
+      separator,
+      snapshot: committed + remainder,
+      autoFocus: true,
+    });
+    return true;
+  }
+
   const editor =
     selected &&
     (selected.h5p !== undefined ? (
@@ -79,6 +99,7 @@ export function RichEditor(props: RichEditorProps) {
         inline
         rows={1}
         focusOnMount={selected.autoFocus}
+        onSplit={splitBlock}
         value={blockText}
         maxLength={
           maxLength === undefined
@@ -143,6 +164,9 @@ export function RichEditor(props: RichEditorProps) {
           activeStart={
             selected?.separator === undefined ? selected?.start : undefined
           }
+          insertAt={
+            selected?.separator !== undefined ? selected.start : undefined
+          }
           editor={editor}
           maxLength={maxLength}
           onChange={onChange}
@@ -150,7 +174,6 @@ export function RichEditor(props: RichEditorProps) {
             setSelected({ ...range, h5p, snapshot: value, autoFocus: true })
           }
         />
-        {selected?.separator !== undefined && editor}
         {!selected && (
           <Button
             type="button"

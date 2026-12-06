@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from "react";
-import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
 import { Select } from "../select";
 
@@ -41,10 +40,12 @@ export function BlockSuggestions({
   id,
   commands,
   active,
+  onHighlight,
 }: {
   id: string;
   commands: BlockCommand[];
   active: number;
+  onHighlight: (index: number) => void;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
 
@@ -60,12 +61,12 @@ export function BlockSuggestions({
   }, [active]);
 
   return (
-    <div className="absolute top-full left-0 z-20 mt-1 w-72 max-w-full rounded-xl border border-base-border bg-base p-1 shadow-md">
+    <div className="absolute top-full left-0 z-20 mt-1 w-60 max-w-full rounded-lg border border-base-border bg-base p-1 shadow-md">
       <div
         id={id}
         role="listbox"
         aria-label="Доступные блоки"
-        className="max-h-44 space-y-1 overflow-y-auto overscroll-contain"
+        className="max-h-44 overflow-y-auto overscroll-contain"
       >
         {commands.map(({ label, select }, index) => (
           <Button
@@ -77,11 +78,11 @@ export function BlockSuggestions({
             tabIndex={-1}
             aria-selected={index === active}
             variant="ghost"
-            size="small"
-            className={cn(
-              "w-full justify-start rounded-lg px-3 text-left whitespace-normal hover:bg-base-raised",
-              index === active && "bg-base-sunken",
-            )}
+            size="none"
+            className="min-h-8 w-full justify-start rounded-md px-2 py-1 text-left text-sm whitespace-normal hover:bg-base-sunken aria-selected:bg-primary-subtitle aria-selected:text-primary"
+            onPointerMove={(event) => {
+              if (event.pointerType === "mouse") onHighlight(index);
+            }}
             onMouseDown={(event) => event.preventDefault()}
             onClick={select}
           >
