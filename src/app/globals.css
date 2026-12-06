@@ -212,6 +212,7 @@ a {
   background: var(--color-base-raised);
 }
 .markdown-content table :is(td, th) {
+  min-width: 3.5rem;
   padding: 0.4em 0.7em;
   border: 1px solid var(--color-base-border);
 }

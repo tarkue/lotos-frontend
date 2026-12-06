@@ -10,6 +10,7 @@ import {
 import { MoreHorizontal, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../button";
+import { tableClass, tableContainerClass } from "../table/table";
 import { useEditorPopupPosition } from "./popup-position";
 
 function cellPosition(
@@ -150,56 +151,54 @@ function EditorTableView(props: NodeViewProps) {
 
   return (
     <NodeViewWrapper className="relative max-w-full">
-      <div className="max-w-full p-0.5">
-        <div className="grid w-full grid-cols-[minmax(0,1fr)_1.75rem] grid-rows-[auto_1.75rem] gap-1">
-          <div className="min-w-0 overflow-x-auto">
-            <NodeViewContent<"table">
-              as="table"
-              className="w-full border-collapse bg-base [&_td]:min-w-14 [&_th]:min-w-14"
-            />
-          </div>
-          <Button
-            type="button"
-            contentEditable={false}
-            variant="ghost"
-            size="none"
-            aria-label="Добавить столбец"
-            title="Добавить столбец справа"
-            className={edgeStyle}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => append("column")}
-          >
-            <Plus size={15} />
-          </Button>
-          <Button
-            type="button"
-            contentEditable={false}
-            variant="ghost"
-            size="none"
-            aria-label="Добавить строку"
-            title="Добавить строку снизу"
-            className={edgeStyle}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => append("row")}
-          >
-            <Plus size={15} />
-          </Button>
-          <Button
-            ref={trigger}
-            type="button"
-            contentEditable={false}
-            variant="ghost"
-            size="none"
-            aria-label="Действия со строкой и столбцом"
-            aria-expanded={open}
-            title="Действия со строкой и столбцом"
-            className={edgeStyle}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={openMenu}
-          >
-            <MoreHorizontal size={16} />
-          </Button>
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_1.75rem] grid-rows-[auto_1.75rem] gap-1">
+        <div className={tableContainerClass}>
+          <NodeViewContent<"table">
+            as="table"
+            className={tableClass}
+          />
         </div>
+        <Button
+          type="button"
+          contentEditable={false}
+          variant="ghost"
+          size="none"
+          aria-label="Добавить столбец"
+          title="Добавить столбец справа"
+          className={edgeStyle}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => append("column")}
+        >
+          <Plus size={15} />
+        </Button>
+        <Button
+          type="button"
+          contentEditable={false}
+          variant="ghost"
+          size="none"
+          aria-label="Добавить строку"
+          title="Добавить строку снизу"
+          className={edgeStyle}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => append("row")}
+        >
+          <Plus size={15} />
+        </Button>
+        <Button
+          ref={trigger}
+          type="button"
+          contentEditable={false}
+          variant="ghost"
+          size="none"
+          aria-label="Действия со строкой и столбцом"
+          aria-expanded={open}
+          title="Действия со строкой и столбцом"
+          className={edgeStyle}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={openMenu}
+        >
+          <MoreHorizontal size={16} />
+        </Button>
       </div>
       {open && (
         <div
