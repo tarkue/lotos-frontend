@@ -37,10 +37,12 @@ export function MarkdownField({
   focusOnMount,
   compact = false,
   inline = false,
+  onSplit,
 }: RichEditorProps & {
   navigation?: ReactNode;
   focusOnMount?: boolean;
   inline?: boolean;
+  onSplit?: (before: string, after: string) => boolean;
 }) {
   const suggestionsId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
@@ -394,7 +396,34 @@ export function MarkdownField({
                 rows={rows}
                 maxLength={maxLength}
                 onKeyDown={(event) => {
-                  if (!slash || event.nativeEvent.isComposing) return;
+                  if (event.nativeEvent.isComposing || event.defaultPrevented)
+                    return;
+                  if (!slash) {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.altKey &&
+                      !panel &&
+                      !uploading &&
+                      onSplit &&
+                      !/^ {0,3}(?:`{3,}|~{3,}|\$\$|\||[-*+] |\d+[.)] )/m.test(
+                        value,
+                      )
+                    ) {
+                      const { selectionStart, selectionEnd } =
+                        event.currentTarget;
+                      if (
+                        onSplit(
+                          value.slice(0, selectionStart),
+                          value.slice(selectionEnd),
+                        )
+                      )
+                        event.preventDefault();
+                    }
+                    return;
+                  }
                   if (
                     event.key === "Escape" ||
                     event.key === "ArrowLeft" ||
@@ -415,6 +444,7 @@ export function MarkdownField({
                     );
                   } else if (
                     event.key === "Enter" &&
+                    !event.shiftKey &&
                     suggestions[activeOption]
                   ) {
                     event.preventDefault();
@@ -437,6 +467,7 @@ export function MarkdownField({
                   id={suggestionsId}
                   commands={suggestions}
                   active={activeOption}
+                  onHighlight={setActiveOption}
                 />
               )}
               {inline && hasSelection && !slash && !tools && !uploading && (
