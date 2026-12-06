@@ -1,7 +1,7 @@
 "use client";
 
 import { ModuleProps } from "@/src/entity/module";
-import { QuestionField } from "@/src/entity/question";
+import { QuestionEditor } from "@/src/entity/question";
 import { api } from "@/src/shared/api";
 import {
   questionDraft,
@@ -12,7 +12,6 @@ import { MaterialType } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
-import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { useModals } from "@/src/shared/ui/modal";
@@ -315,31 +314,13 @@ export const AddTestForm = ({ module }: ModuleProps) => {
 
   return (
     <fieldset disabled={saving} className="min-w-0 flex flex-col gap-4">
-      <RichEditor
+      <QuestionEditor
         key={currentQuestionIndex}
-        rows={3}
-        label="Текст вопроса"
-        value={currentQuestion.title}
-        onChange={(title) => updateCurrentQuestion({ title })}
+        question={currentQuestion}
+        number={currentQuestionIndex + 1}
+        total={answersCount ?? 1}
+        onChange={updateCurrentQuestion}
       />
-
-      {currentQuestion.fields.map((field, index) => (
-        <QuestionField
-          key={`${currentQuestionIndex}-${index}`}
-          label={`Вариант ответа ${index + 1}`}
-          value={field.title}
-          checked={field.isTrue}
-          onChange={(title, isTrue) => {
-            const newFields = [...currentQuestion.fields];
-            newFields[index] = {
-              ...field,
-              title,
-              isTrue,
-            };
-            updateCurrentQuestion({ fields: newFields });
-          }}
-        />
-      ))}
 
       <div className="flex justify-between mt-4">
         <Button variant="ghost" onClick={handleBack}>

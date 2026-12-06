@@ -38,7 +38,7 @@ export const UpdateMaterial: React.FC<
     if (material.tests && material.tests.length > 0 && !material.text_content) {
       addModal({
         title: "Редактировать тест",
-        maxWidth: "600px",
+        fullScreen: true,
         fields: (
           <EditTestForm
             material={material}
@@ -64,7 +64,7 @@ export const UpdateMaterial: React.FC<
     } else if (material.type === MaterialType.TEXT) {
       addModal({
         title: "Изменить лекцию",
-        maxWidth: "700px",
+        fullScreen: true,
         fields: (
           <EditLectureForm
             material={material}

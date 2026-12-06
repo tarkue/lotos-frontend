@@ -30,7 +30,7 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}

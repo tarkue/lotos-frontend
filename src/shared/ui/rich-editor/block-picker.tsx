@@ -1,75 +1,100 @@
-import { useId, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
-import { Input } from "../input";
-import { Label } from "../label";
-import { Icon } from "../icon";
+import { Select } from "../select";
 
-export function BlockPicker({
+export interface BlockCommand {
+  label: string;
+  select: () => void;
+}
+
+export function BlockTypeSelect({
   commands,
-  onClose,
+  label = "Добавить элемент",
+  disabled,
 }: {
-  commands: { label: string; select: () => void }[];
-  onClose: () => void;
+  commands: BlockCommand[];
+  label?: string;
+  disabled?: boolean;
 }) {
-  const id = useId();
-  const [query, setQuery] = useState("");
-  const matching = commands.filter(({ label }) =>
-    label.toLowerCase().includes(query.trim().toLowerCase()),
+  return (
+    <Select
+      aria-label={label}
+      className="min-w-0 w-full sm:w-52"
+      value={null}
+      options={commands.map(({ label }, index) => ({
+        label,
+        value: String(index),
+      }))}
+      placeholder={label}
+      noOptionsMessage={() => "Нет совпадений"}
+      maxMenuHeight={180}
+      isDisabled={disabled}
+      onChange={(option) => {
+        if (option) commands[Number(option.value)]?.select();
+      }}
+    />
   );
+}
+
+export function BlockSuggestions({
+  id,
+  commands,
+  active,
+  onHighlight,
+}: {
+  id: string;
+  commands: BlockCommand[];
+  active: number;
+  onHighlight: (index: number) => void;
+}) {
+  const selected = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const option = selected.current;
+    const list = option?.parentElement;
+    if (!option || !list) return;
+    const bounds = list.getBoundingClientRect();
+    const item = option.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+    if (item.bottom > bounds.bottom)
+      list.scrollTop += item.bottom - bounds.bottom;
+  }, [active]);
 
   return (
-    <div
-      className="space-y-3 rounded-xl border border-base-border bg-base p-3"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          event.preventDefault();
-          onClose();
-        }
-      }}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={id}>Тип блока</Label>
-        <Button
-          type="button"
-          variant="ghost"
-          size="small"
-          aria-label="Закрыть список блоков"
-          onClick={onClose}
-        >
-          <Icon glyph="close" color="dark-gray" size="16" />
-        </Button>
-      </div>
-      <Input
-        autoFocus
+    <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-base-border bg-base p-1 shadow-md">
+      <div
         id={id}
-        placeholder="Найти блок"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            if (!event.nativeEvent.isComposing) matching[0]?.select();
-          }
-        }}
-      />
-      <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-2">
-        {matching.map(({ label, select }) => (
+        role="listbox"
+        aria-label="Доступные блоки"
+        className="max-h-44 space-y-1 overflow-y-auto overscroll-contain"
+      >
+        {commands.map(({ label, select }, index) => (
           <Button
             key={label}
+            ref={index === active ? selected : undefined}
+            id={`${id}-${index}`}
             type="button"
-            variant="muted"
+            role="option"
+            tabIndex={-1}
+            aria-selected={index === active}
+            variant="ghost"
             size="small"
-            className="justify-start rounded-lg whitespace-normal text-left"
+            className={cn(
+              "w-full justify-start rounded-lg px-3 text-left whitespace-normal",
+              index === active && "bg-base-sunken",
+            )}
+            onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={() => onHighlight(index)}
             onClick={select}
           >
             {label}
           </Button>
         ))}
-        {!matching.length && (
-          <p className="text-sm text-dark-gray">Ничего не найдено</p>
-        )}
       </div>
+      {!commands.length && (
+        <p className="px-3 py-2 text-sm text-dark-gray">Нет совпадений</p>
+      )}
     </div>
   );
 }

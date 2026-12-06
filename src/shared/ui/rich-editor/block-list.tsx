@@ -1,12 +1,15 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
+import { BlockTypeSelect } from "./block-picker";
+import { blocks as formats } from "./commands";
 
 const parser = unified()
   .use(remarkParse)
@@ -19,72 +22,323 @@ export interface BlockRange {
   suffixLength: number;
 }
 
+const sourceOnly = new Set([
+  "yaml",
+  "definition",
+  "footnoteDefinition",
+  "html",
+]);
+const textFormats = [
+  { label: "Обычный текст", before: "", sample: "" },
+  ...formats.slice(0, 6),
+];
+
+type Position = { index: number; after: boolean };
+
 export function BlockList({
   value,
   allowH5p,
   edit,
   activeStart,
   editor,
+  maxLength,
+  onChange,
 }: {
   value: string;
   allowH5p?: boolean;
   edit: (range: BlockRange) => void;
   activeStart?: number;
   editor?: ReactNode;
+  maxLength?: number;
+  onChange: (value: string) => void;
 }) {
-  const blocks = useMemo(() => parser.parse(value).children, [value]);
+  const blocks = useMemo(
+    () =>
+      parser.parse(value).children.flatMap((node) => {
+        const start = node.position?.start.offset;
+        const end = node.position?.end.offset;
+        return start === undefined || end === undefined
+          ? []
+          : [{ node, start, end, source: value.slice(start, end) }];
+      }),
+    [value],
+  );
   const definitions = blocks
-    .filter((b) => b.type === "definition" || b.type === "footnoteDefinition")
-    .map((b) => value.slice(b.position?.start.offset, b.position?.end.offset))
+    .filter(
+      ({ node }) =>
+        node.type === "definition" || node.type === "footnoteDefinition",
+    )
+    .map(({ source }) => source)
     .join("\n\n");
+  const [menu, setMenu] = useState<number | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
+  const [target, setTarget] = useState<Position | null>(null);
+  const [message, setMessage] = useState("");
+  const currentValue = useRef(value);
+  useEffect(() => {
+    currentValue.current = value;
+  }, [value]);
+  const locked = Boolean(editor);
+  const firstMovable = blocks[0]?.node.type === "yaml" ? 1 : 0;
+
+  function apply(next: string) {
+    if (maxLength !== undefined && next.length > maxLength) {
+      setMessage(`Максимальная длина — ${maxLength} символов.`);
+      return;
+    }
+    setMenu(null);
+    setMessage("");
+    currentValue.current = next;
+    onChange(next);
+  }
+
+  function replace(index: number, text: string) {
+    const { start, end } = blocks[index];
+    apply(value.slice(0, start) + text + value.slice(end));
+  }
+
+  function move(from: number, to: number) {
+    if (
+      from === to ||
+      from < firstMovable ||
+      to < firstMovable ||
+      to >= blocks.length
+    )
+      return;
+    const order = blocks.map(({ source }) => source);
+    const [source] = order.splice(from, 1);
+    order.splice(to, 0, source);
+    let next = value.slice(0, blocks[0].start);
+    blocks.forEach(({ end }, index) => {
+      const following = blocks[index + 1];
+      const gap = value.slice(end, following?.start);
+      const separator = following && !gap.includes("\n\n") ? "\n\n" : gap;
+      next += order[index] + separator;
+    });
+    apply(next);
+  }
+
+  async function copy(index: number, cut: boolean) {
+    setMessage("");
+    try {
+      await navigator.clipboard.writeText(blocks[index].source);
+      if (cut && currentValue.current === value) replace(index, "");
+      else setMenu(null);
+    } catch {
+      setMessage("Не удалось записать в буфер обмена.");
+    }
+  }
 
   if (!blocks.length) return null;
 
   return (
-    <div className="space-y-2">
-      {blocks.map((block, i) => {
-        const start = block.position?.start.offset;
-        const end = block.position?.end.offset;
-        if (start === undefined || end === undefined) return null;
+    <div className="space-y-1">
+      {blocks.map(({ node, start, end, source }, index) => {
         if (start === activeStart) return <div key={start}>{editor}</div>;
-        const source = value.slice(start, end);
-        const sourceOnly = [
-          "yaml",
-          "definition",
-          "footnoteDefinition",
-          "html",
-        ].includes(block.type);
+        const open = menu === start && !locked;
+        const canMove =
+          !locked && index >= firstMovable && blocks.length > firstMovable + 1;
+        const canConvert =
+          ["paragraph", "heading", "blockquote", "list", "code"].includes(
+            node.type,
+          ) && !(node.type === "code" && node.lang === "h5p");
+        const isTarget = target?.index === index && dragged !== index;
+        function editBlock() {
+          setMenu(null);
+          edit({ start, suffixLength: value.length - end });
+        }
+        const actions = [
+          { id: "edit", label: "Редактировать" },
+          {
+            id: "up",
+            label: "Вверх",
+            disabled: !canMove || index === firstMovable,
+          },
+          {
+            id: "down",
+            label: "Вниз",
+            disabled: !canMove || index === blocks.length - 1,
+          },
+          { id: "copy", label: "Копировать" },
+          { id: "cut", label: "Вырезать" },
+          {
+            id: "duplicate",
+            label: "Дублировать",
+            disabled: node.type === "yaml",
+          },
+          { id: "delete", label: "Удалить" },
+        ] as const;
         return (
-          <div
-            key={start}
-            className="flex min-w-0 items-start gap-2 rounded-lg px-2 py-1 hover:bg-base-raised focus-within:bg-base-raised"
-          >
-            <div className="min-w-0 flex-1">
-              {sourceOnly ? (
-                <pre className="whitespace-pre-wrap break-words text-sm">
-                  {source}
-                </pre>
-              ) : (
-                <MarkdownContent
-                  content={source + "\n\n" + definitions}
-                  allowH5p={allowH5p}
-                />
+          <div key={start} className="min-w-0">
+            <div
+              className={cn(
+                "flex min-w-0 items-start gap-2 rounded-lg border-y border-transparent px-1 py-1 hover:bg-base-raised focus-within:bg-base-raised",
+                isTarget &&
+                  (target.after ? "border-b-primary" : "border-t-primary"),
               )}
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="small"
-              aria-label={`Редактировать блок ${i + 1}`}
-              title="Редактировать блок"
-              disabled={Boolean(editor)}
-              onClick={() => edit({ start, suffixLength: value.length - end })}
+              onContextMenu={(event) => {
+                if (locked) return;
+                event.preventDefault();
+                setMenu(start);
+              }}
+              onDoubleClick={(event) => {
+                if (
+                  !locked &&
+                  !(event.target as HTMLElement).closest("button, a")
+                )
+                  editBlock();
+              }}
+              onDragOver={(event) => {
+                if (dragged === null || index < firstMovable) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                const box = event.currentTarget.getBoundingClientRect();
+                const after = event.clientY > box.top + box.height / 2;
+                if (target?.index !== index || target.after !== after)
+                  setTarget({ index, after });
+              }}
+              onDrop={(event) => {
+                if (dragged === null || index < firstMovable) return;
+                event.preventDefault();
+                const boundary =
+                  index + (target?.index === index && target.after ? 1 : 0);
+                move(dragged, boundary > dragged ? boundary - 1 : boundary);
+                setDragged(null);
+                setTarget(null);
+              }}
             >
-              <Icon glyph="change" color="dark-gray" size="16" />
-            </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="small"
+                aria-label={`Действия блока ${index + 1}`}
+                title={
+                  canMove
+                    ? "Действия блока · перетащите для перемещения"
+                    : "Действия блока"
+                }
+                aria-expanded={open}
+                disabled={locked}
+                draggable={canMove}
+                className={
+                  canMove ? "cursor-grab active:cursor-grabbing" : undefined
+                }
+                onClick={() => setMenu(open ? null : start)}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData("text/plain", source);
+                  event.dataTransfer.effectAllowed = "move";
+                  setMenu(null);
+                  setDragged(index);
+                }}
+                onDragEnd={() => {
+                  setDragged(null);
+                  setTarget(null);
+                }}
+              >
+                <Icon glyph="drag-handle" size="16" color="dark-gray" />
+              </Button>
+              <div className="min-w-0 flex-1">
+                {sourceOnly.has(node.type) ? (
+                  <pre className="whitespace-pre-wrap wrap-anywhere text-sm">
+                    {source}
+                  </pre>
+                ) : (
+                  <MarkdownContent
+                    content={source + "\n\n" + definitions}
+                    allowH5p={allowH5p}
+                  />
+                )}
+              </div>
+            </div>
+            {open && (
+              <div
+                className="ml-3 space-y-2 rounded-xl border border-base-border bg-base p-2 sm:ml-9"
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setMenu(null);
+                  }
+                }}
+              >
+                {canConvert && (
+                  <BlockTypeSelect
+                    label="Изменить тип блока"
+                    commands={textFormats.map((format) => ({
+                      label: format.label,
+                      select: () => {
+                        const body =
+                          node.type === "code"
+                            ? node.value
+                            : node.type === "heading"
+                              ? source
+                                  .replace(/^ {0,3}#{1,6}[ \t]+/, "")
+                                  .replace(/\n {0,3}(?:=+|-+)\s*$/, "")
+                              : node.type === "blockquote"
+                                ? source.replace(/^ {0,3}> ?/gm, "")
+                                : node.type === "list"
+                                  ? source.replace(
+                                      /^ {0,3}(?:[-*+] |\d+[.)] )(?:\[[ xX]\] )?/gm,
+                                      "",
+                                    )
+                                  : source;
+                        const prefix = format.before;
+                        const next =
+                          prefix === "- " ||
+                          prefix === "1. " ||
+                          prefix === "- [ ] " ||
+                          prefix === "> "
+                            ? body
+                                .split("\n")
+                                .map((line) => (line ? prefix + line : line))
+                                .join("\n")
+                            : prefix + body;
+                        replace(index, next);
+                      },
+                    }))}
+                  />
+                )}
+                <div className="flex flex-wrap gap-1">
+                  {actions.map((action) => (
+                    <Button
+                      key={action.id}
+                      type="button"
+                      variant={action.id === "delete" ? "danger" : "muted"}
+                      size="small"
+                      className="rounded-lg"
+                      disabled={"disabled" in action && action.disabled}
+                      onClick={() => {
+                        switch (action.id) {
+                          case "edit":
+                            return editBlock();
+                          case "up":
+                            return move(index, index - 1);
+                          case "down":
+                            return move(index, index + 1);
+                          case "copy":
+                            return void copy(index, false);
+                          case "cut":
+                            return void copy(index, true);
+                          case "duplicate":
+                            return replace(index, source + "\n\n" + source);
+                          case "delete":
+                            return replace(index, "");
+                        }
+                      }}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         );
       })}
+      {message && (
+        <p role="status" className="text-sm text-red">
+          {message}
+        </p>
+      )}
     </div>
   );
 }

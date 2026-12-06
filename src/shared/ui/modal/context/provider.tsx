@@ -51,7 +51,13 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
     <ModalContext.Provider value={{ modals, addModal, removeModal, clear }}>
       {children}
       {modals.map((modal, key) => (
-        <ModalContainer key={key} id={modal.id} maxWidth={modal.maxWidth}>
+        <ModalContainer
+          key={key}
+          id={modal.id}
+          maxWidth={modal.maxWidth}
+          fullScreen={modal.fullScreen}
+          title={modal.title}
+        >
           <DefaultFormModal
             {...modal}
             className={cn("w-full", modal.className)}

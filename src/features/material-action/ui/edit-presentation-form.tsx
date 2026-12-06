@@ -40,7 +40,7 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}

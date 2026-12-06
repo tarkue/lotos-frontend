@@ -1,5 +1,6 @@
 export { QuestionItem } from "./ui/question";
 export { QuestionFabric } from "./ui/question-fabric";
+export { QuestionEditor } from "./ui/question-editor";
 export { QuestionField } from "./ui/question-field";
 export { QuestionList } from "./ui/question-list";
 

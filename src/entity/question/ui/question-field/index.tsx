@@ -14,11 +14,12 @@ export function QuestionField({
   onChange: (value: string, checked: boolean) => void;
 }) {
   return (
-    <fieldset className="min-w-0 space-y-1">
+    <fieldset className="min-w-0 space-y-3">
       <RichEditor
         label={label}
         value={value}
         rows={2}
+        compact
         onChange={(text) => onChange(text, checked)}
       />
       <CheckboxField

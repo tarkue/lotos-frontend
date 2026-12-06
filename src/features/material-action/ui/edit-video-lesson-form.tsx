@@ -42,7 +42,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
   const handleEditTest = () => {
     addModal({
       title: "Редактировать тест",
-      maxWidth: "600px",
+      fullScreen: true,
       fields: (
         <EditTestForm
           material={material}
