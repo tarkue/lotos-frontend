@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   EditorContent,
   getMarkRange,
+  posToDOMRect,
   useEditor,
   useEditorState,
   type Editor,
@@ -29,6 +30,7 @@ import { EditorTaskItem } from "./task-item";
 import { EditorTable } from "./editor-table";
 import { EditorCodeBlock } from "./editor-code-block";
 import { LinkPopup, normalizeLink } from "./link-popup";
+import { useEditorPopupPosition } from "./popup-position";
 
 type Insertion = Format | "image";
 type EditorAction = Insertion | "link" | "inline-formula";
@@ -214,7 +216,8 @@ export function VisualTextBlock({
     existing: boolean;
   } | null>(null);
   const [tools, setTools] = useState(false);
-  const [selectionVisible, setSelectionVisible] = useState(false);
+  const [textSelection, setTextSelection] = useState<Range | null>(null);
+  const formatPopup = useRef<HTMLDivElement>(null);
   const [slash, setSlash] = useState<Slash | null>(null);
   const [activeOption, setActiveOption] = useState(0);
   const [limitReached, setLimitReached] = useState(false);
@@ -475,7 +478,8 @@ export function VisualTextBlock({
       setActiveOption(0);
     },
     onSelectionUpdate({ editor }) {
-      setSelectionVisible(!editor.state.selection.empty);
+      const { empty, from, to } = editor.state.selection;
+      setTextSelection(empty ? null : { from, to });
       const currentCommand = commandAtCursor(editor);
       setSlash((previous) =>
         previous?.from === currentCommand?.from ? currentCommand : null,
@@ -483,8 +487,22 @@ export function VisualTextBlock({
     },
     onBlur() {
       setSlash(null);
-      setSelectionVisible(false);
+      setTextSelection(null);
     },
+  });
+
+  const showFormatPopup = Boolean(
+    textSelection && !slash && !tools && !link && formula === null,
+  );
+  useEditorPopupPosition(formatPopup, {
+    open: showFormatPopup,
+    itemCount: marks.length + 2,
+    preferredWidth: 208,
+    maxHeight: 80,
+    getAnchorRect: () =>
+      editor && textSelection
+        ? posToDOMRect(editor.view, textSelection.from, textSelection.to)
+        : undefined,
   });
 
   const active = useEditorState({
@@ -531,7 +549,7 @@ export function VisualTextBlock({
   return (
     <section
       aria-label={label}
-      className="min-w-0 flex-1"
+      className="relative min-w-0 flex-1"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
@@ -639,11 +657,12 @@ export function VisualTextBlock({
           )}
         </div>
       </div>
-      {selectionVisible && !slash && !tools && !link && (
+      {showFormatPopup && (
         <div
+          ref={formatPopup}
           role="group"
           aria-label="Форматирование текста"
-          className="mx-1 mt-1 flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-md border border-base-border bg-base p-0.5"
+          className="absolute z-30 flex flex-wrap items-center gap-0.5 overflow-y-auto rounded-md border border-base-border bg-base p-0.5 shadow-md"
         >
           {marks.map(({ name, label, Icon }, index) => (
             <Toggle
