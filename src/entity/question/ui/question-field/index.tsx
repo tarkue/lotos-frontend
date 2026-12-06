@@ -14,7 +14,7 @@ export function QuestionField({
   onChange: (value: string, checked: boolean) => void;
 }) {
   return (
-    <fieldset className="min-w-0 space-y-3">
+    <fieldset className="min-w-0 overflow-visible rounded-xl border border-base-border">
       <RichEditor
         label={label}
         value={value}
@@ -22,12 +22,14 @@ export function QuestionField({
         compact
         onChange={(text) => onChange(text, checked)}
       />
-      <CheckboxField
-        field="Правильный ответ"
-        aria-label={`Правильный ответ — ${label}`}
-        checked={checked}
-        onChange={(event) => onChange(value, event.currentTarget.checked)}
-      />
+      <div className="rounded-b-xl border-t border-base-border bg-base-raised px-3 py-2">
+        <CheckboxField
+          field="Правильный ответ"
+          aria-label={`Правильный ответ — ${label}`}
+          checked={checked}
+          onChange={(event) => onChange(value, event.currentTarget.checked)}
+        />
+      </div>
     </fieldset>
   );
 }

@@ -304,7 +304,7 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
         onChange={updateCurrentQuestion}
       />
 
-      <div className="flex justify-between mt-4">
+      <div className="sticky bottom-0 z-10 flex justify-between border-t border-base-border bg-base py-3">
         <Button variant="ghost" onClick={handleBack}>
           Назад
         </Button>
