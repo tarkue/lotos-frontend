@@ -175,16 +175,17 @@ export async function MaterialPage({
         }
         bodyAction={
           <>
-            {homework && (
-              <Suspense fallback={<div>Загрузка...</div>}>
-                <HomeworkActionsBlock
-                  homework={homework}
-                  courseId={courseId}
-                  moduleId={moduleId}
-                  materialId={materialId}
-                />
-              </Suspense>
-            )}
+            {homework &&
+              (!homework.code_config || submissions === undefined) && (
+                <Suspense fallback={<div>Загрузка...</div>}>
+                  <HomeworkActionsBlock
+                    homework={homework}
+                    courseId={courseId}
+                    moduleId={moduleId}
+                    materialId={materialId}
+                  />
+                </Suspense>
+              )}
             <FooterContentMaterialAction
               material={material}
               courseId={slug[0]}

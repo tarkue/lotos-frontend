@@ -5,6 +5,11 @@ import {
   CourseProgressResponseDTO,
   StudentProgressRowDTO,
 } from "./student.dto";
+import type {
+  CodeHomework,
+  PublicCodeHomework,
+  CodeResult,
+} from "./code-homework.dto";
 import { HomeworkSubmissionFormat } from "../enum/homework-submission-format.enum";
 import { HomeworkReviewResult } from "../enum/homework-review-result.enum";
 
@@ -214,12 +219,14 @@ export interface TestsListResponseDTO {
 }
 
 export interface HomeworkCreateRequestDTO {
+  code_config?: CodeHomework;
   description: string;
   allowed_formats: HomeworkSubmissionFormat[];
   deadline: string;
 }
 
 export interface HomeworkResponseDTO {
+  code_config?: PublicCodeHomework | null;
   id: number;
   course_id: number;
   module_id: number;
@@ -232,9 +239,7 @@ export interface HomeworkResponseDTO {
 }
 
 export type HomeworkSubmissionStatus =
-  | "pending_review"
-  | "reviewed"
-  | "overdue";
+  "pending_review" | "reviewed" | "overdue";
 
 export interface HomeworkReviewRequestDTO {
   review_result: HomeworkReviewResult;
@@ -242,6 +247,7 @@ export interface HomeworkReviewRequestDTO {
 }
 
 export interface HomeworkSubmissionResponseDTO {
+  code_results?: CodeResult[] | null;
   id: number;
   assignment_id: number;
   student_id: number;
@@ -267,6 +273,7 @@ export interface PaginatedHomeworkSubmissionsResponseDTO {
 }
 
 export interface HomeworkStudentItemResponseDTO {
+  code_config?: PublicCodeHomework | null;
   id: number;
   course_id: number;
   module_id: number;

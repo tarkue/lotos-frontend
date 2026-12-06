@@ -1,3 +1,4 @@
+import type { CodeResult } from "../dto/code-homework.dto";
 import { BaseClient } from "../base/base.client";
 import { MessageResponseDTO } from "../dto/auth.dto";
 import { CoursesCatalogParams } from "../dto/course.dto";
@@ -33,6 +34,19 @@ import {
 } from "../dto/teacher.dto";
 
 export class StudentClient extends BaseClient {
+  checkCode(
+    homework: HomeworkStudentItemResponseDTO,
+    action: "run" | "submit",
+    source: string,
+  ): Promise<CodeResult[]> {
+    const { course_id, module_id, material_id, id } = homework;
+    return this.post(
+      `/students/my-courses/${course_id}/modules/${module_id}/materials/${material_id}/homework/${id}/code/${action}`,
+      { source },
+      { timeout: 90_000 },
+    );
+  }
+
   constructor(baseURL?: string) {
     super(baseURL);
 

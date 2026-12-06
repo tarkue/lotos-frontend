@@ -1,5 +1,6 @@
 "use client";
 import { HomeworkSubmissionResponseDTO } from "@/src/shared/api/exports";
+import { CodeResults } from "@/src/entity/homework/code-results";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { useModals } from "@/src/shared/ui/modal";
@@ -92,6 +93,9 @@ const ViewSubmissionContent: React.FC<{
         )}
       </div>
 
+      {submission.code_results && (
+        <CodeResults results={submission.code_results} />
+      )}
       {submission.text_answer && (
         <div className="flex flex-col gap-2">
           <Typography.Subtitle className="text-dark-gray">
