@@ -22,6 +22,27 @@ export function questionDraft(question: QuestionResponseDTO): QuestionDraft {
   };
 }
 
+export function validateQuestions(questions: QuestionDraft[]) {
+  if (!questions.length) return { index: 0, message: "Добавьте вопрос." };
+  for (const [index, q] of questions.entries()) {
+    const number = index + 1;
+    if (!q.title.trim())
+      return { index, message: `Вопрос ${number}: введите текст.` };
+    if (q.type === QuestionType.TEXT) continue;
+    const answers = q.fields.filter((a) => a.title.trim());
+    if (
+      q.fields.some((a) => a.id && !a.title.trim()) ||
+      answers.length < 2 ||
+      !answers.some((a) => a.isTrue)
+    ) {
+      return {
+        index,
+        message: `Вопрос ${number}: заполните варианты ответа (минимум два) и отметьте правильный.`,
+      };
+    }
+  }
+}
+
 export async function saveQuestions(
   context: [
     courseId: number,
@@ -32,21 +53,8 @@ export async function saveQuestions(
   questions: QuestionDraft[],
   onCreated: (index: number, draft: QuestionDraft) => void,
 ) {
-  if (!questions.length) throw new Error("Добавьте вопрос.");
-  for (const [i, q] of questions.entries()) {
-    if (!q.title.trim()) throw new Error(`Вопрос ${i + 1}: введите текст.`);
-    if (q.type === QuestionType.TEXT) continue;
-    const answers = q.fields.filter((a) => a.title.trim());
-    if (
-      q.fields.some((a) => a.id && !a.title.trim()) ||
-      answers.length < 2 ||
-      !answers.some((a) => a.isTrue)
-    ) {
-      throw new Error(
-        `Вопрос ${i + 1}: заполните варианты ответа (минимум два) и отметьте правильный.`,
-      );
-    }
-  }
+  const error = validateQuestions(questions);
+  if (error) throw new Error(error.message);
   for (const [index, q] of questions.entries()) {
     const answers = q.fields.filter((a) => a.title.trim());
     const multiple =
