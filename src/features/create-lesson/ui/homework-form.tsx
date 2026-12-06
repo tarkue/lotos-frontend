@@ -1,4 +1,9 @@
 "use client";
+import {
+  CodeSettings,
+  useCodeHomeworkDraft,
+} from "@/src/features/code-homework/settings";
+import { codeError } from "@/src/features/code-homework/error";
 import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
@@ -28,6 +33,11 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
   );
   const [deadline, setDeadline] = useState<string>("");
 
+  const codeDraft = useCodeHomeworkDraft();
+  const code = codeDraft.enabled ? codeDraft.value : null;
+  const [saving, setSaving] = useState(false);
+  const formatsReady = code ? codeDraft.ready : allowedFormats.length > 0;
+
   const formatOptions: Pair<string, string>[] = [
     { label: "Файлы", value: HomeworkSubmissionFormat.FILES },
     { label: "Текст", value: HomeworkSubmissionFormat.TEXT },
@@ -40,7 +50,7 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
       return;
     }
 
-    if (allowedFormats.length === 0) {
+    if (!formatsReady || saving) {
       return;
     }
 
@@ -48,42 +58,48 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
       return;
     }
 
+    setSaving(true);
     try {
       const position = (module.materials?.length || 0) + 1;
 
-      // Сначала создаём материал типа TEXT (лекция)
-      const material = await api.teacher.createMaterial(
-        module.course_id,
-        module.id,
-        {
-          type: MaterialType.TEXT,
+      const deadlineISO = new Date(deadline + "Z").toISOString();
+
+      if (code) {
+        await api.teacher.createCodeLesson(module.course_id, module.id, {
           title: lessonTitle,
           position,
-          content_url: null,
-          text_content: null,
-          transcript: null,
-        },
-      );
-
-      // Создаём дату из локального времени и переводим в UTC
-      const localDate = new Date(deadline);
-      const utcTimestamp =
-        localDate.getTime() + localDate.getTimezoneOffset() * 60000;
-      const deadlineISO = new Date(utcTimestamp).toISOString();
-
-      await api.teacher.createHomework(
-        module.course_id,
-        module.id,
-        material.id,
-        {
           description,
-          allowed_formats: allowedFormats.map(
-            (f) => f.value as HomeworkSubmissionFormat,
-          ),
           deadline: deadlineISO,
-        },
-      );
+          allowed_formats: [HomeworkSubmissionFormat.CODE],
+          code_config: code,
+        });
+      } else {
+        const material = await api.teacher.createMaterial(
+          module.course_id,
+          module.id,
+          {
+            type: MaterialType.TEXT,
+            title: lessonTitle,
+            position,
+            content_url: null,
+            text_content: null,
+            transcript: null,
+          },
+        );
 
+        await api.teacher.createHomework(
+          module.course_id,
+          module.id,
+          material.id,
+          {
+            description,
+            allowed_formats: allowedFormats.map(
+              (f) => f.value as HomeworkSubmissionFormat,
+            ),
+            deadline: deadlineISO,
+          },
+        );
+      }
       clear();
       toast({
         title: "Успешно",
@@ -92,12 +108,16 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
       });
 
       window.location.reload();
-    } catch {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: "Не удалось создать урок и домашнее задание",
+        description: code
+          ? codeError(error)
+          : "Не удалось создать урок и домашнее задание",
         variant: "error",
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -118,18 +138,32 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
           allowH5p
         />
       </div>
-      <div className="flex flex-col gap-2">
-        <Label className="text-black">Разрешённые форматы:</Label>
-        <MultiSelect
-          isMulti
-          options={formatOptions}
-          value={allowedFormats}
-          onChange={(newValue) =>
-            setAllowedFormats((newValue as Pair<string, string>[] | null) || [])
-          }
-          placeholder="Выберите форматы..."
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          checked={!!code}
+          onChange={(e) => codeDraft.setEnabled(e.target.checked)}
         />
-      </div>
+        Проверка программирования
+      </label>
+      {code ? (
+        <CodeSettings {...codeDraft} />
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label className="text-black">Разрешённые форматы:</Label>
+          <MultiSelect
+            isMulti
+            options={formatOptions}
+            value={allowedFormats}
+            onChange={(newValue) =>
+              setAllowedFormats(
+                (newValue as Pair<string, string>[] | null) || [],
+              )
+            }
+            placeholder="Выберите форматы..."
+          />
+        </div>
+      )}
       <div className="flex flex-col gap-2">
         <Label className="text-black">Дедлайн (UTC):</Label>
         <Input
@@ -143,9 +177,7 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
         <Button
           variant="primary"
           onClick={handleSave}
-          disabled={
-            !description.trim() || allowedFormats.length === 0 || !deadline
-          }
+          disabled={saving || !description.trim() || !formatsReady || !deadline}
           className="w-min"
         >
           Сохранить
