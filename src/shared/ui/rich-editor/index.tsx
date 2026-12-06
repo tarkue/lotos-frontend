@@ -29,6 +29,7 @@ type SelectedBlock = BlockRange & {
   snapshot: string;
   revision?: number;
   caret?: { left: number; top: number };
+  verticalCaret?: { left: number; edge: "start" | "end" };
   separator?: string;
   autoFocus?: boolean;
   h5p?: string;
@@ -106,37 +107,54 @@ export function RichEditor(props: RichEditorProps) {
     return true;
   }
 
-  function removeEmptyBlock() {
-    const previousBlock = parseEditorBlocks(before).at(-1);
-    if (!previousBlock) return;
-    const {
-      node: previous,
-      start: previousStart,
-      end: previousEnd,
-    } = previousBlock;
-
-    const next = before.slice(0, previousEnd) + after;
-    onChange(next);
+  function focusNeighbour(
+    block: ReturnType<typeof parseEditorBlocks>[number],
+    snapshot: string,
+    verticalCaret?: SelectedBlock["verticalCaret"],
+  ) {
+    const { node, start, end } = block;
     if (
-      !canEditVisually(previous) ||
-      (previous.type === "code" && previous.lang === "h5p")
+      !canEditVisually(node) ||
+      (node.type === "code" && node.lang === "h5p")
     ) {
       setSelected(null);
       requestAnimationFrame(() => {
         surface.current
           ?.querySelector<HTMLButtonElement>(
-            `button[data-block-start="${previousStart}"]`,
+            `button[data-block-start="${start}"]`,
           )
           ?.focus();
       });
       return;
     }
     setSelected({
-      start: previousStart,
-      suffixLength: after.length,
-      snapshot: next,
+      start,
+      suffixLength: snapshot.length - end,
+      snapshot,
       autoFocus: true,
+      verticalCaret,
     });
+  }
+
+  function removeEmptyBlock() {
+    const previous = parseEditorBlocks(before).at(-1);
+    if (!previous) return;
+    const next = before.slice(0, previous.end) + after;
+    onChange(next);
+    focusNeighbour(previous, next);
+  }
+
+  function moveToNeighbour(direction: "up" | "down", left: number) {
+    const neighbour =
+      direction === "up"
+        ? parseEditorBlocks(before).at(-1)
+        : parseEditorBlocks(after, end)[0];
+    if (neighbour) {
+      focusNeighbour(neighbour, value, {
+        left,
+        edge: direction === "up" ? "end" : "start",
+      });
+    }
   }
 
   const blockLimit =
@@ -258,8 +276,10 @@ export function RichEditor(props: RichEditorProps) {
         onChange={updateBlock}
         onSplit={splitBlock}
         onBackspace={removeEmptyBlock}
+        onMoveVertically={moveToNeighbour}
         onAdvanced={openAdvanced}
         caret={selected.caret}
+        verticalCaret={selected.verticalCaret}
         onFinish={() => setSelected(null)}
       />
     ));
