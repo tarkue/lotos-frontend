@@ -16,6 +16,7 @@ import {
   EnrolledStudentsListResponse,
   FileResponseDTO,
   HomeworkCreateRequestDTO,
+  HomeworkH5pActivityDTO,
   HomeworkResponseDTO,
   HomeworkReviewRequestDTO,
   HomeworkSubmissionResponseDTO,
@@ -429,10 +430,11 @@ export class TeacherClient extends BaseClient {
   async updateHomeworkDescription(
     { course_id, module_id, material_id, id }: HomeworkResponseDTO,
     description: string,
+    h5pActivity?: HomeworkH5pActivityDTO,
   ): Promise<HomeworkResponseDTO> {
     return this.patch(
       `/teacher/courses/${course_id}/modules/${module_id}/materials/${material_id}/homework/${id}`,
-      { description },
+      { description, h5p_activity: h5pActivity },
     );
   }
 

@@ -5,6 +5,9 @@ export function lumiFrameUrl(ticket?: string) {
     const local =
       loopback.includes(url.hostname) &&
       loopback.includes(window.location.hostname);
+    if (local && url.hostname === window.location.hostname) {
+      url.hostname = url.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    }
     if (
       url.hostname === window.location.hostname ||
       url.username ||
@@ -15,7 +18,11 @@ export function lumiFrameUrl(ticket?: string) {
       !(url.protocol === "https:" || (url.protocol === "http:" && local))
     )
       return;
-    if (ticket) url.hash = new URLSearchParams({ ticket }).toString();
+    if (ticket)
+      url.hash = new URLSearchParams({
+        ticket,
+        parentOrigin: window.location.origin,
+      }).toString();
     return url;
   } catch {
     return;

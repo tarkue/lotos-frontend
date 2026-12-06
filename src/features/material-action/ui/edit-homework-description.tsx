@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api } from "@/src/shared/api";
 import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
+import { LumiEditor } from "@/src/shared/ui/rich-editor/lumi-editor";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
@@ -15,13 +16,14 @@ export function EditHomeworkDescription({
   homework: HomeworkResponseDTO;
 }) {
   const [description, setDescription] = useState(homework.description);
+  const [h5p, setH5p] = useState(homework.h5p_activity ?? undefined);
   const [saving, setSaving] = useState(false);
   const { clear } = useModals();
   const router = useRouter();
   async function save() {
     setSaving(true);
     try {
-      await api.teacher.updateHomeworkDescription(homework, description);
+      await api.teacher.updateHomeworkDescription(homework, description, h5p);
       clear();
       router.refresh();
     } catch {
@@ -32,15 +34,34 @@ export function EditHomeworkDescription({
   }
   return (
     <div className="min-w-0 space-y-3">
+      <div>
+        <p className="font-medium text-dark-gray">Тип домашнего задания</p>
+        <p>{h5p ? "H5P" : "Обычный"}</p>
+      </div>
       <RichEditor
         label="Описание задания"
         value={description}
         onChange={setDescription}
         maxLength={5000}
-        allowH5p
+        showExistingH5p={!h5p}
         h5pCourseId={homework.course_id}
       />
-      <Button disabled={saving || !description.trim()} onClick={save}>
+      {h5p && (
+        <section
+          aria-label="Упражнение H5P"
+          className="space-y-2 rounded-lg border border-base-border p-3"
+        >
+          <p className="font-medium text-dark-gray">
+            {h5p.title || "Упражнение H5P"}
+          </p>
+          <LumiEditor
+            courseId={homework.course_id}
+            contentId={h5p.id}
+            onSaved={setH5p}
+          />
+        </section>
+      )}
+      <Button disabled={saving || (!h5p && !description.trim())} onClick={save}>
         Сохранить
       </Button>
     </div>
