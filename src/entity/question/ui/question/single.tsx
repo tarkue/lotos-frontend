@@ -1,6 +1,6 @@
-import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { RadioField } from "@/src/shared/ui/radio/field";
 import { QuestionProps } from "../../models/question";
+import { AnswerContent } from "./answer-content";
 import { QuestionBody } from "./wrapper";
 import { getVariant } from "./utils";
 
@@ -44,7 +44,7 @@ export const Single = ({
               <RadioField
                 name={name}
                 value={option.id}
-                field={<MarkdownContent content={option.content} />}
+                field={<AnswerContent content={option.content} />}
                 variant={variant}
                 disabled={isSubmitted}
                 defaultChecked={option.is_correct}
