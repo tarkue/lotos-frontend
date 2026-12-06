@@ -10,7 +10,12 @@ const Checkbox = forwardRef<HTMLInputElement, CheckBoxProps>(
     id = id === undefined ? internalId : id;
 
     return (
-      <div className={CheckboxVariant({ variant, className })}>
+      <div
+        className={CheckboxVariant({
+          variant,
+          className: `has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${className ?? ""}`,
+        })}
+      >
         <Icon
           glyph={variant === "error" ? "minus" : "done"}
           size="20"
@@ -26,7 +31,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckBoxProps>(
           id={id}
           ref={ref}
           type="checkbox"
-          className="hidden"
+          className="sr-only"
         />
       </div>
     );
