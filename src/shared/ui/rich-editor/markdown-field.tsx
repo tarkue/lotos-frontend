@@ -1,15 +1,20 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
-import { Bold, Italic, Link2, Sigma, ImagePlus } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { Button } from "../button";
+import { Icon } from "../icon";
+import { Input } from "../input";
+import { Label } from "../label";
+import { TextArea } from "../textarea";
 import { UploadFile } from "../upload-file";
 import { MarkdownContent } from "../markdown-content";
 import { activityIdPattern } from "../markdown-content/activity-id";
 import { blocks, inlineFormats, type Format } from "./commands";
 
-const icons = [Bold, Italic, Link2, Sigma];
+import { BlockPicker } from "./block-picker";
+
+const formatLabels = ["B", "I", "Ссылка", "Σ"];
 
 export interface RichEditorProps {
   value: string;
@@ -28,10 +33,12 @@ export function MarkdownField({
   allowH5p = false,
   maxLength,
   navigation,
-}: RichEditorProps & { navigation?: ReactNode }) {
+  focusOnMount,
+}: RichEditorProps & { navigation?: ReactNode; focusOnMount?: boolean }) {
+  const activityFieldId = useId();
   const source = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
-  const [panel, setPanel] = useState<"image" | "h5p" | null>(null);
+  const [panel, setPanel] = useState<"blocks" | "image" | "h5p" | null>(null);
   const [activity, setActivity] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -102,6 +109,22 @@ export function MarkdownField({
     setPanel(next);
   }
 
+  const blockCommands = [
+    ...blocks.map((block) => ({
+      label: block.label,
+      select: () => insert({ ...block, block: true }),
+    })),
+    { label: "Изображение", select: () => openPanel("image") },
+    ...(allowH5p
+      ? [{ label: "Упражнение H5P", select: () => openPanel("h5p") }]
+      : []),
+  ];
+
+  function closePicker() {
+    setPanel(null);
+    source.current?.focus();
+  }
+
   return (
     <section
       aria-label={label}
@@ -137,28 +160,20 @@ export function MarkdownField({
       ) : (
         <>
           <div className="flex flex-wrap gap-1 items-center bg-base-raised p-2">
-            <select
-              aria-label="Вставить блок"
-              value=""
+            <Button
+              type="button"
+              variant="muted"
+              size="small"
               disabled={uploading}
-              className="w-28 max-w-full min-w-0 rounded-md border border-base-border bg-white px-2 py-1.5 text-sm"
-              onChange={(e) => {
-                if (e.target.value === "h5p") openPanel("h5p");
-                else insert({ ...blocks[Number(e.target.value)], block: true });
-              }}
+              aria-expanded={panel === "blocks"}
+              onClick={() =>
+                panel === "blocks" ? closePicker() : openPanel("blocks")
+              }
             >
-              <option value="" disabled>
-                ＋ Блок
-              </option>
-              {blocks.map((block, i) => (
-                <option key={block.label} value={i}>
-                  {block.label}
-                </option>
-              ))}
-              {allowH5p && <option value="h5p">Упражнение H5P</option>}
-            </select>
+              <Icon glyph="add" size="16" color="dark-gray" />
+              Блок
+            </Button>
             {inlineFormats.map((format, i) => {
-              const Icon = icons[i];
               return (
                 <Button
                   key={format.label}
@@ -170,23 +185,17 @@ export function MarkdownField({
                   title={format.label}
                   onClick={() => insert(format)}
                 >
-                  <Icon size={16} />
+                  {formatLabels[i]}
                 </Button>
               );
             })}
-            <Button
-              type="button"
-              variant="ghost"
-              size="small"
-              disabled={uploading}
-              aria-label="Добавить изображение"
-              title="Добавить изображение"
-              onClick={() => openPanel(panel === "image" ? null : "image")}
-            >
-              <ImagePlus size={16} />
-            </Button>
           </div>
-          {panel && (
+          {panel === "blocks" && (
+            <div className="p-3">
+              <BlockPicker commands={blockCommands} onClose={closePicker} />
+            </div>
+          )}
+          {(panel === "image" || panel === "h5p") && (
             <div className="space-y-2 border-b border-base-border p-3">
               {panel === "image" ? (
                 <>
@@ -208,15 +217,16 @@ export function MarkdownField({
                 </>
               ) : (
                 <>
-                  <label className="block text-sm">
+                  <Label htmlFor={activityFieldId}>
                     Идентификатор опубликованного упражнения
-                    <input
-                      placeholder="например, fractions"
-                      className="mt-1 block w-full rounded-md border border-base-border p-2"
-                      value={activity}
-                      onChange={(e) => setActivity(e.target.value)}
-                    />
-                  </label>
+                  </Label>
+                  <Input
+                    autoFocus
+                    id={activityFieldId}
+                    placeholder="Например, fractions"
+                    value={activity}
+                    onChange={(e) => setActivity(e.target.value)}
+                  />
                   <Button
                     type="button"
                     size="small"
@@ -244,15 +254,27 @@ export function MarkdownField({
               {error}
             </p>
           )}
-          <textarea
-            ref={source}
+          <TextArea
+            autoFocus={focusOnMount}
+            textareaRef={source}
             aria-label={label}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             rows={rows}
             maxLength={maxLength}
-            placeholder="Введите текст или добавьте блок…"
-            className="block min-h-12 w-full resize-y rounded-b-xl p-3 text-base text-black placeholder:text-light-gray focus:outline-primary"
+            onKeyDown={(event) => {
+              if (
+                event.key === "/" &&
+                !event.nativeEvent.isComposing &&
+                !uploading &&
+                !event.currentTarget.value
+              ) {
+                event.preventDefault();
+                openPanel("blocks");
+              }
+            }}
+            placeholder="Введите текст или нажмите /"
+            className="rounded-t-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary [&_textarea]:resize-y"
           />
         </>
       )}
