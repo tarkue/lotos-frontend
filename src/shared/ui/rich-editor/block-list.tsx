@@ -191,7 +191,7 @@ export function BlockList({
             <div className="relative min-w-0">
               <div
                 className={cn(
-                  "editor-block-row flex min-w-0 items-start gap-1 border-y border-transparent",
+                  "editor-block-row flex min-w-0 items-start border-y border-transparent",
                   isTarget &&
                     (target.after ? "border-b-primary" : "border-t-primary"),
                 )}
@@ -253,7 +253,7 @@ export function BlockList({
                 </Button>
                 <div
                   className={cn(
-                    "min-w-0 flex-1 px-2",
+                    "min-w-0 flex-1 pr-2",
                     editable && "cursor-text",
                   )}
                   onClick={(event) => {

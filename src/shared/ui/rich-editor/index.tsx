@@ -282,6 +282,7 @@ export function RichEditor(props: RichEditorProps) {
           !props.compact &&
             (props.rows && props.rows >= 6 ? "min-h-40" : "min-h-24"),
           props.compact && "p-2",
+          "pl-1",
         )}
       >
         <BlockList
