@@ -13,7 +13,7 @@ import { Button } from "../button";
 import { BlockTypeSelect } from "./block-picker";
 import { blocks as formats } from "./commands";
 
-import { blockParser } from "./block-parser";
+import { blockParser, canEditVisually } from "./block-parser";
 
 export interface BlockRange {
   start: number;
@@ -45,7 +45,11 @@ export function BlockList({
 }: {
   value: string;
   allowH5p?: boolean;
-  edit: (range: BlockRange, h5p?: string) => void;
+  edit: (
+    range: BlockRange,
+    h5p?: string,
+    caret?: { left: number; top: number },
+  ) => void;
   activeStart?: number;
   insertAt?: number;
   editor?: ReactNode;
@@ -136,7 +140,7 @@ export function BlockList({
       ? -1
       : blocks.findIndex(({ start }) => start >= insertAt);
   return (
-    <div className="space-y-1">
+    <div className="space-y-0.5">
       {blocks.map(({ node, start, end, source }, index) => {
         if (start === activeStart) return <div key={start}>{editor}</div>;
         const open = menu === start && !locked;
@@ -151,14 +155,17 @@ export function BlockList({
           allowH5p && node.type === "code" && node.lang === "h5p"
             ? node.value
             : undefined;
-        function editBlock() {
+        const editable = h5p !== undefined || canEditVisually(node);
+        function editBlock(caret?: { left: number; top: number }) {
+          if (!editable) return;
           setMenu(null);
-          edit({ start, suffixLength: value.length - end }, h5p);
+          edit({ start, suffixLength: value.length - end }, h5p, caret);
         }
         const actions = [
           {
             id: "edit",
             label: h5p === undefined ? "Редактировать" : "Настроить H5P",
+            disabled: !editable,
           },
           {
             id: "up",
@@ -227,7 +234,7 @@ export function BlockList({
                   disabled={locked}
                   draggable={canMove}
                   className={cn(
-                    "h-9 w-9 shrink-0 rounded-md text-dark-gray transition-opacity hover:bg-base-raised sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                    "size-7 shrink-0 rounded-md text-dark-gray transition-opacity hover:bg-base-raised sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
                     canMove && "cursor-grab active:cursor-grabbing",
                   )}
                   onClick={() => setMenu(open ? null : start)}
@@ -246,12 +253,11 @@ export function BlockList({
                 </Button>
                 <div
                   className={cn(
-                    "min-w-0 flex-1 px-2 py-1",
-                    !locked && "cursor-text",
+                    "min-w-0 flex-1 px-2 py-0.5",
+                    editable && "cursor-text",
                   )}
                   onClick={(event) => {
                     if (
-                      locked ||
                       (event.target as HTMLElement).closest(
                         "button, a, input, iframe",
                       )
@@ -264,7 +270,7 @@ export function BlockList({
                       event.currentTarget.contains(selection.anchorNode)
                     )
                       return;
-                    editBlock();
+                    editBlock({ left: event.clientX, top: event.clientY });
                   }}
                 >
                   {h5p !== undefined && !locked && (
@@ -272,15 +278,15 @@ export function BlockList({
                       type="button"
                       size="small"
                       variant="muted"
-                      onClick={editBlock}
+                      onClick={() => editBlock()}
                     >
                       Настроить H5P
                     </Button>
                   )}
                   {sourceOnly.has(node.type) ? (
-                    <pre className="whitespace-pre-wrap wrap-anywhere text-sm">
-                      {source}
-                    </pre>
+                    <p className="text-sm text-dark-gray">
+                      Служебные данные урока
+                    </p>
                   ) : (
                     <MarkdownContent
                       content={source + "\n\n" + definitions}

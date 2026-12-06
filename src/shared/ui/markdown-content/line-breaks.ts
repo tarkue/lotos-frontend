@@ -14,6 +14,7 @@ const phrasing = new Set([
   "strong",
   "delete",
   "link",
+  "tableCell",
 ]);
 
 export function remarkVisualLineBreaks() {

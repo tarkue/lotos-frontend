@@ -1,30 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "../button";
 import { Icon } from "../icon";
+import { TextAreaVariant } from "../textarea/variant";
 import { Typography } from "../typography";
 import { h5pSource, parseH5p } from "../markdown-content/h5p-value";
 import { H5pEditor } from "./h5p-editor";
-import { canEditVisually } from "./block-parser";
 import { VisualTextBlock } from "./visual-text-block";
 import type { Format } from "./commands";
 import { BlockList, type BlockRange } from "./block-list";
-import { MarkdownField, type RichEditorProps } from "./markdown-field";
+import { ImageUpload } from "./image-upload";
+
+interface RichEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  rows?: number;
+  allowH5p?: boolean;
+  maxLength?: number;
+  compact?: boolean;
+}
 
 type SelectedBlock = BlockRange & {
   snapshot: string;
+  revision?: number;
+  caret?: { left: number; top: number };
   separator?: string;
   autoFocus?: boolean;
   h5p?: string;
-  visual?: boolean;
+  surrounding?: { left: string; right: string };
   panel?: "image" | "h5p";
 };
 
 export function RichEditor(props: RichEditorProps) {
   const { value, onChange, label, allowH5p, maxLength } = props;
-  const [sourceMode, setSourceMode] = useState(false);
   const [selected, setSelected] = useState<SelectedBlock | null>(() =>
     value
       ? null
@@ -33,28 +44,29 @@ export function RichEditor(props: RichEditorProps) {
           suffixLength: 0,
           separator: "",
           snapshot: "",
-          visual: true,
+          autoFocus: true,
         },
   );
 
-  if (sourceMode) {
-    return (
-      <MarkdownField
-        {...props}
-        compact={false}
-        navigation={
-          <Button
-            type="button"
-            size="small"
-            variant="muted"
-            onClick={() => setSourceMode(false)}
-          >
-            К блокам
-          </Button>
-        }
-      />
-    );
-  }
+  const surface = useRef<HTMLElement>(null);
+  const canLeaveBlock = Boolean(
+    selected && !selected.panel && selected.h5p === undefined,
+  );
+
+  useEffect(() => {
+    if (!canLeaveBlock) return;
+    function finishOnOutsideClick(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !surface.current?.contains(event.target)
+      ) {
+        setSelected(null);
+      }
+    }
+    document.addEventListener("pointerdown", finishOnOutsideClick, true);
+    return () =>
+      document.removeEventListener("pointerdown", finishOnOutsideClick, true);
+  }, [canLeaveBlock]);
 
   const separator = value && !value.endsWith("\n\n") ? "\n\n" : "";
   const roomToAppend =
@@ -82,7 +94,6 @@ export function RichEditor(props: RichEditorProps) {
       separator,
       snapshot: committed + remainder,
       autoFocus: true,
-      visual: canEditVisually(right),
     });
     return true;
   }
@@ -102,38 +113,77 @@ export function RichEditor(props: RichEditorProps) {
     right: string,
   ) {
     if (!selected) return;
+    if (typeof insertion === "string") {
+      setSelected({
+        ...selected,
+        panel: insertion,
+        surrounding: { left, right },
+      });
+      return;
+    }
     const middle =
-      typeof insertion === "string"
-        ? ""
-        : insertion.before + insertion.sample + (insertion.after ?? "");
-    const text = [left, middle, right].filter(Boolean).join("\n\n");
-    if (blockLimit === undefined || text.length <= blockLimit)
-      updateBlock(text);
+      insertion.before + insertion.sample + (insertion.after ?? "");
+    const prefix = left ? left + "\n\n" : "";
+    const suffix = right ? "\n\n" + right : "";
+    if (
+      blockLimit !== undefined &&
+      (prefix + middle + suffix).length > blockLimit
+    )
+      return;
+    const snapshot = before + joiner + prefix + middle + suffix + after;
+    onChange(snapshot);
     setSelected({
-      ...selected,
-      visual: false,
+      start: before.length + joiner.length + prefix.length,
+      suffixLength: suffix.length + after.length,
+      snapshot,
+      revision: (selected.revision ?? 0) + 1,
       autoFocus: true,
-      panel: typeof insertion === "string" ? insertion : undefined,
     });
   }
 
-  const finish = (
-    <Button
-      type="button"
-      size="small"
-      variant="ghost"
-      aria-label="Готово"
-      title="Готово"
-      className="h-9 w-9 rounded-lg hover:bg-base-raised"
-      onClick={() => setSelected(null)}
-    >
-      <Icon glyph="done" size="16" color="dark-gray" />
-    </Button>
-  );
+  function insertMedia(media: string) {
+    const { left, right } = selected?.surrounding ?? { left: "", right: "" };
+    const text = [left, media, right].filter(Boolean).join("\n\n");
+    if (blockLimit !== undefined && text.length > blockLimit) return false;
+    updateBlock(text);
+    setSelected(null);
+    return true;
+  }
+
+  function cancelMedia() {
+    setSelected((block) =>
+      block
+        ? {
+            ...block,
+            panel: undefined,
+            surrounding: undefined,
+            autoFocus: true,
+          }
+        : null,
+    );
+  }
 
   const editor =
     selected &&
-    (selected.h5p !== undefined ? (
+    (selected.panel === "image" ? (
+      <ImageUpload onInsert={insertMedia} onCancel={cancelMedia} />
+    ) : selected.panel === "h5p" ? (
+      <H5pEditor
+        applyLabel="Вставить упражнение"
+        maxBlockLength={
+          blockLimit === undefined
+            ? undefined
+            : blockLimit -
+              [selected.surrounding?.left, selected.surrounding?.right]
+                .filter(Boolean)
+                .reduce((length, text) => length + (text?.length ?? 0) + 2, 0)
+        }
+        onCancel={cancelMedia}
+        onApply={(activity) =>
+          insertMedia("```h5p\n" + h5pSource(activity) + "\n```")
+        }
+      />
+    ) : selected.h5p !== undefined ? (
       <H5pEditor
         key={start}
         initial={parseH5p(selected.h5p)}
@@ -149,9 +199,9 @@ export function RichEditor(props: RichEditorProps) {
           setSelected(null);
         }}
       />
-    ) : selected.visual ? (
+    ) : (
       <VisualTextBlock
-        key={start}
+        key={`${start}:${selected.revision ?? 0}`}
         label="Текст блока"
         focusOnMount={selected.autoFocus}
         value={blockText}
@@ -160,58 +210,31 @@ export function RichEditor(props: RichEditorProps) {
         onChange={updateBlock}
         onSplit={splitBlock}
         onAdvanced={openAdvanced}
-        navigation={finish}
-      />
-    ) : (
-      <MarkdownField
-        key={start}
-        {...props}
-        label="Текст блока"
-        inline
-        rows={1}
-        focusOnMount={selected.autoFocus}
-        onSplit={splitBlock}
-        value={blockText}
-        maxLength={blockLimit}
-        initialPanel={selected.panel}
-        onChange={updateBlock}
-        navigation={finish}
+        caret={selected.caret}
+        onFinish={() => setSelected(null)}
       />
     ));
 
   return (
     <section
+      ref={surface}
       aria-label={label}
       className={cn("w-full min-w-0 text-black", props.compact && "px-2 py-1")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
+      <div className="px-1 pb-2">
         <Typography.Body bold className="text-dark-gray">
           {label}
         </Typography.Body>
-        <Button
-          type="button"
-          size="small"
-          variant="ghost"
-          aria-label="Markdown"
-          title={props.compact ? "Markdown" : undefined}
-          className={
-            props.compact
-              ? "h-9 w-9 rounded-md hover:bg-base-raised"
-              : undefined
-          }
-          onClick={() => {
-            setSelected(null);
-            setSourceMode(true);
-          }}
-        >
-          {props.compact ? (
-            <Icon glyph="text" size="16" color="dark-gray" />
-          ) : (
-            "Markdown"
-          )}
-        </Button>
       </div>
-      <div className="min-w-0 space-y-1">
+      <div
+        className={cn(
+          TextAreaVariant(),
+          "block min-w-0 focus-within:ring-1 focus-within:ring-inset focus-within:ring-primary",
+          !props.compact &&
+            (props.rows && props.rows >= 6 ? "min-h-40" : "min-h-24"),
+          props.compact && "p-2",
+        )}
+      >
         <BlockList
           value={selected?.snapshot ?? value}
           allowH5p={allowH5p}
@@ -224,19 +247,23 @@ export function RichEditor(props: RichEditorProps) {
           editor={editor}
           maxLength={maxLength}
           onChange={onChange}
-          edit={(range, h5p) =>
+          edit={(range, h5p, caret) => {
+            if (selected?.panel || selected?.h5p !== undefined) return;
+            const delta = selected
+              ? value.length - selected.snapshot.length
+              : 0;
+            const followsActiveBlock =
+              selected && range.start >= selected.start;
             setSelected({
-              ...range,
+              start: range.start + (followsActiveBlock ? delta : 0),
+              suffixLength:
+                range.suffixLength + (followsActiveBlock ? 0 : delta),
               h5p,
               snapshot: value,
               autoFocus: true,
-              visual:
-                h5p === undefined &&
-                canEditVisually(
-                  value.slice(range.start, value.length - range.suffixLength),
-                ),
-            })
-          }
+              caret,
+            });
+          }}
         />
         {!selected && (
           <Button
@@ -257,7 +284,6 @@ export function RichEditor(props: RichEditorProps) {
                 separator,
                 snapshot: value,
                 autoFocus: true,
-                visual: true,
               })
             }
           >
