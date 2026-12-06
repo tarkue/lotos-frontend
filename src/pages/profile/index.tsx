@@ -1,14 +1,12 @@
 import { getFullName } from "@/src/entity/user";
-import { UserAction } from "@/src/features/user-action/";
 import { api } from "@/src/shared/api";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Container } from "@/src/shared/ui/container";
-import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { Typography } from "@/src/shared/ui/typography";
 import { UserUpdateForm } from "@/src/widgets/user-update-form";
 import { redirect } from "next/navigation";
-import { ProfileTab } from "./tabs";
+import { ProfileSidebar } from "./sidebar";
 
 export async function fetchProfile() {
   try {
@@ -22,18 +20,7 @@ export default async function ProfilePage() {
   const user = await fetchProfile();
   return (
     <>
-      <SidebarPortal>
-        <div className="flex flex-col gap-1 px-3">
-          <Typography.Caption className="text-light-gray">
-            ЛИЧНЫЙ КАБИНЕТ
-          </Typography.Caption>
-          <Typography.Subtitle className="text-black">
-            {getFullName(user)}
-          </Typography.Subtitle>
-        </div>
-        <ProfileTab defaultValues={0} />
-        <UserAction.Logout />
-      </SidebarPortal>
+      <ProfileSidebar name={getFullName(user)} activeTab={0} />
       <Container
         component="main"
         className="flex flex-col gap-4 items-center min-h-[calc(100dvh-var(--footer-height-and-padding))] w-full"
