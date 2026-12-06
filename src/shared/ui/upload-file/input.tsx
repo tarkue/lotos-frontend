@@ -8,6 +8,7 @@ import { Icon } from "../icon";
 
 export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   onFilesChange?: (files: File[]) => void;
+  onFilesSelected?: (files: File[]) => void;
   accept?: string;
   multiple?: boolean;
   maxSize?: number;
@@ -20,6 +21,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       className,
       isValid,
       onFilesChange,
+      onFilesSelected,
+      disabled,
       accept,
       multiple = true,
       maxSize,
@@ -55,7 +58,12 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
 
     const handleFiles = useCallback(
       (newFiles: FileList | File[]) => {
+        if (disabled) return;
         const validFiles = Array.from(newFiles).filter(validateFile);
+        if (onFilesSelected) {
+          onFilesSelected(validFiles);
+          return;
+        }
         setFiles((prevFiles) => {
           const updatedFiles = multiple
             ? [...prevFiles, ...validFiles]
@@ -63,7 +71,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           return updatedFiles;
         });
       },
-      [multiple, validateFile],
+      [disabled, multiple, onFilesSelected, validateFile],
     );
 
     const removeFile = useCallback((index: number) => {
@@ -132,7 +140,8 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             className,
           )}
           role="button"
-          tabIndex={0}
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled}
           aria-label="Выбрать файл"
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -153,6 +162,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             className="hidden"
             accept={accept}
             multiple={multiple}
+            disabled={disabled}
             onChange={handleInputChange}
             {...props}
           />

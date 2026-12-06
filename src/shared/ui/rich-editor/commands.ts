@@ -35,10 +35,4 @@ export const blocks: Format[] = [
     sample: "print(42)",
     after: "\n```",
   },
-  {
-    label: "Формула отдельным блоком",
-    before: "$$\n",
-    sample: "\\frac{a}{b}",
-    after: "\n$$",
-  },
 ];
