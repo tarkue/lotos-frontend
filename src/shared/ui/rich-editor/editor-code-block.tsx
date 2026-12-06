@@ -87,4 +87,9 @@ export const EditorCodeBlock = CodeBlockLowlight.extend({
       contentDOMElementTag: "code",
     });
   },
-}).configure({ lowlight, defaultLanguage: "plaintext" });
+}).configure({
+  lowlight,
+  defaultLanguage: "plaintext",
+  enableTabIndentation: true,
+  tabSize: 4,
+});
