@@ -6,7 +6,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { UploadFile } from "@/src/shared/ui/upload-file";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
@@ -24,6 +24,8 @@ export const VideoLessonForm: React.FC<VideoLessonFormProps> = ({
     Array<{ id: number; name: string; file: File }>
   >([]);
   const [isUploading, setIsUploading] = useState(false);
+
+  useModalDraft(Boolean(lessonTitle || uploadedFiles.length));
 
   const handleFilesChange = async (files: File[]) => {
     if (files.length === 0) return;

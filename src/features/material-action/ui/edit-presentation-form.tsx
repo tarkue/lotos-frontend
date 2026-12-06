@@ -5,7 +5,7 @@ import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { UploadFile } from "@/src/shared/ui/upload-file";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
@@ -36,6 +36,8 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
     Array<{ id: number; name: string; file: File }>
   >([]);
   const [isUploading, setIsUploading] = useState(false);
+
+  useModalDraft(title !== (material.title || "") || existingFiles.length !== (material.files?.length ?? 0) || newFiles.length > 0);
 
   const handleEditTest = () => {
     addModal({

@@ -6,11 +6,11 @@ import { Button } from "@/src/shared/ui/button";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { ScrollArea } from "@/src/shared/ui/scroll-area";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 const AdditionalList = ({
   editors,
@@ -22,9 +22,12 @@ const AdditionalList = ({
   const router = useRouter();
   const { clear } = useModals();
   const [search, setSearch] = useState<string>("");
-  const selectedUsers = useMemo(
-    () => editors.map((el) => el.user.id),
-    [editors],
+  const [selectedUsers, setSelectedUsers] = useState(
+    () => new Set(editors.map((editor) => editor.user.id)),
+  );
+  useModalDraft(
+    selectedUsers.size !== editors.length ||
+      editors.some((editor) => !selectedUsers.has(editor.user.id)),
   );
   const { data } = useQuery({
     queryKey: ["allUsers", search],
@@ -37,19 +40,11 @@ const AdditionalList = ({
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
-    const newEditorsList = new FormData(e.currentTarget).getAll("editors");
-
     const editorsForDelete = editors.filter(
-      (ed) =>
-        !newEditorsList.some(
-          (newEditor) => Number.parseInt(newEditor.toString()) === ed.user.id,
-        ),
+      (editor) => !selectedUsers.has(editor.user.id),
     );
-    const editorsIdsForAdd = newEditorsList.filter(
-      (newEditor) =>
-        !editors.some(
-          (editor) => Number.parseInt(newEditor.toString()) === editor.user.id,
-        ),
+    const editorsIdsForAdd = [...selectedUsers].filter(
+      (id) => !editors.some((editor) => editor.user.id === id),
     );
 
     editorsForDelete.forEach(
@@ -59,7 +54,7 @@ const AdditionalList = ({
     editorsIdsForAdd.forEach(
       async (editor) =>
         await api.teacher.addEditor(courseId, {
-          user_id: Number.parseInt(editor.toString()),
+          user_id: editor,
         }),
     );
 
@@ -76,13 +71,20 @@ const AdditionalList = ({
       <div className="w-full">
         <ScrollArea className="w-full overflow-y-hidden">
           <div className="flex flex-col gap-2 w-full">
-            {data?.users.map((el, i) => {
+            {data?.users.map((el) => {
               return (
-                <div key={i} className="flex w-full items-center gap-1">
+                <div key={el.id} className="flex w-full items-center gap-1">
                   <CheckboxField
-                    defaultChecked={selectedUsers.some(
-                      (user) => user === el.id,
-                    )}
+                    checked={selectedUsers.has(el.id)}
+                    onChange={(event) => {
+                      const checked = event.currentTarget.checked;
+                      setSelectedUsers((previous) => {
+                        const next = new Set(previous);
+                        if (checked) next.add(el.id);
+                        else next.delete(el.id);
+                        return next;
+                      });
+                    }}
                     name="editors"
                     value={el.id}
                     field={getFullName(el)}

@@ -6,7 +6,7 @@ import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
 import { LumiEditor } from "@/src/shared/ui/rich-editor/lumi-editor";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 
@@ -18,6 +18,10 @@ export function EditHomeworkDescription({
   const [description, setDescription] = useState(homework.description);
   const [h5p, setH5p] = useState(homework.h5p_activity ?? undefined);
   const [saving, setSaving] = useState(false);
+
+  useModalDraft(description !== homework.description ||
+    h5p?.id !== homework.h5p_activity?.id ||
+    h5p?.title !== homework.h5p_activity?.title);
   const { clear } = useModals();
   const router = useRouter();
   async function save() {

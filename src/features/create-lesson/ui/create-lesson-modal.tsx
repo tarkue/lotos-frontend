@@ -3,7 +3,7 @@ import { ModuleProps } from "@/src/entity/module";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { RadioField, RadioGroup } from "@/src/shared/ui/radio";
 import { useState } from "react";
 import { LectureForm } from "./lecture-form";
@@ -24,6 +24,8 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
   const { addModal, clear } = useModals();
   const [title, setTitle] = useState<string>("");
   const [lessonType, setLessonType] = useState<LessonType>(null);
+
+  useModalDraft(Boolean(title || lessonType));
 
   const handleNext = () => {
     if (!title.trim() && lessonType !== "test") {
