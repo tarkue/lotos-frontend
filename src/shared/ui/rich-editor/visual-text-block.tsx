@@ -3,9 +3,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   EditorContent,
+  getMarkRange,
   useEditor,
   useEditorState,
   type Editor,
+  type Range,
 } from "@tiptap/react";
 import { Bold, Code2, Italic, Link2, Sigma, Strikethrough } from "lucide-react";
 import { TaskList } from "@tiptap/extension-list";
@@ -20,11 +22,13 @@ import HardBreak from "@tiptap/extension-hard-break";
 import { Button } from "../button";
 import { Icon } from "../icon";
 import { visualLineBreak } from "../markdown-content/line-breaks";
+import type { BlockCaret } from "./block-list";
 import { BlockSuggestions } from "./block-picker";
 import { blocks, type Format } from "./commands";
 import { EditorTaskItem } from "./task-item";
 import { EditorTable } from "./editor-table";
 import { EditorCodeBlock } from "./editor-code-block";
+import { LinkPopup, normalizeLink } from "./link-popup";
 
 type Insertion = Format | "image" | "h5p";
 type EditorAction = Insertion | "link" | "inline-formula";
@@ -36,7 +40,7 @@ const extensions = [
     codeBlock: false,
     trailingNode: false,
     underline: false,
-    link: { openOnClick: false },
+    link: { openOnClick: false, defaultProtocol: "https" },
   }),
   TaskList,
   EditorTaskItem,
@@ -192,7 +196,7 @@ export function VisualTextBlock({
   focusOnMount?: boolean;
   allowH5p?: boolean;
   maxLength?: number;
-  caret?: { left: number; top: number };
+  caret?: BlockCaret;
   verticalCaret?: { left: number; edge: "start" | "end" };
   onChange: (text: string) => void;
   onFinish: () => void;
@@ -204,9 +208,11 @@ export function VisualTextBlock({
   const id = useId();
   const editorRef = useRef<Editor | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const [detail, setDetail] = useState<{
-    kind: "link" | "formula";
-    text: string;
+  const [formula, setFormula] = useState<string | null>(null);
+  const [link, setLink] = useState<{
+    range: Range;
+    value: string;
+    existing: boolean;
   } | null>(null);
   const [tools, setTools] = useState(false);
   const [selectionVisible, setSelectionVisible] = useState(false);
@@ -247,14 +253,52 @@ export function VisualTextBlock({
       })
     : [];
 
+  function openLink(current: Editor, position?: number, href?: string) {
+    const { selection, doc, schema } = current.state;
+    const start =
+      position === undefined ? selection.$from : doc.resolve(position);
+    const mark = schema.marks.link;
+    if (!start.parent.type.allowsMarkType(mark)) return false;
+
+    const existingHref = href ?? current.getAttributes("link").href;
+    const matched = existingHref
+      ? getMarkRange(start, mark, { href: existingHref })
+      : undefined;
+    if (position !== undefined && !matched) return false;
+    const existing = Boolean(
+      matched && (position !== undefined || selection.to <= matched.to),
+    );
+    const range =
+      existing && matched
+        ? matched
+        : {
+            from: selection.from,
+            to: selection.to,
+          };
+    const selected = doc.textBetween(range.from, range.to, " ");
+    setLink({
+      range,
+      existing,
+      value: existing ? existingHref : (normalizeLink(selected) ?? ""),
+    });
+    setFormula(null);
+    setTools(false);
+    setSlash(null);
+    return true;
+  }
+
   function choose(insertion: EditorAction, command?: Slash | null) {
     const editor = editorRef.current;
     if (!editor) return;
     setTools(false);
     setSlash(null);
     if (command) editor.commands.deleteRange(command);
-    if (insertion === "link" || insertion === "inline-formula") {
-      setDetail({ kind: insertion === "link" ? "link" : "formula", text: "" });
+    if (insertion === "link") {
+      openLink(editor);
+      return;
+    }
+    if (insertion === "inline-formula") {
+      setFormula("");
       return;
     }
     if (
@@ -284,6 +328,16 @@ export function VisualTextBlock({
         if (event.isComposing || event.defaultPrevented) return false;
         const current = editorRef.current;
         if (!current) return false;
+        if (
+          (event.metaKey || event.ctrlKey) &&
+          !event.altKey &&
+          !event.shiftKey &&
+          event.code === "KeyK" &&
+          openLink(current)
+        ) {
+          event.preventDefault();
+          return true;
+        }
         const { selection, doc } = view.state;
         const unmodified =
           !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
@@ -401,6 +455,7 @@ export function VisualTextBlock({
           const hit = view.posAtCoords(point);
           if (hit && editor.state.doc.resolve(hit.pos).parent.isTextblock) {
             editor.commands.setTextSelection(hit.pos);
+            if (caret?.linkHref) openLink(editor, hit.pos, caret.linkHref);
           }
         });
       }
@@ -448,30 +503,31 @@ export function VisualTextBlock({
     }),
   });
 
-  function applyDetail() {
-    if (!detail || !editor) return;
-    const value = detail.text.trim();
+  function applyFormula() {
+    const latex = formula?.trim();
+    if (!editor || !latex || latex.includes("$")) return;
     const chain = editor.chain().focus();
-    if (detail.kind === "link") {
-      if (!value) chain.extendMarkRange("link").unsetLink().run();
-      else if (/^(?:https?:\/\/|mailto:|\/(?!\/))/i.test(value)) {
-        if (editor.state.selection.empty && !active?.link) {
-          chain
-            .insertContent({
-              type: "text",
-              text: value,
-              marks: [{ type: "link", attrs: { href: value } }],
-            })
-            .run();
-        } else {
-          chain.extendMarkRange("link").setLink({ href: value }).run();
-        }
-      } else return;
-    } else if (value && !value.includes("$")) {
-      if (active?.inlineFormula) chain.updateInlineMath({ latex: value }).run();
-      else chain.insertInlineMath({ latex: value }).run();
-    } else return;
-    setDetail(null);
+    if (active?.inlineFormula) chain.updateInlineMath({ latex }).run();
+    else chain.insertInlineMath({ latex }).run();
+    setFormula(null);
+  }
+
+  function applyLink(href: string | null) {
+    if (!link || !editor) return;
+    const { range } = link;
+    const chain = editor.chain().focus().setTextSelection(range);
+    if (href === null) chain.unsetLink().run();
+    else if (range.from !== range.to) chain.setLink({ href }).run();
+    else {
+      chain
+        .insertContent({
+          type: "text",
+          text: href,
+          marks: [{ type: "link", attrs: { href } }],
+        })
+        .run();
+    }
+    setLink(null);
   }
 
   return (
@@ -482,7 +538,8 @@ export function VisualTextBlock({
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();
-        if (detail) setDetail(null);
+        if (link) setLink(null);
+        else if (formula !== null) setFormula(null);
         else if (tools) setTools(false);
         else return onFinish();
         editor?.commands.focus();
@@ -545,8 +602,29 @@ export function VisualTextBlock({
           )}
           <EditorContent
             editor={editor}
+            onClick={(event) => {
+              const current = editorRef.current;
+              const anchor = (event.target as Element).closest("a[href]");
+              const href = anchor?.getAttribute("href");
+              if (!current || !anchor || !href) return;
+              if (openLink(current, current.view.posAtDOM(anchor, 0), href))
+                event.preventDefault();
+            }}
             className="markdown-content cursor-text [&_.tableWrapper]:overflow-x-auto [&_.tiptap-mathematics-render]:max-w-full [&_.tiptap-mathematics-render]:overflow-auto"
           />
+          {link && editor && (
+            <LinkPopup
+              key={`${link.range.from}:${link.range.to}:${link.value}`}
+              initialValue={link.value}
+              existing={link.existing}
+              getAnchorRect={() => editor.view.coordsAtPos(link.range.from, 1)}
+              onApply={applyLink}
+              onClose={(restoreFocus) => {
+                setLink(null);
+                if (restoreFocus) editor.commands.focus();
+              }}
+            />
+          )}
           {slash && (
             <BlockSuggestions
               id={id}
@@ -563,7 +641,7 @@ export function VisualTextBlock({
           )}
         </div>
       </div>
-      {selectionVisible && !slash && !tools && (
+      {selectionVisible && !slash && !tools && !link && (
         <div
           role="group"
           aria-label="Форматирование текста"
@@ -590,12 +668,7 @@ export function VisualTextBlock({
             title="Ссылка"
             pressed={active?.link ?? false}
             onMouseDown={(event) => event.preventDefault()}
-            onPressedChange={() =>
-              setDetail({
-                kind: "link",
-                text: editor?.getAttributes("link").href ?? "",
-              })
-            }
+            onPressedChange={() => editor && openLink(editor)}
           >
             <Link2 size={16} />
           </Toggle>
@@ -605,42 +678,36 @@ export function VisualTextBlock({
             title="Формула в строке"
             pressed={active?.inlineFormula ?? false}
             onMouseDown={(event) => event.preventDefault()}
-            onPressedChange={() =>
-              setDetail({ kind: "formula", text: active?.inlineLatex ?? "" })
-            }
+            onPressedChange={() => setFormula(active?.inlineLatex ?? "")}
           >
             <Sigma size={16} />
           </Toggle>
         </div>
       )}
-      {detail && (
+      {formula !== null && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Input
             autoFocus
-            aria-label={
-              detail.kind === "link" ? "Адрес ссылки" : "Формула LaTeX"
-            }
-            placeholder={detail.kind === "link" ? "https://" : "a^2 + b^2"}
+            aria-label="Формула LaTeX"
+            placeholder="a^2 + b^2"
             className="min-w-0 flex-1 bg-base"
-            value={detail.text}
-            onChange={(event) =>
-              setDetail({ ...detail, text: event.target.value })
-            }
+            value={formula}
+            onChange={(event) => setFormula(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
-                applyDetail();
+                applyFormula();
               }
             }}
           />
-          <Button type="button" size="small" onClick={applyDetail}>
+          <Button type="button" size="small" onClick={applyFormula}>
             Применить
           </Button>
           <Button
             type="button"
             size="small"
             variant="muted"
-            onClick={() => setDetail(null)}
+            onClick={() => setFormula(null)}
           >
             Отмена
           </Button>

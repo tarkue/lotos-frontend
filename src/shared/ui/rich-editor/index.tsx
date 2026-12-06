@@ -10,11 +10,12 @@ import { h5pSource, parseH5p } from "../markdown-content/h5p-value";
 import { H5pEditor } from "./h5p-editor";
 import { VisualTextBlock } from "./visual-text-block";
 import type { Format } from "./commands";
-import { BlockList, type BlockRange } from "./block-list";
+import { BlockList, type BlockCaret, type BlockRange } from "./block-list";
 import { ImageUpload } from "./image-upload";
 import { canEditVisually, parseEditorBlocks } from "./block-parser";
 
-interface RichEditorProps {
+/** Controlled Markdown editor for lesson and assessment content. */
+export interface RichEditorProps {
   value: string;
   onChange: (value: string) => void;
   label: string;
@@ -28,7 +29,7 @@ interface RichEditorProps {
 type SelectedBlock = BlockRange & {
   snapshot: string;
   revision?: number;
-  caret?: { left: number; top: number };
+  caret?: BlockCaret;
   verticalCaret?: { left: number; edge: "start" | "end" };
   separator?: string;
   autoFocus?: boolean;
