@@ -6,6 +6,7 @@ import { Input } from "../input";
 import { Label } from "../label";
 import { Select } from "../select";
 import { TextArea } from "../textarea";
+import { LumiEditor } from "./lumi-editor";
 import {
   activityIdPattern,
   maxH5pQuestionLength,
@@ -13,7 +14,7 @@ import {
   type H5pContent,
 } from "../markdown-content/h5p-value";
 
-const modes = [
+const legacyModes = [
   { value: "true-false", label: "Верно / неверно" },
   { value: "package", label: "Опубликованный пакет" },
 ];
@@ -24,20 +25,32 @@ const answers = [
 
 export function H5pEditor({
   initial,
+  courseId,
   applyLabel,
   maxBlockLength,
   onApply,
   onCancel,
 }: {
   initial?: H5pContent;
+  courseId?: number;
   applyLabel: string;
   maxBlockLength?: number;
   onApply: (activity: H5pContent) => void;
   onCancel: () => void;
 }) {
   const fieldId = useId();
+  const lumiEnabled = Boolean(
+    courseId && process.env.NEXT_PUBLIC_H5P_LUMI_ORIGIN,
+  );
+  const modes =
+    lumiEnabled || initial?.type === "lumi"
+      ? [{ value: "lumi", label: "Редактор Lumi H5P" }, ...legacyModes]
+      : legacyModes;
+  const [lumi, setLumi] = useState(
+    initial?.type === "lumi" ? initial : undefined,
+  );
   const [mode, setMode] = useState<H5pContent["type"]>(
-    initial?.type ?? "true-false",
+    initial?.type ?? (lumiEnabled ? "lumi" : "true-false"),
   );
   const [question, setQuestion] = useState(
     initial?.type === "true-false" ? initial.question : "",
@@ -50,6 +63,7 @@ export function H5pEditor({
   );
 
   function getActivity(): H5pContent | undefined {
+    if (mode === "lumi") return lumi;
     if (mode === "package") {
       const id = packageId.trim();
       if (activityIdPattern.test(id)) return { type: mode, id };
@@ -83,11 +97,34 @@ export function H5pEditor({
           value={modes.find((option) => option.value === mode)}
           isSearchable={false}
           onChange={(option) =>
-            setMode(option?.value === "package" ? "package" : "true-false")
+            setMode(
+              option?.value === "lumi"
+                ? "lumi"
+                : option?.value === "package"
+                  ? "package"
+                  : "true-false",
+            )
           }
         />
       </div>
-      {mode === "true-false" ? (
+      {mode === "lumi" ? (
+        <>
+          {lumi?.title && (
+            <p className="text-sm text-dark-gray">{lumi.title}</p>
+          )}
+          {lumiEnabled ? (
+            <LumiEditor
+              courseId={courseId}
+              contentId={lumi?.id}
+              onSaved={setLumi}
+            />
+          ) : (
+            <p role="status" className="text-sm text-dark-gray">
+              Редактор Lumi не настроен.
+            </p>
+          )}
+        </>
+      ) : mode === "true-false" ? (
         <>
           <div className="space-y-2">
             <Label htmlFor={fieldId + "-question"}>Утверждение</Label>

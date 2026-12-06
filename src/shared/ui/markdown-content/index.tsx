@@ -20,10 +20,12 @@ export function MarkdownContent({
   content,
   allowH5p = false,
   taskScope,
+  h5pContext,
 }: {
   content: string;
   allowH5p?: boolean;
   taskScope?: string;
+  h5pContext?: { courseId: number; homeworkId: number };
 }) {
   return (
     <div className="markdown-content min-w-0 w-full">
@@ -103,7 +105,11 @@ export function MarkdownContent({
               ) {
                 const activity = parseH5p(text.value);
                 return activity ? (
-                  <H5pActivity key={text.value} activity={activity} />
+                  <H5pActivity
+                    key={text.value}
+                    activity={activity}
+                    context={h5pContext}
+                  />
                 ) : (
                   <p>Не удалось прочитать упражнение H5P.</p>
                 );

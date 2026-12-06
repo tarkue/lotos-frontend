@@ -12,6 +12,7 @@ export const MaterialHomeWorkViewer = ({
       <HomeworkHeader homework={homework} />
       <MarkdownContent
         allowH5p
+        h5pContext={{ courseId: homework.course_id, homeworkId: homework.id }}
         content={homework.description}
         taskScope={`homework:${homework.id}`}
       />

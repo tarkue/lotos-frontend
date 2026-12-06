@@ -9,6 +9,7 @@ RUN npx browserslist@latest --update-db
 COPY . .
 
 ARG NEXT_PUBLIC_H5P_PLAYER_ORIGIN
+ARG NEXT_PUBLIC_H5P_LUMI_ORIGIN
 RUN npm run build
 
 RUN addgroup -g 1001 -S nodejs
