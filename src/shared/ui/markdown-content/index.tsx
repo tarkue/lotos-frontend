@@ -20,12 +20,16 @@ export function MarkdownContent({
   content,
   allowH5p = false,
   autoOpenH5p = true,
+  editorImages = false,
+  draggableImages = false,
   taskScope,
   h5pContext,
 }: {
   content: string;
   allowH5p?: boolean;
   autoOpenH5p?: boolean;
+  editorImages?: boolean;
+  draggableImages?: boolean;
   taskScope?: string;
   h5pContext?: { courseId: number; homeworkId: number };
 }) {
@@ -47,6 +51,19 @@ export function MarkdownContent({
         ]}
         components={{
           table: ({ children }) => <Table>{children}</Table>,
+          ...(editorImages && {
+            img: ({ src, alt, title }) => (
+              // Markdown images have no dimensions until they load.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={src}
+                alt={alt ?? ""}
+                title={title}
+                tabIndex={0}
+                draggable={draggableImages}
+              />
+            ),
+          }),
           input: () => null,
           li: ({ node, children, ...props }) => {
             const first = node?.children.find(

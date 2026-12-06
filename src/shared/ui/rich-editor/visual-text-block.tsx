@@ -16,7 +16,6 @@ import { TableKit } from "@tiptap/extension-table";
 import { InlineMath, BlockMath } from "@tiptap/extension-mathematics";
 import Image from "@tiptap/extension-image";
 import { Toggle } from "../toggle";
-import { Input } from "../input";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import HardBreak from "@tiptap/extension-hard-break";
@@ -530,6 +529,18 @@ export function VisualTextBlock({
             top: (current.top + current.bottom) / 2,
           };
           const hit = view.posAtCoords(point);
+          if (caret?.image && hit) {
+            const position = [hit.inside, hit.pos, hit.pos - 1].find(
+              (pos) =>
+                pos >= 0 &&
+                pos < editor.state.doc.content.size &&
+                editor.state.doc.nodeAt(pos)?.type.name === "image",
+            );
+            if (position !== undefined) {
+              editor.commands.setNodeSelection(position);
+              return;
+            }
+          }
           if (caret?.mathLatex !== undefined) {
             const positions = hit ? [hit.inside, hit.pos, hit.pos - 1, 0] : [0];
             if (editFormulaAt(editor, positions, caret.mathLatex)) return;
@@ -590,9 +601,7 @@ export function VisualTextBlock({
     selector: ({ editor }) => ({
       marks: marks.map(({ name }) => Boolean(editor?.isActive(name))),
       inlineFormula: editor?.isActive("inlineMath") ?? false,
-      image: editor?.isActive("image") ?? false,
       link: editor?.isActive("link") ?? false,
-      alt: String(editor?.getAttributes("image").alt ?? ""),
     }),
   });
 
@@ -826,18 +835,6 @@ export function VisualTextBlock({
             <Sigma size={16} />
           </Toggle>
         </div>
-      )}
-      {active?.image && (
-        <Input
-          aria-label="Описание изображения"
-          value={active.alt}
-          className="mt-2 bg-base"
-          onChange={(event) =>
-            editor?.commands.updateAttributes("image", {
-              alt: event.target.value.replace(/[\[\]\r\n]/g, " "),
-            })
-          }
-        />
       )}
       {limitReached && (
         <p role="alert" className="text-sm text-red">

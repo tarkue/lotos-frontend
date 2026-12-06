@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
   type KeyboardEvent,
+  type DragEvent,
 } from "react";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "../icon";
@@ -30,6 +31,7 @@ export interface BlockCaret {
   top: number;
   linkHref?: string;
   mathLatex?: string;
+  image?: boolean;
 }
 
 const sourceOnly = new Set([
@@ -245,6 +247,11 @@ export function BlockList({
           !lockActions &&
           index >= firstMovable &&
           blocks.length > firstMovable + 1;
+        const draggableImage =
+          canMove &&
+          node.type === "paragraph" &&
+          node.children.length === 1 &&
+          node.children[0].type === "image";
         const canConvert =
           ["paragraph", "heading", "blockquote", "list", "code"].includes(
             node.type,
@@ -295,6 +302,18 @@ export function BlockList({
             select: () => replace(index, ""),
           },
         ];
+        function startDrag(event: DragEvent<HTMLElement>) {
+          event.dataTransfer.setData("text/plain", source);
+          event.dataTransfer.effectAllowed = "move";
+          setMenu(null);
+          setDragged(index);
+        }
+
+        function endDrag() {
+          setDragged(null);
+          setTarget(null);
+        }
+
         const handle = (
           <Button
             type="button"
@@ -316,16 +335,7 @@ export function BlockList({
               canMove && "cursor-grab active:cursor-grabbing",
             )}
             onClick={() => toggleMenu(start)}
-            onDragStart={(event) => {
-              event.dataTransfer.setData("text/plain", source);
-              event.dataTransfer.effectAllowed = "move";
-              setMenu(null);
-              setDragged(index);
-            }}
-            onDragEnd={() => {
-              setDragged(null);
-              setTarget(null);
-            }}
+            onDragStart={startDrag}
           >
             <Icon glyph="drag-handle" size="16" color="dark-gray" />
           </Button>
@@ -353,26 +363,38 @@ export function BlockList({
                   if (editor) onFinish();
                   setMenu(getLiveStart(start));
                 }}
-                onDragOver={(event) => {
+                data-draggable-image={draggableImage || undefined}
+                onDragStartCapture={(event) => {
+                  if (
+                    !draggableImage ||
+                    !(event.target instanceof HTMLImageElement)
+                  )
+                    return;
+                  event.stopPropagation();
+                  startDrag(event);
+                }}
+                onDragEndCapture={endDrag}
+                onDragOverCapture={(event) => {
                   if (dragged === null || index < firstMovable) return;
                   event.preventDefault();
+                  event.stopPropagation();
                   event.dataTransfer.dropEffect = "move";
                   const box = event.currentTarget.getBoundingClientRect();
                   const after = event.clientY > box.top + box.height / 2;
                   if (target?.index !== index || target.after !== after)
                     setTarget({ index, after });
                 }}
-                onDrop={(event) => {
+                onDropCapture={(event) => {
                   if (dragged === null || index < firstMovable) return;
                   event.preventDefault();
+                  event.stopPropagation();
                   const box = event.currentTarget.getBoundingClientRect();
                   move(
                     dragged,
                     index,
                     event.clientY > box.top + box.height / 2,
                   );
-                  setDragged(null);
-                  setTarget(null);
+                  endDrag();
                 }}
               >
                 {active ? (
@@ -385,6 +407,20 @@ export function BlockList({
                         "min-w-0 flex-1 pr-2",
                         editable && "cursor-text",
                       )}
+                      onKeyDown={(event) => {
+                        if (
+                          !(event.target instanceof HTMLImageElement) ||
+                          (event.key !== "Enter" && event.key !== " ")
+                        )
+                          return;
+                        event.preventDefault();
+                        const rect = event.target.getBoundingClientRect();
+                        editBlock({
+                          left: rect.left + rect.width / 2,
+                          top: rect.top + rect.height / 2,
+                          image: true,
+                        });
+                      }}
                       onClick={(event) => {
                         const target = event.target as Element;
                         if (target.closest("button, input, iframe")) return;
@@ -419,6 +455,7 @@ export function BlockList({
                           left: event.clientX,
                           top: event.clientY,
                           linkHref: linkHref ?? undefined,
+                          image: target instanceof HTMLImageElement,
                           mathLatex:
                             target.closest(".katex")
                               ?.querySelector('annotation[encoding="application/x-tex"]')
@@ -445,6 +482,8 @@ export function BlockList({
                           content={source + "\n\n" + definitions}
                           allowH5p={allowH5p}
                           autoOpenH5p={false}
+                          editorImages
+                          draggableImages={draggableImage}
                         />
                       )}
                     </div>
