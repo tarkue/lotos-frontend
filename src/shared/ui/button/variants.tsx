@@ -9,6 +9,8 @@ export const buttonVariants = cva(
           "bg-primary text-white hover:bg-primary-hover active:bg-primary-active disabled:bg-base-raised disabled:text-light-gray",
         secondary:
           "bg-base text-black hover:bg-raised active:bg-sunken disabled:bg-none disabled:opacity-20",
+        muted:
+          "bg-base-raised text-black hover:bg-base-sunken active:bg-base-border disabled:text-light-gray",
         danger: "bg-base text-red disabled:opacity-50",
         ghost: "bg-transparent text-black font-normal",
       },
