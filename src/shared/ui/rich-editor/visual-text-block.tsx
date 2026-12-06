@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   EditorContent,
   useEditor,
@@ -75,6 +75,48 @@ function commandAtCursor(editor: Editor): Slash | null {
     : null;
 }
 
+function emptyListItem(selection: Editor["state"]["selection"]) {
+  const { $from, empty } = selection;
+  if (
+    !empty ||
+    $from.parent.type.name !== "paragraph" ||
+    $from.parent.content.size
+  )
+    return null;
+
+  const depth = $from.depth - 1;
+  if (depth < 2) return null;
+  const item = $from.node(depth);
+  if (
+    !["listItem", "taskItem"].includes(item.type.name) ||
+    item.childCount !== 1
+  )
+    return null;
+
+  return {
+    from: $from.before(depth),
+    to: $from.after(depth),
+    previous: $from.index(depth - 1) > 0,
+    onlyItem: depth === 2 && $from.node(1).childCount === 1,
+  };
+}
+
+function markdownWithoutItem(
+  editor: Editor,
+  item: { from: number; to: number },
+) {
+  const { doc } = editor.state;
+  const serialize = (part: typeof doc) =>
+    part.content.size
+      ? (editor.markdown?.serialize(part.toJSON()).trimEnd() ?? "")
+      : "";
+
+  return {
+    before: serialize(doc.cut(0, item.from)),
+    after: serialize(doc.cut(item.to)),
+  };
+}
+
 function splitMarkdown(editor: Editor) {
   const { selection, doc } = editor.state;
   const block = selection.$from.depth ? selection.$from.node(1) : null;
@@ -119,6 +161,7 @@ export function VisualTextBlock({
   caret,
   onChange,
   onFinish,
+  onBackspace,
   onSplit,
   onAdvanced,
 }: {
@@ -130,11 +173,13 @@ export function VisualTextBlock({
   caret?: { left: number; top: number };
   onChange: (text: string) => void;
   onFinish: () => void;
-  onSplit: (left: string, right: string) => boolean;
+  onBackspace: () => void;
+  onSplit: (left: string, right: string, following?: string) => boolean;
   onAdvanced: (insertion: Insertion, left: string, right: string) => void;
 }) {
   const id = useId();
   const editorRef = useRef<Editor | null>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
   const [toolbarOpen, setToolbarOpen] = useState(false);
   const [detail, setDetail] = useState<{
     kind: "link" | "formula";
@@ -145,6 +190,20 @@ export function VisualTextBlock({
   const [slash, setSlash] = useState<Slash | null>(null);
   const [activeOption, setActiveOption] = useState(0);
   const [limitReached, setLimitReached] = useState(false);
+
+  useEffect(() => {
+    if (!tools) return;
+    function dismissOutside(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !pickerRef.current?.contains(event.target)
+      )
+        setTools(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () =>
+      document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [tools]);
 
   const entries: { label: string; action: Insertion }[] = [
     ...blocks.map((format) => ({ label: format.label, action: format })),
@@ -188,6 +247,32 @@ export function VisualTextBlock({
     editorProps: {
       handleKeyDown(view, event) {
         if (event.isComposing || event.defaultPrevented) return false;
+        const current = editorRef.current;
+        if (!current) return false;
+        const { selection, doc } = view.state;
+        const unmodified =
+          !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+        if (unmodified && event.key === "Backspace") {
+          const item = emptyListItem(selection);
+          if (item?.previous) {
+            const previous = doc.resolve(item.from).nodeBefore;
+            if (!previous) return true;
+            let cursor = item.from - previous.nodeSize;
+            doc.nodesBetween(cursor, item.from, (node, pos) => {
+              if (node.isTextblock) cursor = pos + node.nodeSize - 1;
+            });
+            current.chain().deleteRange(item).setTextSelection(cursor).run();
+            return true;
+          }
+          if (
+            selection.empty &&
+            doc.childCount === 1 &&
+            (current.isEmpty || item?.onlyItem)
+          ) {
+            onBackspace();
+            return true;
+          }
+        }
         if (event.key === "Enter" && event.shiftKey && !event.altKey) {
           setSlash(null);
           if (view.state.selection.$from.parent.type.name === "codeBlock") {
@@ -218,12 +303,13 @@ export function VisualTextBlock({
             return true;
           }
         }
-        if (
-          event.key === "Enter" &&
-          !event.ctrlKey &&
-          !event.metaKey &&
-          !event.altKey
-        ) {
+        if (event.key === "Enter" && unmodified) {
+          const item = emptyListItem(selection);
+          if (item) {
+            const parts = markdownWithoutItem(current, item);
+            onSplit(parts.before, "", parts.after);
+            return true;
+          }
           const top =
             view.state.selection.$from.depth > 0
               ? view.state.selection.$from.node(1).type.name
@@ -238,8 +324,7 @@ export function VisualTextBlock({
             ].includes(top)
           )
             return false;
-          const current = editorRef.current;
-          const split = current && splitMarkdown(current);
+          const split = splitMarkdown(current);
           if (split) onSplit(split.left, split.right);
           return true;
         }
@@ -353,7 +438,7 @@ export function VisualTextBlock({
       }}
     >
       <div className="flex min-w-0 items-start gap-1">
-        <div className="relative shrink-0">
+        <div ref={pickerRef} className="relative shrink-0">
           <Button
             type="button"
             variant="ghost"
