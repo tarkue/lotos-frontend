@@ -2,79 +2,125 @@
 
 import { useState } from "react";
 import { Button } from "../button";
+import { Icon } from "../icon";
+import { Typography } from "../typography";
 import { BlockList, type BlockRange } from "./block-list";
 import { MarkdownField, type RichEditorProps } from "./markdown-field";
 
+type SelectedBlock = BlockRange & { snapshot: string; separator?: string };
+
 export function RichEditor(props: RichEditorProps) {
   const { value, onChange, label, allowH5p, maxLength } = props;
-  const [view, setView] = useState<"source" | "blocks" | BlockRange>("source");
-  if (view === "blocks") {
-    function append() {
-      const separator = value && !value.endsWith("\n\n") ? "\n\n" : "";
-      if (maxLength && value.length + separator.length >= maxLength) return;
-      onChange(value + separator);
-      setView({ start: value.length + separator.length, suffixLength: 0 });
-    }
+  const [sourceMode, setSourceMode] = useState(false);
+  const [selected, setSelected] = useState<SelectedBlock | null>(null);
+
+  if (sourceMode) {
     return (
-      <section
-        aria-label={label}
-        className="min-w-0 w-full rounded-xl border border-base-border bg-white text-black"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-border p-2">
-          <strong className="px-1 text-sm">{label}</strong>
+      <MarkdownField
+        {...props}
+        navigation={
           <Button
             type="button"
             size="small"
-            variant="ghost"
-            onClick={() => setView("source")}
+            variant="muted"
+            onClick={() => setSourceMode(false)}
           >
-            Весь Markdown
+            К блокам
           </Button>
-        </div>
-        <BlockList value={value} allowH5p={allowH5p} edit={setView} />
-        <div className="p-2">
-          <Button
-            type="button"
-            size="small"
-            variant="ghost"
-            disabled={maxLength !== undefined && value.length + 2 >= maxLength}
-            onClick={append}
-          >
-            ＋ Добавить блок
-          </Button>
-        </div>
-      </section>
+        }
+      />
     );
   }
 
-  const range = typeof view === "object" ? view : undefined;
-  const end = range ? value.length - range.suffixLength : value.length;
-  const blockText = range ? value.slice(range.start, end) : value;
-  return (
+  const separator = value && !value.endsWith("\n\n") ? "\n\n" : "";
+  const roomToAppend =
+    maxLength === undefined || value.length + separator.length < maxLength;
+  const start = selected?.start ?? 0;
+  const end = value.length - (selected?.suffixLength ?? 0);
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const joiner = selected?.separator ?? "";
+  const blockText = value.slice(start, end).slice(joiner.length);
+
+  const editor = selected && (
     <MarkdownField
-      key={range ? `block-${range.start}` : "source"}
+      key={start}
       {...props}
+      label="Текст блока"
+      rows={3}
+      focusOnMount
       value={blockText}
       maxLength={
-        maxLength !== undefined && range
-          ? maxLength - range.start - range.suffixLength
-          : maxLength
+        maxLength === undefined
+          ? undefined
+          : maxLength - before.length - after.length - joiner.length
       }
       onChange={(text) =>
-        onChange(
-          range ? value.slice(0, range.start) + text + value.slice(end) : text,
-        )
+        onChange(before + (text ? joiner + text : "") + after)
       }
       navigation={
         <Button
           type="button"
           size="small"
-          variant="ghost"
-          onClick={() => setView("blocks")}
+          variant="muted"
+          onClick={() => setSelected(null)}
         >
-          {range ? "К блокам" : "По блокам"}
+          Готово
         </Button>
       }
     />
+  );
+
+  return (
+    <section
+      aria-label={label}
+      className="w-full min-w-0 rounded-xl border border-base-border bg-base text-black"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-border px-3 py-2">
+        <Typography.Body bold>{label}</Typography.Body>
+        <Button
+          type="button"
+          size="small"
+          variant="ghost"
+          onClick={() => {
+            setSelected(null);
+            setSourceMode(true);
+          }}
+        >
+          Markdown
+        </Button>
+      </div>
+      <div className="space-y-3 p-3">
+        <BlockList
+          value={selected?.snapshot ?? value}
+          allowH5p={allowH5p}
+          activeStart={
+            selected?.separator === undefined ? selected?.start : undefined
+          }
+          editor={editor}
+          edit={(range) => setSelected({ ...range, snapshot: value })}
+        />
+        {selected?.separator !== undefined && editor}
+        {!selected && (
+          <Button
+            type="button"
+            size="small"
+            variant="muted"
+            disabled={!roomToAppend}
+            onClick={() =>
+              setSelected({
+                start: value.length,
+                suffixLength: 0,
+                separator,
+                snapshot: value,
+              })
+            }
+          >
+            <Icon glyph="add" size="16" color="dark-gray" />
+            Добавить блок
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }

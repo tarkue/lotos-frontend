@@ -1,10 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { Pencil } from "lucide-react";
+import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
 
@@ -23,10 +23,14 @@ export function BlockList({
   value,
   allowH5p,
   edit,
+  activeStart,
+  editor,
 }: {
   value: string;
   allowH5p?: boolean;
   edit: (range: BlockRange) => void;
+  activeStart?: number;
+  editor?: ReactNode;
 }) {
   const blocks = useMemo(() => parser.parse(value).children, [value]);
   const definitions = blocks
@@ -34,12 +38,15 @@ export function BlockList({
     .map((b) => value.slice(b.position?.start.offset, b.position?.end.offset))
     .join("\n\n");
 
+  if (!blocks.length) return null;
+
   return (
-    <div className="divide-y divide-base-border">
+    <div className="space-y-2">
       {blocks.map((block, i) => {
         const start = block.position?.start.offset;
         const end = block.position?.end.offset;
         if (start === undefined || end === undefined) return null;
+        if (start === activeStart) return <div key={start}>{editor}</div>;
         const source = value.slice(start, end);
         const sourceOnly = [
           "yaml",
@@ -48,7 +55,10 @@ export function BlockList({
           "html",
         ].includes(block.type);
         return (
-          <div key={start} className="flex min-w-0 items-start gap-1 p-3">
+          <div
+            key={start}
+            className="flex min-w-0 items-start gap-2 rounded-lg px-2 py-1 hover:bg-base-raised focus-within:bg-base-raised"
+          >
             <div className="min-w-0 flex-1">
               {sourceOnly ? (
                 <pre className="whitespace-pre-wrap break-words text-sm">
@@ -67,9 +77,10 @@ export function BlockList({
               size="small"
               aria-label={`Редактировать блок ${i + 1}`}
               title="Редактировать блок"
+              disabled={Boolean(editor)}
               onClick={() => edit({ start, suffixLength: value.length - end })}
             >
-              <Pencil size={15} />
+              <Icon glyph="change" color="dark-gray" size="16" />
             </Button>
           </div>
         );
