@@ -21,6 +21,7 @@ export interface RichEditorProps {
   label: string;
   rows?: number;
   allowH5p?: boolean;
+  h5pCourseId?: number;
   showExistingH5p?: boolean;
   maxLength?: number;
   compact?: boolean;
@@ -236,6 +237,7 @@ export function RichEditor(props: RichEditorProps) {
           <ImageUpload onInsert={insertMedia} onCancel={cancelMedia} />
         ) : selected.panel === "h5p" ? (
           <H5pEditor
+            courseId={props.h5pCourseId}
             applyLabel="Вставить упражнение"
             maxBlockLength={
               blockLimit === undefined
@@ -255,6 +257,7 @@ export function RichEditor(props: RichEditorProps) {
           />
         ) : selected.h5p !== undefined ? (
           <H5pEditor
+            courseId={props.h5pCourseId}
             key={start}
             initial={parseH5p(selected.h5p)}
             applyLabel="Обновить упражнение"

@@ -38,6 +38,7 @@ export function EditHomeworkDescription({
         onChange={setDescription}
         maxLength={5000}
         allowH5p
+        h5pCourseId={homework.course_id}
       />
       <Button disabled={saving || !description.trim()} onClick={save}>
         Сохранить

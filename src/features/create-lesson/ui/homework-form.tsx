@@ -136,6 +136,7 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
           onChange={setDescription}
           maxLength={5000}
           allowH5p
+          h5pCourseId={module.course_id}
         />
       </div>
       <label className="flex items-center gap-2">
