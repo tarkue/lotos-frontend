@@ -12,7 +12,7 @@ interface NumberListProps {
 
 const Pagination = ({ total, onSelect, selected = 1 }: NumberListProps) => {
   const [selectedNumber, setSelectedNumber] = useState<number>(
-    selected === null ? 1 : selected
+    selected === null ? 1 : selected,
   );
 
   const onClick = (el: number) => {
@@ -25,7 +25,7 @@ const Pagination = ({ total, onSelect, selected = 1 }: NumberListProps) => {
   if (total <= 1) return <></>;
 
   return (
-    <div className="flex gap-4 justify-center items-center w-full">
+    <div className="flex gap-1 sm:gap-4 justify-center items-center w-full">
       <Arrow
         variant="left"
         onClick={() => onClick(selectedNumber - 1)}

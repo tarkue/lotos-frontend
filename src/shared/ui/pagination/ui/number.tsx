@@ -1,22 +1,26 @@
 import { cn } from "@/src/shared/libs/utils";
 
-interface NumberProps extends React.HTMLAttributes<HTMLDivElement> {
+interface NumberProps {
   value: number | "...";
   active?: boolean;
+  onClick?: () => void;
 }
 
-const Number = ({ value, active, className, ...props }: NumberProps) => {
+const Number = ({ value, active, onClick }: NumberProps) => {
+  if (value === "...") return <span aria-hidden="true">…</span>;
   return (
-    <div
+    <button
+      type="button"
+      aria-label={`Страница ${value}`}
+      aria-current={active ? "page" : undefined}
       className={cn(
-        "font-roboto flex items-center justify-center h-[32px] w-[32px] text-body rounded-[32px] cursor-pointer select-none",
-        active ? "bg-primary-200 text-white" : "text-contrast",
-        className
+        "font-roboto flex items-center justify-center h-8 w-8 rounded-full cursor-pointer select-none",
+        active ? "bg-primary text-white" : "text-black",
       )}
-      {...props}
+      onClick={onClick}
     >
       {value}
-    </div>
+    </button>
   );
 };
 

@@ -20,6 +20,9 @@ export default function AdminPageLayout({
           <Link href={Endpoint.ADMINISTRATION_TEACHERS}>
             <Tab.Element>Преподаватели</Tab.Element>
           </Link>
+          <Link href={Endpoint.ADMIN_DOCUMENTS}>
+            <Tab.Element>Запросы документов</Tab.Element>
+          </Link>
           <Link href={Endpoint.ADMINISTRATION_COURSES}>
             <Tab.Element>Курсы</Tab.Element>
           </Link>
