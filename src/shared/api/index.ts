@@ -29,7 +29,11 @@ const resolveApiBaseUrl = (): string => {
 };
 
 const resolvePublicApiBaseUrl = (): string => {
-  return process.env.NEXT_PUBLIC_API ?? process.env.SERVER_API_URL ?? DEFAULT_API_BASE_URL;
+  return (
+    process.env.NEXT_PUBLIC_API ??
+    process.env.SERVER_API_URL ??
+    DEFAULT_API_BASE_URL
+  );
 };
 
 export class ApiClient {
@@ -97,6 +101,13 @@ export class ApiClient {
       ? publicBaseURL
       : `${publicBaseURL}/`;
 
+    if (normalizedBaseURL.startsWith("/")) {
+      const resolved = new URL(
+        url,
+        "https://local.invalid" + normalizedBaseURL,
+      );
+      return resolved.pathname + resolved.search + resolved.hash;
+    }
     return new URL(url, normalizedBaseURL).toString();
   }
 

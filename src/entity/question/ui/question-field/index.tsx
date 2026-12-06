@@ -1,53 +1,34 @@
 "use client";
-import { cn } from "@/src/shared/libs/utils";
-import { Checkbox } from "@/src/shared/ui/checkbox";
-import { Input } from "@/src/shared/ui/input";
-import { forwardRef, useId } from "react";
+import { RichEditor } from "@/src/shared/ui/rich-editor";
 
-export const QuestionField = forwardRef<
-  HTMLInputElement,
-  Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { name?: string }
->(({ className, checked, name, onChange, ...props }, ref) => {
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (onChange) onChange(event);
-  };
-  const id = useId();
+export function QuestionField({
+  value,
+  checked,
+  label,
+  onChange,
+}: {
+  value: string;
+  checked: boolean;
+  label: string;
+  onChange: (value: string, checked: boolean) => void;
+}) {
   return (
-    <fieldset className={cn("flex gap-2 items-center w-full", className)}>
-      <Input
-        name={name}
-        className="w-full"
-        id={id}
-        ref={ref}
-        onChange={handleChange}
-        {...props}
+    <fieldset className="min-w-0 space-y-1">
+      <RichEditor
+        label={label}
+        value={value}
+        rows={2}
+        onChange={(text) => onChange(text, checked)}
       />
-      <div className="h-4 w-4">
-        <Checkbox
-          id={id + "-checkbox"}
-          name={name}
+      <label className="inline-flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
           checked={checked}
-          onChange={(e) => {
-            // Создаем синтетическое событие для input
-            const syntheticEvent = {
-              ...e,
-              currentTarget: {
-                ...e.currentTarget,
-                value: props.value || "",
-                checked: e.currentTarget.checked,
-              },
-              target: {
-                ...e.currentTarget,
-                value: props.value || "",
-                checked: e.currentTarget.checked,
-              },
-            } as React.ChangeEvent<HTMLInputElement>;
-            if (onChange) onChange(syntheticEvent);
-          }}
-        />
-      </div>
+          onChange={(e) => onChange(value, e.currentTarget.checked)}
+        />{" "}
+        Правильный ответ<span className="sr-only"> — {label}</span>
+      </label>
     </fieldset>
   );
-});
-
-QuestionField.displayName = "QuestionField";
+}

@@ -2,10 +2,15 @@
 
 import { QuestionField } from "@/src/entity/question/ui/question-field";
 import { api } from "@/src/shared/api";
-import { QuestionType } from "@/src/shared/api/enum/question-type.enum";
+import {
+  questionDraft,
+  saveQuestions,
+  type QuestionDraft as EditableQuestion,
+} from "@/src/entity/question/models/question-draft";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
+import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { useModals } from "@/src/shared/ui/modal";
@@ -13,16 +18,6 @@ import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { Material } from "@/src/entity/material/models/material";
-
-export interface EditableQuestion {
-  id?: number;
-  title: string;
-  fields: {
-    id?: number;
-    title: string;
-    isTrue: boolean;
-  }[];
-}
 
 interface EditTestFormProps {
   material: Material;
@@ -38,6 +33,7 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
   moduleId,
 }) => {
   const [mode, setMode] = useState<Mode>("init");
+  const [saving, setSaving] = useState(false);
   const [questions, setQuestions] = useState<EditableQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const { clear } = useModals();
@@ -66,18 +62,7 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
         test.id,
       );
 
-      const loadedQuestions: EditableQuestion[] =
-        testDetail.questions?.map((q) => ({
-          id: q.id,
-          title: q.text,
-          fields: q.options.map((o) => ({
-            id: o.id,
-            title: o.content,
-            isTrue: o.is_correct, // Теперь получаем правильный ответ
-          })),
-        })) || [];
-
-      setQuestions(loadedQuestions);
+      setQuestions(testDetail.questions.map(questionDraft));
       setTestId(testDetail.id);
       setAnswersCount(testDetail.num_questions ?? 0);
       setTime(
@@ -187,6 +172,8 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
   };
 
   const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
     try {
       toast({ title: "Сохранение теста..." });
 
@@ -199,73 +186,13 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
         return;
       }
 
-      // Валидация вопросов
-      for (const [index, question] of questions.entries()) {
-        if (!question.title.trim()) {
-          toast({
-            title: `Вопрос ${index + 1}: текст не заполнен`,
-            variant: "warning",
-          });
-          return;
-        }
-
-        const validAnswers = question.fields.filter((f) => f.title.trim());
-        if (validAnswers.length === 0) {
-          toast({
-            title: `Вопрос ${index + 1}: нет заполненных ответов`,
-            variant: "warning",
-          });
-          return;
-        }
-
-        const correctAnswers = validAnswers.filter((f) => f.isTrue);
-        if (correctAnswers.length === 0) {
-          toast({
-            title: `Вопрос ${index + 1}: нет отмеченного правильного ответа`,
-            variant: "warning",
-          });
-          return;
-        }
-      }
-
-      for (const [index, question] of questions.entries()) {
-        const validAnswers = question.fields.filter((f) => f.title.trim());
-        const type =
-          validAnswers.filter((f) => f.isTrue).length > 1
-            ? QuestionType.MULTIPLE
-            : QuestionType.SINGLE;
-
-        const questionData = {
-          text: question.title,
-          type,
-          position: index + 1,
-          options: validAnswers.map((q) => ({
-            content: q.title,
-            is_correct: q.isTrue,
-          })),
-        };
-
-        if (question.id) {
-          // Обновляем существующий вопрос
-          await api.test.updateQuestion(
-            courseId,
-            moduleId,
-            material.id,
-            testId,
-            question.id,
-            questionData,
-          );
-        } else {
-          // Создаем новый вопрос
-          await api.test.createQuestion(
-            courseId,
-            moduleId,
-            material.id,
-            testId,
-            questionData,
-          );
-        }
-      }
+      await saveQuestions(
+        [courseId, moduleId, material.id, testId],
+        questions,
+        (index, saved) => {
+          setQuestions((prev) => prev.map((q, i) => (i === index ? saved : q)));
+        },
+      );
 
       await api.test.updateTest(courseId, moduleId, material.id, testId, {
         status: "published",
@@ -273,6 +200,7 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
 
       toast({ title: "Тест сохранён ✅" });
       clear();
+      router.refresh();
       router.push(
         formatEndpoint(Endpoint.MATERIAL, [courseId, moduleId, material.id]),
       );
@@ -284,12 +212,9 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
           error instanceof Error ? error.message : "Неизвестная ошибка",
         variant: "error",
       });
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const handleLoadTest = async () => {
-    if (!validate()) return;
-    await loadExistingTest();
   };
 
   const handleCreateNew = async () => {
@@ -338,7 +263,7 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
                   : "не ограничено"}
               </div>
             </div>
-            <Button onClick={handleLoadTest}>
+            <Button onClick={loadExistingTest}>
               Редактировать существующий тест
             </Button>
           </div>
@@ -371,25 +296,27 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Input
-        placeholder="Текст вопроса"
+    <fieldset disabled={saving} className="min-w-0 flex flex-col gap-4">
+      <RichEditor
+        key={currentQuestionIndex}
+        rows={3}
+        label="Текст вопроса"
         value={currentQuestion.title}
-        onChange={(e) => updateCurrentQuestion({ title: e.target.value })}
+        onChange={(title) => updateCurrentQuestion({ title })}
       />
 
       {currentQuestion.fields.map((field, index) => (
         <QuestionField
           key={`${currentQuestionIndex}-${index}`}
-          placeholder="Вариант ответа"
+          label={`Вариант ответа ${index + 1}`}
           value={field.title}
           checked={field.isTrue}
-          onChange={(e) => {
+          onChange={(title, isTrue) => {
             const newFields = [...currentQuestion.fields];
             newFields[index] = {
               id: field.id,
-              title: e.target.value,
-              isTrue: e.target.checked,
+              title,
+              isTrue,
             };
             updateCurrentQuestion({ fields: newFields });
           }}
@@ -407,6 +334,6 @@ export const EditTestForm: React.FC<EditTestFormProps> = ({
           <Button onClick={handleNext}>Далее</Button>
         )}
       </div>
-    </div>
+    </fieldset>
   );
 };

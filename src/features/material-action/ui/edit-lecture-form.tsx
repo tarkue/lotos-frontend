@@ -1,11 +1,10 @@
 "use client";
 import { Material } from "@/src/entity/material";
-import { AddImageModal } from "@/src/features/create-lesson/ui/add-image-modal";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { useModals } from "@/src/shared/ui/modal";
-import { TextArea } from "@/src/shared/ui/textarea";
+import { RichEditor } from "@/src/shared/ui/rich-editor";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { EditTestForm } from "./edit-test-form";
@@ -27,13 +26,6 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
   const [textContent, setTextContent] = useState<string>(
     material.text_content || "",
   );
-
-  const handleAddImage = () => {
-    addModal({
-      title: "Добавить изображение",
-      fields: <AddImageModal />,
-    });
-  };
 
   const handleEditTest = () => {
     addModal({
@@ -99,12 +91,12 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
         onChange={(e) => setTitle(e.currentTarget.value)}
       />
 
-      <TextArea
+      <RichEditor
+        label="Содержимое лекции"
         value={textContent}
-        onChange={(e) => setTextContent(e.target.value)}
-        placeholder="Введите содержимое лекции..."
-        className="font-roboto text-black placeholder-base-300 font-medium w-full outline-0 resize-none min-h-[180px] max-h-[500px]"
-        rows={10}
+        onChange={setTextContent}
+        rows={9}
+        allowH5p
       />
 
       {material.has_tests && (
@@ -122,9 +114,6 @@ export const EditLectureForm: React.FC<EditLectureFormProps> = ({
             Редактировать тест
           </Button>
         )}
-        <Button variant="ghost" onClick={handleAddImage} className="w-min">
-          Добавить изображение
-        </Button>
         <Button
           variant="primary"
           onClick={handleSave}

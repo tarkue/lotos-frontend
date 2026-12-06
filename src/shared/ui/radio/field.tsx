@@ -22,9 +22,13 @@ export const RadioField = forwardRef<HTMLInputElement, RadioFieldProps>(
           />
         </div>
 
-        <Typography.Body className="w-full text-wrap select-none">
-          {field}
-        </Typography.Body>
+        {typeof field === "string" ? (
+          <Typography.Body className="w-full text-wrap select-none">
+            {field}
+          </Typography.Body>
+        ) : (
+          field
+        )}
       </label>
     );
   },

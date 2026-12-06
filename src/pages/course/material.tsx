@@ -186,6 +186,7 @@ export async function MaterialPage({
               </Suspense>
             )}
             <FooterContentMaterialAction
+              homework={homework}
               material={material}
               courseId={slug[0]}
             />

@@ -32,7 +32,11 @@ export const MaterialContent = ({
   }
   return (
     <section className="w-full flex flex-col gap-6 pb-4">
-      <div className={"flex w-full items-center justify-between"}>
+      <div
+        className={
+          "flex flex-col gap-2 md:flex-row w-full items-center justify-between"
+        }
+      >
         {material.title && (
           <Typography.Heading
             className={cn("w-full", !headerAction && "text-center")}

@@ -34,3 +34,9 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Учебные материалы и H5P
+
+Редактор сохраняет исходный Markdown в лекциях, вопросах, вариантах ответа и описаниях ДЗ. Режим «По блокам» позволяет открыть один фрагмент и добавить следующий. «Весь Markdown» возвращает к исходнику. Выделите текст для форматирования или выберите «＋ Блок» для вставки заготовки. В блоке кода укажите язык после трёх обратных кавычек. Для формул используйте `$…$` или отдельные строки `$$`. «Предпросмотр» показывает представление ученика.
+
+В лекции или ДЗ выберите «Упражнение H5P» и введите идентификатор опубликованного пакета. При сборке задайте `NEXT_PUBLIC_H5P_PLAYER_ORIGIN` — HTTPS-origin выделенного проигрывателя (локально допускаются разные loopback-хосты). Инструкция по публикации пакетов из Lumi и Moodle находится в `h5p-player/README.md` репозитория бэкенда. Обратная связь видна внутри упражнения, журнал оценок и сдача ДЗ ведутся средствами Лотоса.

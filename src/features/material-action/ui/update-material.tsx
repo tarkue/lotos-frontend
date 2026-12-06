@@ -6,23 +6,36 @@ import { MaterialActionProps } from "../models/material-action";
 import { EditLectureForm } from "./edit-lecture-form";
 import { EditPresentationForm } from "./edit-presentation-form";
 import { EditVideoLessonForm } from "./edit-video-lesson-form";
+import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
+import { EditHomeworkDescription } from "./edit-homework-description";
 import { EditTestForm } from "./edit-test-form";
 import { Icon } from "@/src/shared/ui/icon";
 
-export const UpdateMaterial: React.FC<MaterialActionProps> = ({
-  material,
-  courseId,
-}) => {
+export const UpdateMaterial: React.FC<
+  MaterialActionProps & { homework?: HomeworkResponseDTO }
+> = ({ material, courseId, homework }) => {
   const { addModal } = useModals();
 
+  function editDescription(assignment: HomeworkResponseDTO) {
+    addModal({
+      title: "Изменить описание ДЗ",
+      maxWidth: "700px",
+      fields: <EditHomeworkDescription homework={assignment} />,
+    });
+  }
+
   const handleEdit = () => {
+    if (homework && !material.text_content && !material.has_tests) {
+      editDescription(homework);
+      return;
+    }
     if (!material.module) return;
 
     const moduleId = material.module.id;
     const courseIdNum = Number.parseInt(courseId);
 
     // Сначала проверяем наличие теста — он может быть у материала любого типа
-    if (material.tests && material.tests.length > 0) {
+    if (material.tests && material.tests.length > 0 && !material.text_content) {
       addModal({
         title: "Редактировать тест",
         maxWidth: "600px",
@@ -51,6 +64,7 @@ export const UpdateMaterial: React.FC<MaterialActionProps> = ({
     } else if (material.type === MaterialType.TEXT) {
       addModal({
         title: "Изменить лекцию",
+        maxWidth: "700px",
         fields: (
           <EditLectureForm
             material={material}
@@ -74,8 +88,20 @@ export const UpdateMaterial: React.FC<MaterialActionProps> = ({
   };
 
   return (
-    <Button variant="ghost" size="small" onClick={handleEdit}>
-      <Icon glyph="change" color="dark-gray" size="20" />
-    </Button>
+    <>
+      {homework && (material.text_content || material.has_tests) && (
+        <Button variant="ghost" onClick={() => editDescription(homework)}>
+          Изменить описание ДЗ
+        </Button>
+      )}
+      <Button
+        aria-label="Редактировать материал"
+        variant="ghost"
+        size="small"
+        onClick={handleEdit}
+      >
+        <Icon glyph="change" color="dark-gray" size="20" />
+      </Button>
+    </>
   );
 };

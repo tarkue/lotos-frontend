@@ -11,7 +11,7 @@ import { useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { Label } from "@/src/shared/ui/label";
-import { TextArea } from "@/src/shared/ui/textarea";
+import { RichEditor } from "@/src/shared/ui/rich-editor";
 
 interface HomeworkFormProps extends ModuleProps {
   lessonTitle: string;
@@ -76,7 +76,7 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
         module.id,
         material.id,
         {
-          description: description.trim(),
+          description,
           allowed_formats: allowedFormats.map(
             (f) => f.value as HomeworkSubmissionFormat,
           ),
@@ -110,12 +110,12 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
         className="bg-base-100"
       />
       <div className="flex flex-col gap-2 w-full">
-        <Label className="text-black">Описание домашнего задания:</Label>
-        <TextArea
+        <RichEditor
+          label="Описание задания"
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Введите описание домашнего задания..."
-          rows={4}
+          onChange={setDescription}
+          maxLength={5000}
+          allowH5p
         />
       </div>
       <div className="flex flex-col gap-2">

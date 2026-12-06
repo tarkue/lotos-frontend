@@ -1,3 +1,4 @@
+import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { QuestionProps } from "../../models/question";
 import { QuestionBody } from "./wrapper";
@@ -43,7 +44,7 @@ export const Multiple = ({
               <CheckboxField
                 name={name}
                 value={option.id}
-                field={option.content}
+                field={<MarkdownContent content={option.content} />}
                 variant={variant}
                 disabled={isSubmitted}
                 defaultChecked={option.is_correct}

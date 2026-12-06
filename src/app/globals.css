@@ -97,21 +97,73 @@ a {
 
 .markdown-content {
   font-family: var(--roboto-font);
-  font-size: 18px;
-  line-height: 140%;
-  word-break: break-all;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
+.markdown-content > * + * {
+  margin-top: 0.75em;
+}
+.markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+  line-height: 1.25;
+}
+.markdown-content h1 {
+  font-size: 1.65em;
+}
+.markdown-content h2 {
+  font-size: 1.4em;
+}
+.markdown-content h3 {
+  font-size: 1.2em;
+}
+.markdown-content ul {
+  list-style: disc;
+  padding-inline-start: 1.6em;
+}
+.markdown-content ol {
+  list-style: decimal;
+  padding-inline-start: 1.6em;
+}
+.markdown-content li.task-list-item {
+  list-style: none;
+}
+.markdown-content a {
+  color: var(--color-link);
+  text-decoration: underline;
+}
+.markdown-content blockquote {
+  padding-inline-start: 1em;
+  border-inline-start: 3px solid var(--color-base-border);
+  color: var(--color-dark-gray);
+}
 .markdown-content img {
-  padding: 32px;
-  width: 100%;
+  max-width: 100%;
   height: auto;
-  max-width: 1000px;
-  margin: 0 auto;
 }
-
-.markdown-content p {
-  margin-bottom: 24px;
+.markdown-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.75em;
+  border-radius: 0.5em;
+  background: var(--color-base-raised);
+}
+.markdown-content :not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 0.25em;
+  background: var(--color-base-raised);
+}
+.markdown-content table :is(td, th) {
+  padding: 0.4em 0.7em;
+  border: 1px solid var(--color-base-border);
+}
+.markdown-content th {
+  background: var(--color-base-raised);
+}
+.markdown-content .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.2em;
 }
 
 .media-time-range {

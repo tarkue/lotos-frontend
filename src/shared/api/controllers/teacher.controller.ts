@@ -410,6 +410,16 @@ export class TeacherClient extends BaseClient {
     );
   }
 
+  async updateHomeworkDescription(
+    { course_id, module_id, material_id, id }: HomeworkResponseDTO,
+    description: string,
+  ): Promise<HomeworkResponseDTO> {
+    return this.patch(
+      `/teacher/courses/${course_id}/modules/${module_id}/materials/${material_id}/homework/${id}`,
+      { description },
+    );
+  }
+
   async getHomeworkForMaterial(
     courseId: number,
     moduleId: number,
