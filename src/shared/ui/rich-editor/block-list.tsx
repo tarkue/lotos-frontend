@@ -11,7 +11,7 @@ import { Icon } from "../icon";
 import { MarkdownContent } from "../markdown-content";
 import { Button } from "../button";
 import { BlockTypeSelect } from "./block-picker";
-import { blocks as formats } from "./commands";
+import { textBlockFormats } from "./commands";
 
 import { canEditVisually, parseEditorBlocks } from "./block-parser";
 
@@ -28,7 +28,7 @@ const sourceOnly = new Set([
 ]);
 const textFormats = [
   { label: "Обычный текст", before: "", sample: "" },
-  ...formats.slice(0, 6),
+  ...textBlockFormats,
 ];
 
 type Position = { index: number; after: boolean };
@@ -139,7 +139,7 @@ export function BlockList({
       ? -1
       : blocks.findIndex(({ start }) => start >= insertAt);
   return (
-    <div className="space-y-0.5">
+    <div>
       {blocks.map(({ node, start, end, source }, index) => {
         if (start === activeStart) return <div key={start}>{editor}</div>;
         const open = menu === start && !locked;
@@ -191,7 +191,7 @@ export function BlockList({
             <div className="relative min-w-0">
               <div
                 className={cn(
-                  "group flex min-w-0 items-start gap-1 rounded-lg border-y border-transparent hover:bg-base-raised/60 focus-within:bg-base-raised/60",
+                  "editor-block-row flex min-w-0 items-start gap-1 border-y border-transparent",
                   isTarget &&
                     (target.after ? "border-b-primary" : "border-t-primary"),
                 )}
@@ -234,7 +234,7 @@ export function BlockList({
                   disabled={locked}
                   draggable={canMove}
                   className={cn(
-                    "size-7 shrink-0 rounded-md text-dark-gray transition-opacity hover:bg-base-raised sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                    "editor-block-control size-6 shrink-0 rounded-md text-dark-gray transition-opacity",
                     canMove && "cursor-grab active:cursor-grabbing",
                   )}
                   onClick={() => setMenu(open ? null : start)}
@@ -253,7 +253,7 @@ export function BlockList({
                 </Button>
                 <div
                   className={cn(
-                    "min-w-0 flex-1 px-2 py-0.5",
+                    "min-w-0 flex-1 px-2",
                     editable && "cursor-text",
                   )}
                   onClick={(event) => {
