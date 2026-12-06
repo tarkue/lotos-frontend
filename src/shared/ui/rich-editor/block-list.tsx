@@ -169,10 +169,10 @@ export function BlockList({
           { id: "delete", label: "Удалить" },
         ] as const;
         return (
-          <div key={start} className="min-w-0">
+          <div key={start} className="relative min-w-0">
             <div
               className={cn(
-                "flex min-w-0 items-start gap-2 rounded-lg border-y border-transparent px-1 py-1 hover:bg-base-raised focus-within:bg-base-raised",
+                "group flex min-w-0 items-start gap-1 rounded-lg border-y border-transparent hover:bg-base-raised/60 focus-within:bg-base-raised/60",
                 isTarget &&
                   (target.after ? "border-b-primary" : "border-t-primary"),
               )}
@@ -180,13 +180,6 @@ export function BlockList({
                 if (locked) return;
                 event.preventDefault();
                 setMenu(start);
-              }}
-              onDoubleClick={(event) => {
-                if (
-                  !locked &&
-                  !(event.target as HTMLElement).closest("button, a")
-                )
-                  editBlock();
               }}
               onDragOver={(event) => {
                 if (dragged === null || index < firstMovable) return;
@@ -220,9 +213,10 @@ export function BlockList({
                 aria-expanded={open}
                 disabled={locked}
                 draggable={canMove}
-                className={
-                  canMove ? "cursor-grab active:cursor-grabbing" : undefined
-                }
+                className={cn(
+                  "h-9 w-9 shrink-0 rounded-md text-dark-gray transition-opacity hover:bg-base-raised sm:opacity-45 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                  canMove && "cursor-grab active:cursor-grabbing",
+                )}
                 onClick={() => setMenu(open ? null : start)}
                 onDragStart={(event) => {
                   event.dataTransfer.setData("text/plain", source);
@@ -237,7 +231,29 @@ export function BlockList({
               >
                 <Icon glyph="drag-handle" size="16" color="dark-gray" />
               </Button>
-              <div className="min-w-0 flex-1">
+              <div
+                className={cn(
+                  "min-w-0 flex-1 px-2 py-1",
+                  !locked && "cursor-text",
+                )}
+                onClick={(event) => {
+                  if (
+                    locked ||
+                    (event.target as HTMLElement).closest(
+                      "button, a, input, iframe",
+                    )
+                  )
+                    return;
+                  const selection = window.getSelection();
+                  if (
+                    !selection?.isCollapsed &&
+                    selection?.anchorNode &&
+                    event.currentTarget.contains(selection.anchorNode)
+                  )
+                    return;
+                  editBlock();
+                }}
+              >
                 {sourceOnly.has(node.type) ? (
                   <pre className="whitespace-pre-wrap wrap-anywhere text-sm">
                     {source}
@@ -252,7 +268,7 @@ export function BlockList({
             </div>
             {open && (
               <div
-                className="ml-3 space-y-2 rounded-xl border border-base-border bg-base p-2 sm:ml-9"
+                className="absolute top-full left-0 z-20 w-64 max-w-full space-y-2 rounded-xl border border-base-border bg-base p-2 shadow-md"
                 onKeyDown={(event) => {
                   if (event.key === "Escape") {
                     event.stopPropagation();
@@ -297,14 +313,14 @@ export function BlockList({
                     }))}
                   />
                 )}
-                <div className="flex flex-wrap gap-1">
+                <div className="grid grid-cols-2 gap-1">
                   {actions.map((action) => (
                     <Button
                       key={action.id}
                       type="button"
-                      variant={action.id === "delete" ? "danger" : "muted"}
+                      variant={action.id === "delete" ? "danger" : "ghost"}
                       size="small"
-                      className="rounded-lg"
+                      className="justify-start rounded-md px-2 hover:bg-base-raised"
                       disabled={"disabled" in action && action.disabled}
                       onClick={() => {
                         switch (action.id) {

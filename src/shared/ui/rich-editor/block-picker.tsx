@@ -41,12 +41,10 @@ export function BlockSuggestions({
   id,
   commands,
   active,
-  onHighlight,
 }: {
   id: string;
   commands: BlockCommand[];
   active: number;
-  onHighlight: (index: number) => void;
 }) {
   const selected = useRef<HTMLButtonElement>(null);
 
@@ -62,7 +60,7 @@ export function BlockSuggestions({
   }, [active]);
 
   return (
-    <div className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-base-border bg-base p-1 shadow-md">
+    <div className="absolute top-full left-0 z-20 mt-1 w-72 max-w-full rounded-xl border border-base-border bg-base p-1 shadow-md">
       <div
         id={id}
         role="listbox"
@@ -81,11 +79,10 @@ export function BlockSuggestions({
             variant="ghost"
             size="small"
             className={cn(
-              "w-full justify-start rounded-lg px-3 text-left whitespace-normal",
+              "w-full justify-start rounded-lg px-3 text-left whitespace-normal hover:bg-base-raised",
               index === active && "bg-base-sunken",
             )}
             onMouseDown={(event) => event.preventDefault()}
-            onMouseEnter={() => onHighlight(index)}
             onClick={select}
           >
             {label}
