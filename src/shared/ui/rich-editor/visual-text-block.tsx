@@ -387,6 +387,21 @@ export function VisualTextBlock({
           return true;
         }
         const { selection, doc } = view.state;
+        if (
+          selection.$head.parent.type.name === "codeBlock" &&
+          event.metaKey !== event.ctrlKey &&
+          !event.altKey &&
+          !event.shiftKey &&
+          (event.code === "KeyA" || event.key.toLowerCase() === "a")
+        ) {
+          event.preventDefault();
+          current.commands.setTextSelection({
+            from: selection.$head.start(),
+            to: selection.$head.end(),
+          });
+          return true;
+        }
+
         const unmodified =
           !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
         if (unmodified && event.key === "Backspace") {
