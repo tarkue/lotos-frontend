@@ -7,7 +7,8 @@ import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { ProgressTeacherSidebar } from "@/src/widgets/progress-sidebar";
 import { ProgressTeacherTable } from "@/src/widgets/progress-table/teacher";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isAxiosError } from "axios";
 
 export async function fetchMyCourses(search?: string) {
   return await sfwr(api.teacher.getMyCourses, {
@@ -18,20 +19,32 @@ export async function fetchMyCourses(search?: string) {
 
 export async function fetchCourseProgress(
   courses: PaginatedCoursesResponseDTO,
-  slug: string,
+  slug: string | undefined,
   page?: string,
 ) {
-  if (!slug && courses.total > 0) {
-    redirect(formatEndpoint(Endpoint.PROGRESS_COURSE, [courses.courses[0].id]));
+  const [firstCourse] = courses.courses;
+
+  if (!firstCourse) return null;
+  if (!slug) {
+    redirect(formatEndpoint(Endpoint.PROGRESS_COURSE, [firstCourse.id]));
   }
 
-  return await sfwr(
-    api.teacher.getCourseProgressOverview,
-    Number.parseInt(slug),
-    {
-      page: page ? Number.parseInt(page) : undefined,
-    },
-  );
+  const courseId = Number(slug);
+  if (!/^\d+$/.test(slug) || !Number.isSafeInteger(courseId) || courseId < 1) {
+    notFound();
+  }
+
+  const pageNumber = Number(page);
+  try {
+    return await sfwr(api.teacher.getCourseProgressOverview, courseId, {
+      page: Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1,
+    });
+  } catch (error) {
+    if (isAxiosError(error) && (error.status === 403 || error.status === 404)) {
+      notFound();
+    }
+    throw error;
+  }
 }
 
 export default async function ProgressTeacherPage({
@@ -49,7 +62,7 @@ export default async function ProgressTeacherPage({
 
   return (
     <>
-      <ProgressTeacherSidebar courses={courses.courses} />
+      {progress && <ProgressTeacherSidebar courses={courses.courses} />}
       <Container
         component="main"
         variant="large"
@@ -60,11 +73,17 @@ export default async function ProgressTeacherPage({
             Общий прогресс
           </Typography.Heading>
           <Typography.Body className="text-light-gray">
-            Просматривайте информацию о прохождении каждого курса, проходимого
-            вами.
+            Прогресс учеников по курсам, которые вы ведёте.
           </Typography.Body>
         </div>
-        <ProgressTeacherTable data={progress} />
+        {progress ? (
+          <ProgressTeacherTable data={progress} />
+        ) : (
+          <Typography.Body className="text-dark-gray">
+            Здесь появится прогресс учеников, когда вы создадите курс или вас
+            добавят в редакторы курса.
+          </Typography.Body>
+        )}
       </Container>
     </>
   );
