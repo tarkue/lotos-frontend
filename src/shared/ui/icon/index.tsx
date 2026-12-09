@@ -14,7 +14,7 @@ export const Icon = forwardRef<HTMLElement, IconProps>(
     };
 
     return (
-      <div>
+      <span className="inline-flex shrink-0">
         <i
           aria-hidden={props["aria-label"] ? undefined : true}
           {...props}
@@ -22,7 +22,7 @@ export const Icon = forwardRef<HTMLElement, IconProps>(
           style={iconStyle}
           ref={ref}
         />
-      </div>
+      </span>
     );
   }
 );

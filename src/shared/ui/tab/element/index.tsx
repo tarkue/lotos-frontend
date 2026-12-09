@@ -11,7 +11,11 @@ export const TabElement = forwardRef<HTMLLIElement, TabElementProps>(
         {...props}
         ref={ref}
       >
-        <Typography.Body bold className="w-full">
+        <Typography.Body
+          bold
+          className="w-full min-w-0 truncate"
+          title={typeof children === "string" ? children : undefined}
+        >
           {children}
         </Typography.Body>
       </li>

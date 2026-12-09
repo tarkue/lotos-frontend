@@ -24,12 +24,18 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
     useImperativeHandle(textareaRef, () => ref.current!, []);
     const name = label ?? placeholder;
     const float = floatingLabel && !!name;
-    const invalid = isValid === false || props["aria-invalid"] === true ||
+    const invalid =
+      isValid === false ||
+      props["aria-invalid"] === true ||
       props["aria-invalid"] === "true";
 
     return (
       <div
-        className={cn(TextAreaVariant({ size }), className)}
+        className={cn(
+          TextAreaVariant({ size }),
+          float && leftIcon && "[--field-label-start:2.25rem]",
+          className,
+        )}
         data-invalid={invalid || undefined}
         onClick={() => ref.current?.focus()}
         ref={elementRef}
@@ -39,12 +45,20 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
           ref={ref}
           rows={2}
           placeholder={placeholder || (float ? " " : undefined)}
-          className="w-full min-w-0 resize-none bg-transparent text-inherit outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
+          className="text-field-control w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
-          aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : label)}
+          aria-label={
+            props["aria-label"] ??
+            (props["aria-labelledby"] ? undefined : label)
+          }
           aria-invalid={invalid || props["aria-invalid"]}
+          data-floating-label={float || undefined}
         />
-        {float && <span className="text-field-label truncate" aria-hidden="true">{name}</span>}
+        {float && (
+          <span className="text-field-label truncate" aria-hidden="true">
+            {name}
+          </span>
+        )}
         {rightIcon}
       </div>
     );

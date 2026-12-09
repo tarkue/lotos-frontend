@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
 export const TabElementVariant = cva(
-  "flex border-0 w-full md:w-auto text-nowrap text-[16px] items-center justify-center font-medium font-ui cursor-pointer h-[43px] px-3 py-3 rounded-[8px]",
+  "flex min-w-0 max-w-full border-0 w-full md:w-auto text-nowrap text-[16px] items-center justify-center font-medium font-ui cursor-pointer h-[43px] px-3 py-3 rounded-[8px]",
   {
     variants: {
       isActive: {

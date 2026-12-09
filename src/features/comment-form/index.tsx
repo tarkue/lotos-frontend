@@ -1,5 +1,6 @@
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
+import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
 import { toast } from "@/src/shared/ui/toast";
 import { createFieldProps } from "@/src/shared/libs/form-utils";
@@ -80,16 +81,23 @@ export const CommentSendForm = ({
 
   return (
     <form
-      className="flex gap-3 w-full"
+      className="flex w-full items-start gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
         await form.handleSubmit();
       }}
     >
-      <form.AppField {...createFieldProps("content", "Комментарий", "text")} />
-      <form.Button disabled={createCommentMutation.isPending}>
-        {createCommentMutation.isPending ? "Отправка..." : "Отправить"}
+      <form.AppField {...createFieldProps("content", "Оставить комментарий", "text")} />
+      <form.Button
+        type="submit"
+        variant="ghost"
+        className="size-12 shrink-0 px-0 hover:bg-base-raised disabled:opacity-50"
+        aria-label="Отправить комментарий"
+        aria-busy={createCommentMutation.isPending}
+        disabled={createCommentMutation.isPending}
+      >
+        <Icon glyph="send" size="24" color="black" />
       </form.Button>
     </form>
   );

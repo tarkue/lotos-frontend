@@ -22,14 +22,23 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
   ) => {
     const ref = useRef<HTMLInputElement>(null);
     const name = label ?? placeholder;
-    const float = floatingLabel && !!name && type !== "search" &&
+    const float =
+      floatingLabel &&
+      !!name &&
+      type !== "search" &&
       ["text", "email", "password", "tel", "url", "number"].includes(type);
-    const invalid = isValid === false || props["aria-invalid"] === true ||
+    const invalid =
+      isValid === false ||
+      props["aria-invalid"] === true ||
       props["aria-invalid"] === "true";
 
     return (
       <div
-        className={cn(InputVariant({ size }), className)}
+        className={cn(
+          InputVariant({ size }),
+          float && leftIcon && "[--field-label-start:2.25rem]",
+          className,
+        )}
         data-invalid={invalid || undefined}
         onClick={() => ref.current?.focus()}
         ref={elementRef}
@@ -39,12 +48,20 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
           type={type}
           ref={ref}
           placeholder={placeholder || (float ? " " : undefined)}
-          className="w-full min-w-0 bg-transparent text-inherit outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
+          className="text-field-control w-full min-w-0 bg-transparent outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
-          aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : label)}
+          aria-label={
+            props["aria-label"] ??
+            (props["aria-labelledby"] ? undefined : label)
+          }
           aria-invalid={invalid || props["aria-invalid"]}
+          data-floating-label={float || undefined}
         />
-        {float && <span className="text-field-label truncate" aria-hidden="true">{name}</span>}
+        {float && (
+          <span className="text-field-label truncate" aria-hidden="true">
+            {name}
+          </span>
+        )}
         {rightIcon}
       </div>
     );

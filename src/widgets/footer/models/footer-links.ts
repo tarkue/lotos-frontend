@@ -1,10 +1,10 @@
 export const FOOTER_LINKS = [
   {
-    href: "/contacts",
-    title: "Политика конфиденциальности",
+    href: process.env.NEXT_PUBLIC_LEGAL_INFORMATION_URL,
+    title: "Правовая информация",
   },
   {
-    href: "/polite.pdf",
-    title: "Контактные данные",
+    href: "https://zhendos.ru/#contact",
+    title: "Контакты и поддержка",
   },
 ] as const;

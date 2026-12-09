@@ -42,10 +42,10 @@ export function UnsavedChangesDialog({
       <Typography.Subtitle>Несохранённые изменения</Typography.Subtitle>
       <p className="mt-2 text-dark-gray">Сохранить изменения перед закрытием?</p>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="muted" onClick={() => finish(onCancel)}>
+        <Button type="button" variant="ghost" onClick={() => finish(onCancel)}>
           Отмена
         </Button>
-        <Button type="button" variant="ghost" onClick={() => finish(onDiscard)}>
+        <Button type="button" variant="muted" onClick={() => finish(onDiscard)}>
           Не сохранять
         </Button>
         <Button

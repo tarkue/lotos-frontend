@@ -1,0 +1,8 @@
+:root {
+  --ui-font: "Montserrat Variable";
+}
+
+.sb-show-main,
+.sbdocs-content {
+  font-family: var(--ui-font), system-ui, sans-serif;
+}

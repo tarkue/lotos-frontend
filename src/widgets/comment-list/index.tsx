@@ -12,7 +12,7 @@ import { CommentAction } from "@/src/features/comment-action";
 import { CommentProps } from "@/src/entity/comment/models/props";
 
 const CommentActionGroup: React.FC<CommentProps> = (props) => (
-  <div className="flex gap-6 items-center">
+  <div className="flex shrink-0 gap-2 items-center">
     <CommentAction.Evaluate {...props} />
     <CommentAction.Delete {...props} />
   </div>
@@ -86,7 +86,7 @@ export const CommentList = ({
         materialId={materialId}
       />
       {totalComments > 0 && (
-        <ul className="flex flex-col gap-5 w-full relative">
+        <ul className="relative flex w-full flex-col gap-8">
           {comments.map((comment) => (
             <li key={comment.id}>
               <CommentCard comment={comment} action={CommentActionGroup} />
