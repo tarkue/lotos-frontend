@@ -6,17 +6,31 @@ import { InputVariant } from "./variant";
 
 export const Input = forwardRef<HTMLDivElement, InputProps>(
   (
-    { className, size, type, isValid, leftIcon, rightIcon, ...props },
+    {
+      className,
+      size,
+      type = "text",
+      isValid,
+      leftIcon,
+      rightIcon,
+      label,
+      placeholder = label,
+      floatingLabel = true,
+      ...props
+    },
     elementRef,
   ) => {
     const ref = useRef<HTMLInputElement>(null);
+    const name = label ?? placeholder;
+    const float = floatingLabel && !!name && type !== "search" &&
+      ["text", "email", "password", "tel", "url", "number"].includes(type);
+    const invalid = isValid === false || props["aria-invalid"] === true ||
+      props["aria-invalid"] === "true";
+
     return (
       <div
-        className={cn(
-          InputVariant({ size }),
-          isValid === false && "border-error hover:border-none",
-          className,
-        )}
+        className={cn(InputVariant({ size }), className)}
+        data-invalid={invalid || undefined}
         onClick={() => ref.current?.focus()}
         ref={elementRef}
       >
@@ -24,9 +38,13 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
         <input
           type={type}
           ref={ref}
-          className="font-roboto text-black placeholder-light-gray font-medium w-full outline-0"
+          placeholder={placeholder || (float ? " " : undefined)}
+          className="w-full min-w-0 bg-transparent text-inherit outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
+          aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : label)}
+          aria-invalid={invalid || props["aria-invalid"]}
         />
+        {float && <span className="text-field-label truncate" aria-hidden="true">{name}</span>}
         {rightIcon}
       </div>
     );

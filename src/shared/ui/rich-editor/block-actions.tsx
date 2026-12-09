@@ -35,7 +35,7 @@ export function pressedShortcut(event: KeyboardEvent) {
 }
 
 const rowClass =
-  "flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-md px-2 text-left font-roboto text-sm outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
+  "flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-md px-2 text-left font-ui text-sm outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
 
 export function BlockActions({
   actions,
@@ -191,7 +191,7 @@ export function BlockActions({
           {shortcut && (
             <kbd
               aria-hidden
-              className="ml-auto font-roboto text-[11px] text-base-dark-gray"
+              className="ml-auto font-ui text-[11px] text-base-dark-gray"
             >
               {shortcuts[shortcut][isMac ? 1 : 0]}
             </kbd>

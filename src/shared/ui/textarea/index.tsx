@@ -6,18 +6,31 @@ import { TextAreaVariant } from "./variant";
 
 export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
   (
-    { className, size, isValid, leftIcon, rightIcon, textareaRef, ...props },
+    {
+      className,
+      size,
+      isValid,
+      leftIcon,
+      rightIcon,
+      textareaRef,
+      label,
+      placeholder = label,
+      floatingLabel = true,
+      ...props
+    },
     elementRef,
   ) => {
     const ref = useRef<HTMLTextAreaElement>(null);
     useImperativeHandle(textareaRef, () => ref.current!, []);
+    const name = label ?? placeholder;
+    const float = floatingLabel && !!name;
+    const invalid = isValid === false || props["aria-invalid"] === true ||
+      props["aria-invalid"] === "true";
+
     return (
       <div
-        className={cn(
-          TextAreaVariant({ size }),
-          isValid === false && "border-error hover:border-none",
-          className,
-        )}
+        className={cn(TextAreaVariant({ size }), className)}
+        data-invalid={invalid || undefined}
         onClick={() => ref.current?.focus()}
         ref={elementRef}
       >
@@ -25,9 +38,13 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
         <textarea
           ref={ref}
           rows={2}
-          className="font-roboto text-black placeholder-light-gray font-medium w-full outline-0 resize-none"
+          placeholder={placeholder || (float ? " " : undefined)}
+          className="w-full min-w-0 resize-none bg-transparent text-inherit outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
+          aria-label={props["aria-label"] ?? (props["aria-labelledby"] ? undefined : label)}
+          aria-invalid={invalid || props["aria-invalid"]}
         />
+        {float && <span className="text-field-label truncate" aria-hidden="true">{name}</span>}
         {rightIcon}
       </div>
     );

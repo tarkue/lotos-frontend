@@ -22,8 +22,8 @@ export const QuerySearch = ({ alias = "q" }: { alias?: string }) => {
     <div className="flex w-full max-w-[280px]">
       <Input
         leftIcon={<Icon glyph="search" color="light-gray" size="20" />}
-        placeholder="Поиск"
-        className="rounded-l-2xl border-r-0 bg-white"
+        type="search"
+        placeholder="Найти"
         value={searchValue}
         onChange={(e) => handle(e.currentTarget.value)}
       />

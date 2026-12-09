@@ -67,13 +67,13 @@ export const LoginForm = () => {
     >
       <div className="flex flex-col gap-3 w-full">
         <div className="flex flex-col gap-2">
-          <Label className="text-dark-gray">Почта</Label>
+          <Label htmlFor="email" className="text-dark-gray">Почта</Label>
           <form.AppField
             {...createFieldProps("email", "example@mail.ru", "email")}
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label className="text-dark-gray">Пароль</Label>
+          <Label htmlFor="password" className="text-dark-gray">Пароль</Label>
           <form.AppField
             {...createFieldProps("password", "Пароль", "password")}
           />

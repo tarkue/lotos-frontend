@@ -13,7 +13,7 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
     return (
       <Link
         href={`${Endpoint.COURSES}/${course.id}`}
-        className={cn(CourseCardVariant({ className }))}
+        className={cn(CourseCardVariant(), className)}
         ref={ref}
         {...props}
       >
@@ -22,17 +22,17 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
             src={course.img_url}
             alt={course.title}
             width={395}
-            height={144}
-            className="w-full h-36 object-cover"
+            height={180}
+            className="aspect-[2.2] w-full object-cover transition-[filter] group-hover:brightness-90"
           />
         ) : (
-          <div className="w-full h-36 bg-base-border"></div>
+          <div className="aspect-[2.2] w-full bg-base-sunken" aria-hidden="true" />
         )}
-        <div className="flex flex-col bg-white p-5 pt-3 w-full">
-          <Typography.Body bold className="w-full text-black">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-1 p-5 pt-3">
+          <Typography.Body bold className="line-clamp-2 min-h-12 w-full break-words text-black">
             {course.title}
           </Typography.Body>
-          <Typography.Caption className="w-full text-dark-gray line-clamp-4 min-h-16">
+          <Typography.Caption className="line-clamp-4 min-h-20 w-full break-words text-dark-gray">
             {course.description}
           </Typography.Caption>
         </div>

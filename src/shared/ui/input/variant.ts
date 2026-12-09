@@ -1,11 +1,11 @@
 import { cva } from "class-variance-authority";
 
 export const InputVariant = cva(
-  "flex items-center gap-2 transition-colors duration-300 cursor-text flex w-full border-0 bg-base-raised font-normal font-roboto file:border-0 file:bg-transparent file:font-caption focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-base-sunken",
+  "text-field relative flex w-full min-w-0 cursor-text items-center gap-2 border rounded-lg px-3 text-base/6 font-ui",
   {
     variants: {
       size: {
-        default: "px-4 rounded-[8px] h-11",
+        default: "min-h-12",
       },
     },
     defaultVariants: {

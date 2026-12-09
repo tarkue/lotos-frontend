@@ -8,4 +8,6 @@ export interface InputProps
   leftIcon?: JSX.Element;
   rightIcon?: JSX.Element;
   isValid?: boolean;
+  label?: string;
+  floatingLabel?: boolean;
 }

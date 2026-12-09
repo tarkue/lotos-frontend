@@ -1,23 +1,24 @@
 import { cva } from "class-variance-authority";
 
 export const buttonVariants = cva(
-  "flex justify-center items-center gap-2 transition-colors duration-300 font-[16px] cursor-pointer font-roboto font-medium disabled:cursor-not-allowed truncate",
+  "flex items-center justify-center gap-2 truncate font-ui text-base/6 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover disabled:cursor-not-allowed",
   {
     variants: {
       variant: {
         primary:
-          "bg-primary text-white hover:bg-primary-hover active:bg-primary-active disabled:bg-base-raised disabled:text-light-gray",
+          "bg-primary text-white enabled:hover:bg-primary-hover enabled:active:bg-primary-pressed disabled:bg-border-disabled disabled:text-dark-gray",
         secondary:
-          "bg-base text-black hover:bg-raised active:bg-sunken disabled:bg-none disabled:opacity-20",
+          "border border-base-border bg-white text-black enabled:hover:bg-base-sunken enabled:active:bg-border-disabled disabled:bg-border-disabled disabled:text-dark-gray",
         muted:
-          "bg-base-raised text-black hover:bg-base-sunken active:bg-base-border disabled:text-light-gray",
-        danger: "bg-base text-red disabled:opacity-50",
+          "bg-base-raised text-black enabled:hover:bg-base-sunken enabled:active:bg-border-disabled disabled:text-dark-gray",
+        danger:
+          "bg-danger text-white enabled:hover:bg-danger-hover enabled:active:bg-danger-pressed disabled:bg-border-disabled disabled:text-dark-gray",
         ghost: "bg-transparent text-black font-normal",
       },
       size: {
-        default: "px-5 h-11 rounded-[8px] text-[16px]",
-        small: "px-2 py-2 rounded-[24px]",
-        none: "px-0 py-0",
+        default: "h-11 rounded-lg px-5",
+        small: "rounded-lg p-2",
+        none: "p-0",
       },
     },
     defaultVariants: {

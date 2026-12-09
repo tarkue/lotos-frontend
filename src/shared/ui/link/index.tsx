@@ -8,7 +8,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(
     return (
       <NextLink
         className={cn(
-          "font-roboto text-[14px] font-normal duration-300 transition-colors text-base-400 hover:text-primary-300",
+          "font-ui text-[14px] font-normal duration-300 transition-colors text-base-400 hover:text-primary-300",
           className,
         )}
         ref={ref}

@@ -88,31 +88,31 @@ export const RegisterForm = () => {
     >
       <div className="flex flex-col gap-4 w-full">
         <div className="flex flex-col gap-2 w-full">
-          <Label required>Фамилия</Label>
+          <Label htmlFor="last_name" required>Фамилия</Label>
           <form.AppField {...createFieldProps("last_name", "Фамилия")} />
         </div>
         <div className="flex flex-col gap-2 w-full">
-          <Label required>Имя</Label>
+          <Label htmlFor="first_name" required>Имя</Label>
           <form.AppField {...createFieldProps("first_name", "Имя")} />
         </div>
         <div className="flex flex-col gap-2 w-full">
-          <Label>Отчество</Label>
+          <Label htmlFor="patronymic">Отчество</Label>
           <form.AppField {...createFieldProps("patronymic", "Отчество")} />
         </div>
         <div className="flex flex-col gap-2 w-full">
-          <Label required>Электронная почта</Label>
+          <Label htmlFor="email" required>Электронная почта</Label>
           <form.AppField
             {...createFieldProps("email", "example@mail.ru", "email")}
           />
         </div>
         <div className="flex flex-col gap-2 w-full">
-          <Label required>Пароль</Label>
+          <Label htmlFor="password" required>Пароль</Label>
           <form.AppField
             {...createFieldProps("password", "Пароль", "password")}
           />
         </div>
         <div className="flex flex-col gap-2 w-full">
-          <Label required>Подтверждение пароля</Label>
+          <Label htmlFor="confirmPassword" required>Подтверждение пароля</Label>
           <form.AppField
             validators={{
               onChangeListenTo: ["password"],

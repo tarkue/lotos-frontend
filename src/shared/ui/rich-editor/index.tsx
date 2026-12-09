@@ -380,7 +380,7 @@ export function RichEditor(props: RichEditorProps) {
       <div
         className={cn(
           TextAreaVariant(),
-          "block min-w-0 focus-within:ring-1 focus-within:ring-inset focus-within:ring-primary",
+          "block min-w-0",
           !props.compact &&
             (props.rows && props.rows >= 6 ? "min-h-40" : "min-h-24"),
           props.compact && "p-2",

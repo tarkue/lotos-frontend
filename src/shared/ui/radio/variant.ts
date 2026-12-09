@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 
 export const RadioButtonVariant = cva(
-  "flex items-center justify-center w-4 h-4 rounded-2xl border-2 border-light-gray bg-transparent *:w-[10px] *:h-[10px] *:rounded-2xl",
+  "flex items-center justify-center size-5 shrink-0 cursor-pointer rounded-full border-2 border-dark-gray bg-white has-disabled:opacity-60 *:w-[10px] *:h-[10px] *:rounded-2xl",
   {
     variants: {
       variant: {

@@ -11,19 +11,21 @@ const selectStyles = {
 };
 
 const selectClassNames = {
-  control: ({ isFocused }: any) =>
+  control: ({ isFocused, isDisabled, selectProps }: any) =>
     cn(
-      "transition-colors duration-300 flex w-full rounded-[12px] border placeholder-gray border-base-border bg-base px-4 py-2",
-      isFocused ? "outline-none" : "",
+      "text-field flex min-h-12 w-full rounded-lg border px-3 text-base/6 font-ui",
+      isFocused && "outline-none",
+      isDisabled && "select-disabled",
+      selectProps.invalid && "select-invalid",
     ),
   option: () =>
     "flex px-[16px] py-1 text-[16px] rounded-[8px] hover:bg-base-sunken cursor-pointer",
   menu: () =>
     "flex flex-col w-full rounded-[10px] bg-white p-1 mt-1 elevation border-base-border border",
-  singleValue: () => "text-gray",
+  singleValue: () => "text-dark-gray",
   input: () => "text-black",
-  placeholder: () => "text-gray",
-  dropdownIndicator: () => "text-gray",
+  placeholder: () => "text-dark-gray",
+  dropdownIndicator: () => "text-dark-gray",
 };
 
 export const defaultProps = {

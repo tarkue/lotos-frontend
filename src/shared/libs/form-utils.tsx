@@ -1,6 +1,5 @@
 import { AnyFieldApi } from "@tanstack/react-form";
 import { FormField } from "../ui/field";
-import { Typography } from "../ui/typography";
 import { RadioField } from "../ui/radio";
 
 export const createFieldProps = <T, V extends AnyFieldApi>(
@@ -14,11 +13,11 @@ export const createFieldProps = <T, V extends AnyFieldApi>(
   children: (field: V) => (
     <div className="flex flex-col gap-2 w-full">
       {label && (
-        <Typography.Body bold className="p-0 text-dark-gray select-none">
+        <label htmlFor={field.name} className="font-semibold text-dark-gray">
           {label}
-        </Typography.Body>
+        </label>
       )}
-      <FormField field={field} placeholder={placeholder} type={type} as={as} />
+      <FormField field={field} placeholder={placeholder} label={label || undefined} type={type} as={as} />
     </div>
   ),
 });

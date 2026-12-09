@@ -14,7 +14,7 @@ const Number = ({ value, active, onClick }: NumberProps) => {
       aria-label={`Страница ${value}`}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "font-roboto flex items-center justify-center h-8 w-8 rounded-full cursor-pointer select-none",
+        "font-ui flex items-center justify-center h-8 w-8 rounded-full cursor-pointer select-none",
         active ? "bg-primary text-white" : "text-black",
       )}
       onClick={onClick}
