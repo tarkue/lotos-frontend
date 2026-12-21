@@ -13,14 +13,19 @@ export const TeacherCourseActions: React.FC<CourseProps> = ({ course }) => {
   return (
     <div className="flex w-full justify-between flex-col gap-3">
       <CourseAction.OpenAbout course={course} />
-      {(role === RoleType.ADMIN || course.is_enrolled !== false) && (
-        <Link
-          href={`/catalog/journal/${course.id}`}
-          className="rounded-lg px-3 py-3 text-center font-semibold text-dark-gray hover:bg-base-raised md:text-left"
-        >
-          Журнал курса
-        </Link>
-      )}
+      {(role === RoleType.ADMIN || course.is_enrolled !== false) &&
+        [
+          { path: "journal", name: "Журнал курса" },
+          { path: "bank", name: "Банк вопросов" },
+        ].map(({ path, name }) => (
+          <Link
+            key={path}
+            href={`/catalog/${path}/${course.id}`}
+            className="rounded-lg px-3 py-3 text-center font-semibold text-dark-gray hover:bg-base-raised md:text-left"
+          >
+            {name}
+          </Link>
+        ))}
       <CourseAction.OpenSettings course={course} />
     </div>
   );

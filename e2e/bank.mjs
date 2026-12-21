@@ -1,0 +1,199 @@
+// A new demo login resets the manual QA dataset. Automated sessions stay stateless.
+let demoQuestions;
+let revision = 7;
+export function bankFixture(req, res, path, send) {
+  if (path === "/api/bank-demo") {
+    demoQuestions = undefined;
+    revision = 7;
+    res.writeHead(302, {
+      "Set-Cookie": [
+        "access_token=bank-demo; Path=/",
+        "refresh_token=refresh_token-test; Path=/",
+        "role=2; Path=/",
+        "bank_qa=1; Path=/api/courses/811; HttpOnly; SameSite=Strict",
+        "bank_qa=1; Path=/api/teacher/courses/811; HttpOnly; SameSite=Strict",
+      ],
+      Location: "/catalog/bank/811",
+    });
+    res.end();
+    return true;
+  }
+  // Cookies on 127.0.0.1 are shared by all parallel Next dev ports.
+  const demo =
+    req.headers.authorization === "Bearer bank-demo" ||
+    /(?:^|; )bank_qa=1(?:;|$)/.test(req.headers.cookie ?? "");
+  if (!demo && req.headers.authorization !== "Bearer access_token-test")
+    return false;
+  const reply = (data, status = 200) => {
+    send(status, data);
+    return true;
+  };
+  if (demo && path === "/api/notifications/unread-count")
+    return reply({ unread: 0 });
+  if (demo && path === "/api/users/profile")
+    return reply({
+      id: 2,
+      first_name: "Анна",
+      last_name: "Лотова",
+      email: "anna@example.test",
+      role_id: 2,
+      created_at: "2026-01-01T00:00:00Z",
+    });
+  const root = "/api/courses/811";
+  const mod = {
+    id: 21,
+    title: "Основы географии",
+    position: 2,
+    materials: [
+      {
+        position: 3,
+        title: "Океаны Земли",
+        text_content: "Тихий океан — крупнейший на планете.",
+      },
+    ],
+  };
+  if (path === "/api/teacher/courses/811")
+    return reply({
+      id: 811,
+      title: "География",
+      created_at: "2026-01-01T00:00:00Z",
+      modules: [
+        {
+          ...mod,
+          course_id: 811,
+          materials: mod.materials.map((m) => ({
+            ...m,
+            id: 123,
+            module_id: 21,
+            type: "text",
+            files: [],
+          })),
+        },
+      ],
+    });
+  if (path === "/api/teacher/courses/811/modules/21/tests")
+    return reply({ tests: [{ id: 31, title: "Гидросфера" }], total_pages: 1 });
+  const draft = {
+    course_id: 811,
+    revision: demo ? revision : 7,
+    content: { modules: [mod] },
+  };
+  if (path === root + "/draft") return reply(draft);
+  const question = {
+    id: 11,
+    text: "Какой океан самый большой?",
+    category: "География",
+    difficulty: "easy",
+    type: "single",
+    generated_by_nn: false,
+    options: [
+      { content: "Тихий", is_correct: true },
+      { content: "Индийский", is_correct: false },
+    ],
+  };
+  if (path === root + "/tests/31/analytics")
+    return reply({
+      completed: 20,
+      average_score: 78,
+      pass_percent: 75,
+      hardest_questions: [
+        {
+          question_id: 81,
+          text: question.text,
+          shown: 16,
+          correct: 12,
+          success_percent: 75,
+        },
+      ],
+    });
+  if (!path.startsWith(root + "/question-bank")) return false;
+  const seed = [
+    question,
+    {
+      ...question,
+      id: 12,
+      text: "Какие океаны омывают Африку?",
+      difficulty: "medium",
+      type: "multiple",
+      generated_by_nn: true,
+      options: [
+        { content: "Атлантический", is_correct: true },
+        { content: "Индийский", is_correct: true },
+        { content: "Тихий", is_correct: false },
+      ],
+    },
+  ];
+  if (demo) demoQuestions ??= [...seed];
+  const rows = demo ? demoQuestions : seed;
+  if (req.method === "GET") {
+    const params = new URL(req.url, "http://localhost").searchParams;
+    const start = Number(params.get("offset") || 0);
+    return reply(
+      rows
+        .filter((q) =>
+          ["category", "difficulty"].every(
+            (k) => !params.get(k) || params.get(k) === q[k],
+          ),
+        )
+        .slice(start, start + Number(params.get("limit") || 50)),
+    );
+  }
+  const id = Number(path.split("/").pop());
+  const index = rows.findIndex((q) => q.id === id);
+  if (req.method === "DELETE") {
+    if (index < 0) return reply({}, 404);
+    rows.splice(index, 1);
+    return reply(null, 204);
+  }
+  let body = "";
+  req.setEncoding("utf8");
+  req.on("data", (chunk) => {
+    body += chunk;
+  });
+  req.on("end", () => {
+    let data;
+    try {
+      data = JSON.parse(body);
+    } catch {
+      return reply({}, 400);
+    }
+    if (path.endsWith("/build-test"))
+      return reply({
+        ...draft,
+        revision: demo ? ++revision : data.expected_revision + 1,
+      });
+    const next = (rows.at(-1)?.id ?? 12) + 1;
+    if (path.endsWith("/generate")) {
+      const batch = Array.from(
+        { length: Math.min(data.num_questions, 20) },
+        (_, i) => {
+          const source =
+            seed[
+              data.question_types[i % data.question_types.length] === "multiple"
+                ? 1
+                : 0
+            ];
+          return {
+            ...source,
+            id: next + i,
+            category: data.category,
+            difficulty: data.difficulty,
+            generated_by_nn: true,
+            text: source.text + " · " + (i + 1),
+          };
+        },
+      );
+      rows.push(...batch);
+      return reply(batch, 201);
+    }
+    if (req.method === "PUT") {
+      if (index < 0) return reply({}, 404);
+      rows[index] = { ...rows[index], ...data };
+      return reply(rows[index]);
+    }
+    const created = { ...data, id: next, generated_by_nn: false };
+    rows.push(created);
+    return reply(created, 201);
+  });
+  return true;
+}

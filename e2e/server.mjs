@@ -1,3 +1,4 @@
+import { bankFixture } from "./bank.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
 // Local contract fixtures for both browser and Server Component requests.
@@ -23,6 +24,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (bankFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {
     return send(200, {
