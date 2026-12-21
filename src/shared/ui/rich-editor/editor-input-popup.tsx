@@ -76,7 +76,7 @@ export function EditorInputPopup({
         placeholder={placeholder}
         autoCapitalize="none"
         spellCheck={false}
-        className="h-7 min-w-0 flex-1 rounded-md bg-base-raised px-2 font-roboto text-sm outline-none focus:ring-1 focus:ring-inset focus:ring-primary"
+        className="h-7 min-w-0 flex-1 rounded-md bg-base-raised px-2 font-ui text-sm outline-none focus:ring-1 focus:ring-inset focus:ring-primary"
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
         onKeyDown={(event) => {

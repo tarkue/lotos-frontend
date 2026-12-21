@@ -1,32 +1,77 @@
 "use client";
-import { forwardRef, useRef } from "react";
+import { forwardRef, useId, useRef } from "react";
 import { cn } from "../../libs/utils";
 import { InputProps } from "./props";
 import { InputVariant } from "./variant";
 
 export const Input = forwardRef<HTMLDivElement, InputProps>(
   (
-    { className, size, type, isValid, leftIcon, rightIcon, ...props },
+    {
+      className,
+      size,
+      type = "text",
+      isValid,
+      leftIcon,
+      rightIcon,
+      label,
+      id,
+      placeholder = label,
+      floatingLabel = true,
+      ...props
+    },
     elementRef,
   ) => {
     const ref = useRef<HTMLInputElement>(null);
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
+    const name = label ?? placeholder;
+    const float =
+      floatingLabel &&
+      !!name &&
+      type !== "search" &&
+      ["text", "email", "password", "tel", "url", "number"].includes(type);
+    const invalid =
+      isValid === false ||
+      props["aria-invalid"] === true ||
+      props["aria-invalid"] === "true";
+
     return (
       <div
         className={cn(
           InputVariant({ size }),
-          isValid === false && "border-error hover:border-none",
+          "text-field-single",
+          float && leftIcon && "[--field-label-start:2.25rem]",
           className,
         )}
-        onClick={() => ref.current?.focus()}
+        data-invalid={invalid || undefined}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) ref.current?.focus();
+        }}
         ref={elementRef}
       >
         {leftIcon}
         <input
           type={type}
           ref={ref}
-          className="font-roboto text-black placeholder-light-gray font-medium w-full outline-0"
+          placeholder={placeholder || (float ? " " : undefined)}
+          className="text-field-control w-full min-w-0 bg-transparent outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
+          id={fieldId}
+          aria-label={
+            props["aria-label"] ??
+            (props["aria-labelledby"] || float ? undefined : label)
+          }
+          aria-invalid={invalid || props["aria-invalid"]}
+          data-floating-label={float || undefined}
+          data-show-placeholder={
+            (float && !!label && !!placeholder && placeholder !== label) || undefined
+          }
         />
+        {float && (
+          <label className="text-field-label truncate" htmlFor={fieldId}>
+            {name}
+          </label>
+        )}
         {rightIcon}
       </div>
     );

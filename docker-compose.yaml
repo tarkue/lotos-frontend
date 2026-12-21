@@ -13,6 +13,16 @@ services:
     networks:
       - shared-net
 
+  storybook:
+    build:
+      context: .
+      dockerfile: Dockerfile.storybook
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STORYBOOK_PORT:-6006}:8080"
+    networks:
+      - shared-net
+
 networks:
   shared-net:
     external: true

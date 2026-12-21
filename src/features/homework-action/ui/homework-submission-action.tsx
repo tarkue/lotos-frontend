@@ -118,7 +118,7 @@ export const HomeworkSubmissionAction: React.FC<
             placeholder="Введите ваш ответ..."
             rows={4}
             disabled={disabled || submitHomeworkMutation.isPending}
-            className="font-roboto text-black placeholder-light-gray bg-base-raised font-medium w-full outline-0 px-4 py-3 rounded-xl"
+            className="font-ui text-black placeholder-light-gray bg-base-raised font-medium w-full outline-0 px-4 py-3 rounded-xl"
           />
         </div>
       )}

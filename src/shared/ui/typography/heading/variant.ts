@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
 
 export const HeadingVariant = cva(
-  "font-roboto text-[30px] leading-[120%] font-medium",
+  "font-ui text-[30px] leading-[36px] font-semibold",
 );

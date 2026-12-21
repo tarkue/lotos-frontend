@@ -12,6 +12,8 @@ import { useRouter } from "next/navigation";
 
 import z from "zod";
 
+const externalLabel = { externalLabel: true } as const;
+
 const { fieldContext, formContext } = createFormHookContexts();
 
 const { useAppForm } = createFormHook({
@@ -67,15 +69,15 @@ export const LoginForm = () => {
     >
       <div className="flex flex-col gap-3 w-full">
         <div className="flex flex-col gap-2">
-          <Label className="text-dark-gray">Почта</Label>
+          <Label htmlFor="email" className="text-dark-gray">Почта</Label>
           <form.AppField
-            {...createFieldProps("email", "example@mail.ru", "email")}
+            {...createFieldProps("email", "example@mail.ru", "email", "", "input", externalLabel)}
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label className="text-dark-gray">Пароль</Label>
+          <Label htmlFor="password" className="text-dark-gray">Пароль</Label>
           <form.AppField
-            {...createFieldProps("password", "Пароль", "password")}
+            {...createFieldProps("password", "Пароль", "password", "", "input", externalLabel)}
           />
           <Link href={Endpoint.FORGET_PASSWORD} className="text-light-gray">
             Забыли пароль?

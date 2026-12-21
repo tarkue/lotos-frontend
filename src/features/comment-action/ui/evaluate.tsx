@@ -1,12 +1,10 @@
 "use client";
-import { Icon } from "@/src/shared/ui/icon";
+import { CommentReactions } from "@/src/entity/comment/card/reactions";
 import { CommentProps } from "../models/props";
 import { useState } from "react";
 import { api } from "@/src/shared/api";
 import { toast } from "@/src/shared/ui/toast";
-import { Button } from "@/src/shared/ui/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Typography } from "@/src/shared/ui/typography";
 
 export const EvaluateCommentAction = ({ comment }: CommentProps) => {
   const queryClient = useQueryClient();
@@ -84,49 +82,13 @@ export const EvaluateCommentAction = ({ comment }: CommentProps) => {
     return undefined;
   }
 
-  const isLiked = myReaction === "like";
-  const isDisliked = myReaction === "dislike";
-
   return (
-    <div className="flex gap-3 items-center">
-      <div className="flex gap-2 items-center">
-        <Button
-          onClick={() => evaluate("like")}
-          variant="ghost"
-          size="none"
-          className="p-0!"
-          disabled={reactMutation.isPending}
-        >
-          <Icon
-            className="cursor-pointer"
-            glyph={isLiked ? "like-filled" : "like-outline"}
-            size="20"
-            color="dark-gray"
-          />
-        </Button>
-        <Typography.Caption bold className="text-dark-gray">
-          {likesCount}
-        </Typography.Caption>
-      </div>
-      <div className="flex gap-2 items-center">
-        <Button
-          onClick={() => evaluate("dislike")}
-          variant="ghost"
-          size="none"
-          className="px-0"
-          disabled={reactMutation.isPending}
-        >
-          <Icon
-            className="cursor-pointer"
-            glyph={isDisliked ? "dislike-filled" : "dislike-outline"}
-            size="20"
-            color="dark-gray"
-          />
-        </Button>
-        <Typography.Caption bold className="text-dark-gray">
-          {dislikesCount}
-        </Typography.Caption>
-      </div>
-    </div>
+    <CommentReactions
+      reaction={myReaction}
+      likes={likesCount}
+      dislikes={dislikesCount}
+      pending={reactMutation.isPending}
+      onReact={evaluate}
+    />
   );
 };

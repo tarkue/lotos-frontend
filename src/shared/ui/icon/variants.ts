@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority";
 
-const IconVariants = cva("block bg-no-repeat", {
+const IconVariants = cva("block shrink-0 bg-no-repeat", {
   variants: {
     size: {
       "12": "w-3 h-3",

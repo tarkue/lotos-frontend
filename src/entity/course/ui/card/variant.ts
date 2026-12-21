@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
 
 export const CourseCardVariant = cva(
-  "flex flex-col text-black rounded-[12px] overflow-hidden gap-0",
+  "group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-white text-black shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
 );

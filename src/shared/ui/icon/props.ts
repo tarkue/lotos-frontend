@@ -37,6 +37,7 @@ export type glyphs =
   | "presentation"
   | "return"
   | "search"
+  | "send"
   | "sort"
   | "test"
   | "text"

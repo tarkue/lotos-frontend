@@ -5,14 +5,14 @@ import { Toaster } from "@/src/shared/ui/toast";
 import { Footer } from "@/src/widgets/footer";
 import { Header } from "@/src/widgets/header";
 import { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import Head from "next/head";
 import { ModalProvider } from "../shared/ui/modal";
 import { SidebarProvider } from "../shared/ui/sidebar";
 import "./globals.css";
 
-const roboto = Roboto({
-  variable: "--roboto-font",
+const montserrat = Montserrat({
+  variable: "--ui-font",
   subsets: ["latin", "cyrillic"],
 });
 
@@ -27,13 +27,13 @@ export default function RootLayout({
 }>) {
   return (
     <>
-      <html lang="en">
+      <html lang="ru">
         <AuthProvider>
           <TanstackQueryProvider>
             <Head>
               <title>Лотос</title>
             </Head>
-            <body className={roboto.variable}>
+            <body className={montserrat.variable}>
               <UserProvider>
                 <ModalProvider>
                   <Header />

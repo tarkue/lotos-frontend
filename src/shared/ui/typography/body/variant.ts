@@ -1,9 +1,9 @@
 import { cva } from "class-variance-authority";
 
-export const BodyVariant = cva("font-roboto text-[16px] leading-[120%]", {
+export const BodyVariant = cva("font-ui text-[16px] leading-[24px]", {
   variants: {
     bold: {
-      true: "font-medium",
+      true: "font-semibold",
       false: "font-normal",
     },
   },

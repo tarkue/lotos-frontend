@@ -10,16 +10,18 @@ interface NumberListProps {
   onSelect?: (el: number) => void;
 }
 
-const Pagination = ({ total, onSelect, selected = 1 }: NumberListProps) => {
-  const [selectedNumber, setSelectedNumber] = useState<number>(
-    selected === null ? 1 : selected,
+const Pagination = ({ total, onSelect, selected }: NumberListProps) => {
+  const [page, setPage] = useState(1);
+  const currentPage = selected ?? page;
+  const selectedNumber = Math.min(
+    total,
+    Math.max(1, Number.isFinite(currentPage) ? Math.trunc(currentPage) : 1),
   );
 
-  const onClick = (el: number) => {
-    if (onSelect) {
-      onSelect(el);
-    }
-    setSelectedNumber(el);
+  const onClick = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > total || nextPage === selectedNumber) return;
+    if (selected == null) setPage(nextPage);
+    onSelect?.(nextPage);
   };
 
   if (total <= 1) return <></>;
@@ -50,7 +52,7 @@ const Pagination = ({ total, onSelect, selected = 1 }: NumberListProps) => {
       <Arrow
         variant="right"
         onClick={() => onClick(selectedNumber + 1)}
-        disabled={total == selectedNumber}
+        disabled={total === selectedNumber}
       />
     </div>
   );
