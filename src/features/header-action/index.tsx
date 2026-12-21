@@ -1,4 +1,5 @@
 "use client";
+import { NoticeLink } from "./ui/notice-link";
 
 import { Menu } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -9,14 +10,19 @@ import { ProfileRedirect } from "./ui/profile-redirect";
 import { HeaderLinks } from "./ui/links";
 
 const HeaderProfileLink = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
 
   if (isAuthenticated === undefined) {
     return <Button loading variant="ghost" size="small" />;
   }
 
   if (isAuthenticated) {
-    return <ProfileRedirect />;
+    return (
+      <>
+        {user && <NoticeLink userId={user.id} />}
+        <ProfileRedirect />
+      </>
+    );
   }
 
   return <LoginRedirect />;
@@ -34,7 +40,8 @@ export const HeaderAction = () => {
     };
 
     document.addEventListener("pointerdown", closeOnOutsidePress);
-    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+    return () =>
+      document.removeEventListener("pointerdown", closeOnOutsidePress);
   }, []);
 
   return (
