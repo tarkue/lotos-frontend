@@ -6,7 +6,7 @@ import axios, {
   InternalAxiosRequestConfig,
 } from "axios";
 import { TokenPair } from "../models/token.model";
-import { createTokenStorage } from "../utils/cookie-store";
+import { tokenStorage } from "../utils/cookie-store";
 import { rotateTokens } from "./session";
 
 type SessionRequest = InternalAxiosRequestConfig & {
@@ -20,7 +20,7 @@ function isPublic(url = "") {
 
 export class BaseClient {
   protected readonly client: AxiosInstance;
-  public readonly tokenStorage = createTokenStorage();
+  public readonly tokenStorage = tokenStorage;
 
   constructor(baseURL = "/api") {
     this.client = axios.create({ baseURL, timeout: 30000 });
@@ -36,6 +36,7 @@ export class BaseClient {
         return config;
       }
       if (isPublic(config.url)) return config;
+      this.tokenStorage.assertCurrentSession();
       const request: SessionRequest = config;
       const sessionId = this.tokenStorage.getSessionId();
       if (request.retried && request.sessionId !== sessionId)
@@ -51,31 +52,42 @@ export class BaseClient {
       return config;
     });
 
-    this.client.interceptors.response.use(undefined, async (error) => {
-      if (
-        !axios.isAxiosError(error) ||
-        error.response?.status !== 401 ||
-        !error.config ||
-        isPublic(error.config.url)
-      )
-        throw error;
-      const request: SessionRequest = error.config;
-      const refresh = this.tokenStorage.getRefreshToken();
-      const access = this.tokenStorage.getAccessToken();
-      if (!request.headers.Authorization || typeof window === "undefined")
-        throw error;
-      if (request.sessionId !== this.tokenStorage.getSessionId()) throw error;
-      if (request.headers.Authorization === `Bearer ${access}` || !access) {
-        if (request.retried || !refresh) {
-          this.clearTokens();
+    this.client.interceptors.response.use(
+      (response) => {
+        const request: SessionRequest = response.config;
+        if (
+          request.sessionId !== undefined &&
+          request.sessionId !== this.tokenStorage.getSessionId()
+        )
+          throw new Error("Сессия изменилась");
+        return response;
+      },
+      async (error) => {
+        if (
+          !axios.isAxiosError(error) ||
+          error.response?.status !== 401 ||
+          !error.config ||
+          isPublic(error.config.url)
+        )
           throw error;
+        const request: SessionRequest = error.config;
+        const refresh = this.tokenStorage.getRefreshToken();
+        const access = this.tokenStorage.getAccessToken();
+        if (!request.headers.Authorization || typeof window === "undefined")
+          throw error;
+        if (request.sessionId !== this.tokenStorage.getSessionId()) throw error;
+        if (request.headers.Authorization === `Bearer ${access}` || !access) {
+          if (request.retried || !refresh) {
+            this.clearTokens();
+            throw error;
+          }
+          await this.rotate(refresh);
         }
-        await this.rotate(refresh);
-      }
-      if (request.retried) throw error;
-      request.retried = true;
-      return this.client.request(request);
-    });
+        if (request.retried) throw error;
+        request.retried = true;
+        return this.client.request(request);
+      },
+    );
   }
 
   protected rotate(refresh: string) {

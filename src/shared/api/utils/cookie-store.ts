@@ -16,6 +16,21 @@ class CookieTokenStorage implements TokenStorage {
   private readonly REFRESH_TOKEN_KEY = "refresh_token";
   private readonly TOKEN_TYPE_KEY = "token_type";
 
+  private tabSession = this.getSessionId();
+
+  assertCurrentSession() {
+    if (this.getSessionId() === this.tabSession) return;
+    // Another login already changed cookies but its broadcast may still be queued.
+    location.reload();
+    throw new Error("Сессия изменилась");
+  }
+
+  beginRotation() {
+    // A terminated tab can lose the HTTP response after the server has committed.
+    if (this.read("lotos_rotating")) throw new Error("Войдите снова");
+    this.setCookie("lotos_rotating", "1", 7);
+  }
+
   private read(name: string) {
     const entry = document.cookie
       .split(";")
@@ -74,6 +89,7 @@ class CookieTokenStorage implements TokenStorage {
       ? crypto.getRandomValues(new Uint32Array(4)).join("-")
       : this.getSessionId();
     if (session) this.setCookie("lotos_session", session, 7);
+    if (newSession) this.tabSession = session;
     const { access_token, refresh_token, token_type = "bearer" } = tokens;
 
     this.setCookie(this.ACCESS_TOKEN_KEY, access_token, 30 / (24 * 60));
@@ -82,6 +98,7 @@ class CookieTokenStorage implements TokenStorage {
     this.setCookie(this.REFRESH_TOKEN_KEY, refresh_token, 7);
 
     this.setCookie(this.TOKEN_TYPE_KEY, token_type, 7);
+    this.removeCookie("lotos_rotating");
     if (newSession) channel?.postMessage("changed");
   }
 
@@ -90,12 +107,16 @@ class CookieTokenStorage implements TokenStorage {
     this.removeCookie(this.REFRESH_TOKEN_KEY);
     this.removeCookie(this.TOKEN_TYPE_KEY);
     this.removeCookie("lotos_session");
+    this.removeCookie("lotos_rotating");
+    this.tabSession = null;
     this.removeCookie("role");
     window.dispatchEvent(new Event("lotos:logout"));
     channel?.postMessage("changed");
   }
 }
 class ServerTokenStorage implements TokenStorage {
+  assertCurrentSession() {}
+  beginRotation() {}
   getAccessToken(): string | null {
     return null;
   }
@@ -117,9 +138,7 @@ class ServerTokenStorage implements TokenStorage {
   clearTokens(): void {}
 }
 
-export function createTokenStorage(): TokenStorage {
-  if (typeof window === "undefined") {
-    return new ServerTokenStorage();
-  }
-  return new CookieTokenStorage();
-}
+export const tokenStorage: TokenStorage =
+  typeof window === "undefined"
+    ? new ServerTokenStorage()
+    : new CookieTokenStorage();

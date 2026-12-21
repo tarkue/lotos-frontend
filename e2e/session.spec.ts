@@ -116,7 +116,7 @@ test("посторонняя cookie не ломает проверку проф�
   await expect(page.getByRole("link", { name: "Мой профиль" })).toBeVisible();
 });
 
-test("ошибка сервера при ротации сохраняет refresh для повтора", async ({
+test("ошибка сервера при ротации исключает повторное использование refresh", async ({
   page,
 }) => {
   await mockSession(page, 1);
@@ -133,7 +133,7 @@ test("ошибка сервера при ротации сохраняет refre
   expect(
     (await page.context().cookies()).find((c) => c.name === "refresh_token")
       ?.value,
-  ).toBe("refresh_token-test");
+  ).toBeUndefined();
 });
 
 test("запоздалый 401 не повторяет запрос от лица другой сессии", async ({
@@ -271,4 +271,115 @@ test("выход очищает обе вкладки до ответа серв
   } finally {
     release();
   }
+});
+
+test("старая вкладка не отправляет PUT с чужим токеном до доставки события", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "BroadcastChannel", { value: undefined }),
+  );
+  await page.goto("/profile");
+  await expect(
+    page.getByRole("link", { name: "Мой профиль", exact: true }).first(),
+  ).toBeVisible();
+  await page.locator("#patronymic").fill("Ивановна");
+  const writes: string[] = [];
+  await page.route("**/api/users/me", (route) => {
+    writes.push(route.request().headers().authorization);
+    return route.fulfill({ json: {} });
+  });
+  const second = await context.newPage();
+  await second.route("**/api/auth/login", (route) =>
+    route.fulfill({
+      json: { access_token: "signed-in", refresh_token: "second-refresh" },
+    }),
+  );
+  await second.goto("/login");
+  await second.getByLabel("Почта").fill("second@example.test");
+  await second.locator("#password").fill("password");
+  await second.locator("#password").press("Enter");
+  await expect(second).toHaveURL(/\/catalog\/all$/);
+  await page.getByRole("button", { name: "Сохранить изменения" }).click();
+  await expect
+    .poll(() =>
+      writes.length
+        ? "sent"
+        : page
+            .locator("#first_name")
+            .inputValue()
+            .catch(() => ""),
+    )
+    .toBe("Борис");
+  expect(writes).toEqual([]);
+});
+
+test("потерянный ответ ротации не приводит к повтору", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await context.clearCookies({ name: "access_token" });
+  let attempts = 0;
+  await page.route("**/api/auth/refresh", (route) => {
+    attempts++;
+    return route.abort("connectionreset");
+  });
+  await page.goto("/catalog/all");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Вход" }),
+  ).toBeVisible();
+  expect(attempts).toBe(1);
+  expect(
+    (await context.cookies()).some((c) => c.name === "refresh_token"),
+  ).toBe(false);
+});
+
+test("выход во время ротации отзывает новый refresh", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await page.goto("/profile");
+  const logout = page.getByRole("button", { name: "Выйти из аккаунта" });
+  await expect(logout).toBeVisible();
+  const other = await context.newPage();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await other.route("**/api/users/profile", (route) =>
+    route.request().headers().authorization === "Bearer access_token-test"
+      ? route.fulfill({ status: 401, json: {} })
+      : route.continue(),
+  );
+  await other.route("**/api/auth/refresh", async (route) => {
+    await wait;
+    await route.fulfill({
+      json: { access_token: "new-access", refresh_token: "new-refresh" },
+    });
+  });
+  const rotating = other.waitForRequest("**/api/auth/refresh");
+  await other.goto("/login");
+  await rotating;
+  const sent = page.waitForRequest("**/api/auth/logout");
+  await logout.click();
+  release();
+  expect((await sent).postDataJSON()).toEqual({ refresh_token: "new-refresh" });
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("роль без токенов открывает публичный каталог", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await context.clearCookies({ name: /^(access|refresh)_token$/ });
+  await page.goto("/catalog/all");
+  await expect(
+    page.getByRole("heading", { name: "Каталог курсов" }),
+  ).toBeVisible();
 });

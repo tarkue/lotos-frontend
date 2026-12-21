@@ -9,7 +9,9 @@ import { cookies } from "next/headers";
 
 export async function FetchAllCourses(search?: string, page?: string) {
   const cookieStore = await cookies();
-  const role = cookieStore.get("role")?.value;
+  const role = cookieStore.get("access_token")?.value
+    ? cookieStore.get("role")?.value
+    : undefined;
 
   const defaultRequest = async () =>
     await api.course.getCoursesCatalog({

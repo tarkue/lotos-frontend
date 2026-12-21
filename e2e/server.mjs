@@ -37,7 +37,8 @@ createServer((req, res) => {
   if (pathname === "/api/users/profile" && authorized) {
     return send(200, {
       id: 1,
-      first_name: "Анна",
+      first_name:
+        req.headers.authorization === "Bearer signed-in" ? "Борис" : "Анна",
       last_name: "Лотова",
       email: "anna@example.test",
       role_id: 1,

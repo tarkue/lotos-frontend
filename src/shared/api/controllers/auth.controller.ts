@@ -25,8 +25,22 @@ export class AuthClient extends BaseClient {
     return this.rotate(data.refresh_token);
   }
 
-  logout(data: RefreshTokenRequestDTO): Promise<MessageResponseDTO> {
-    this.clearTokens();
-    return this.post("/auth/logout", data);
+  async logout(data: RefreshTokenRequestDTO): Promise<MessageResponseDTO> {
+    const session = this.tokenStorage.getSessionId();
+    const revoke = () => {
+      if (session !== this.tokenStorage.getSessionId())
+        throw new Error("Сессия изменилась");
+      this.tokenStorage.assertCurrentSession();
+      const refresh_token =
+        this.tokenStorage.getRefreshToken() ?? data.refresh_token;
+      this.clearTokens();
+      return this.post<RefreshTokenRequestDTO, MessageResponseDTO>(
+        "/auth/logout",
+        { refresh_token },
+      );
+    };
+    return navigator.locks
+      ? await navigator.locks.request("lotos-session", revoke)
+      : revoke();
   }
 }

@@ -1,4 +1,4 @@
-import axios, { AxiosInstance } from "axios";
+import { AxiosInstance } from "axios";
 import { TokenPair, TokenStorage } from "../models/token.model";
 
 const pending = new Map<string, Promise<TokenPair>>();
@@ -11,6 +11,7 @@ export function rotateTokens(
   if (!refresh || typeof window === "undefined") {
     return Promise.reject(new Error("Нет браузерной сессии"));
   }
+  storage.assertCurrentSession();
   const existing = pending.get(refresh);
   if (existing) return existing;
 
@@ -27,19 +28,23 @@ export function rotateTokens(
       throw new Error("Сессия завершена");
     }
     try {
+      storage.beginRotation();
       const { data } = await client.post<TokenPair>("/auth/refresh", {
         refresh_token: refresh,
       });
-      if (storage.getRefreshToken() !== refresh)
+      if (
+        storage.getSessionId() !== sessionId ||
+        storage.getRefreshToken() !== refresh
+      )
         throw new Error("Сессия изменилась");
       if (!data.access_token || !data.refresh_token)
         throw new Error("Некорректный ответ сервера");
       storage.setTokens(data);
       return data;
     } catch (error) {
+      // A lost response is indistinguishable from a committed rotation.
       if (
-        axios.isAxiosError(error) &&
-        error.response?.status === 401 &&
+        storage.getSessionId() === sessionId &&
         storage.getRefreshToken() === refresh
       )
         storage.clearTokens();

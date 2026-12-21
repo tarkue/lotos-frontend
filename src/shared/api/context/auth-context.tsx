@@ -96,7 +96,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const user = await api.users.getMyProfile();
       if (current !== revision.current || !sameLogin())
         throw new Error("Сессия изменилась");
-      setCookie("role", String(user.role_id), { expires: 7 });
+      setCookie("role", String(user.role_id), {
+        expires: 7,
+        sameSite: "Strict",
+      });
       dispatch({ type: "SET_AUTH", payload: { user } });
     } catch (error) {
       if (current === revision.current) {
