@@ -1,3 +1,4 @@
+import ThemePage from "./theme";
 import { Container } from "@/src/shared/ui/container";
 import { Loader } from "@/src/shared/ui/loader";
 import { notFound } from "next/navigation";
@@ -18,7 +19,7 @@ export default async function UniversalPage({
     teachers_p?: string;
   }>;
 }) {
-  const { p, q, ...settingsSearchParams } = await searchParams;
+  const settingsSearchParams = await searchParams;
   const { slug } = await params;
 
   if (slug.length > 4) {
@@ -35,11 +36,16 @@ export default async function UniversalPage({
           <CoursePage slug={slug[0]} />
         </Suspense>
       )}
-      {slug.length >= 2 && slug[1] === "settings" && (
-        <CourseSettingsPage
-          params={Promise.resolve({ slug: slug[0], route: slug[2] })}
-          searchParams={settingsSearchParams}
-        />
+      {slug.length === 3 && slug[1] === "settings" && slug[2] === "theme" ? (
+        <ThemePage slug={slug[0]} />
+      ) : (
+        slug.length >= 2 &&
+        slug[1] === "settings" && (
+          <CourseSettingsPage
+            params={Promise.resolve({ slug: slug[0], route: slug[2] })}
+            searchParams={settingsSearchParams}
+          />
+        )
       )}
       {slug.length >= 2 && slug[1] !== "settings" && (
         <Suspense fallback={<Loader />}>

@@ -1,3 +1,4 @@
+import { themeFixture } from "./theme.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
 import { versionsFixture } from "./versions-fixture.mjs";
@@ -25,6 +26,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (themeFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (filesFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {
