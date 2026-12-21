@@ -1,4 +1,5 @@
 "use client";
+import { downloadFile } from "@/src/shared/ui/private-file";
 import { HomeworkSubmissionResponseDTO } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
@@ -9,17 +10,6 @@ import { FileResponseDTO } from "@/src/shared/api/dto/teacher.dto";
 const SubmissionFilesList: React.FC<{ files: FileResponseDTO[] }> = ({
   files,
 }) => {
-  const handleDownload = (file: FileResponseDTO) => {
-    const link = document.createElement("a");
-    link.href = file.file_url;
-    link.download = file.original_filename;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return "0 Б";
     const k = 1024;
@@ -56,7 +46,7 @@ const SubmissionFilesList: React.FC<{ files: FileResponseDTO[] }> = ({
           </div>
           <Button
             variant="ghost"
-            onClick={() => handleDownload(file)}
+            onClick={() => downloadFile(file)}
             className="flex items-center gap-2"
             type="button"
           >

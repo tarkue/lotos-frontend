@@ -3,6 +3,7 @@ import { documentFixture } from "./documents.mjs";
 import { versionsFixture } from "./versions-fixture.mjs";
 // Local contract fixtures for both browser and Server Component requests.
 import { createServer } from "node:http";
+import { filesFixture } from "./files-fixture.mjs";
 import next from "next";
 
 const hostname = "127.0.0.1";
@@ -25,6 +26,7 @@ createServer((req, res) => {
     res.end(JSON.stringify(data));
   };
   if (mediaFixture(req, res, pathname, send)) return;
+  if (filesFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {
     return send(200, {
       id: 1,
@@ -43,7 +45,7 @@ createServer((req, res) => {
       pathname.slice("/api/document-requests".length),
       send,
     );
-  const teacher = req.headers.authorization === "Bearer documents-teacher";
+  const teacher = ["Bearer documents-teacher", "Bearer files-demo"].includes(req.headers.authorization);
   const authorized =
     teacher ||
     admin ||
@@ -78,15 +80,26 @@ createServer((req, res) => {
     return send(401, { detail: "Invalid credentials" });
   if (["/api/public/courses", "/api/students/courses"].includes(pathname)) {
     const courses =
-      req.headers.host === "campus.example.test"
+      new URL(req.url, process.env.SERVER_API_URL).searchParams.get(
+        "search",
+      ) === "files-demo"
         ? [
             {
-              id: 1,
-              title: "Осенний семестр",
+              id: 41,
+              title: "Закрытая обложка",
+              img_url: "/api/files/41/download",
               created_at: "2026-01-01T00:00:00Z",
             },
           ]
-        : [];
+        : req.headers.host === "campus.example.test"
+          ? [
+              {
+                id: 1,
+                title: "Осенний семестр",
+                created_at: "2026-01-01T00:00:00Z",
+              },
+            ]
+          : [];
     return send(200, {
       courses,
       total_pages: 1,

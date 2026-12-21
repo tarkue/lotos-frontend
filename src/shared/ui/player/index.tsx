@@ -14,7 +14,13 @@ import { useRef, useState } from "react";
 import { cn } from "../../libs/utils";
 import { ReactPlayer } from "./player";
 
-export default function Player({ url }: { url: string }) {
+export default function Player({
+  url,
+  onDecodeError,
+}: {
+  url: string;
+  onDecodeError?: () => void;
+}) {
   const ref = useRef<typeof MediaFullscreenButton.arguments>(null);
   const [seekMediaVolumeRange, setSeekMediaVolumeRange] =
     useState<boolean>(false);
@@ -27,17 +33,29 @@ export default function Player({ url }: { url: string }) {
       }}
       className="rounded-xlrflow-hidden"
     >
-      <ReactPlayer
-        slot="media"
-        src={url}
-        onDoubleClick={() => ref.current?.click()}
-        controls={false}
-        className="rounded-xlrflow-hidden"
-        style={{
-          width: "100%",
-          height: "100%",
-        }}
-      ></ReactPlayer>
+      {url.startsWith("blob:") ? (
+        <video
+          slot="media"
+          preload="metadata"
+          onError={onDecodeError}
+          src={url}
+          playsInline
+          onDoubleClick={() => ref.current?.click()}
+          className="h-full w-full"
+        />
+      ) : (
+        <ReactPlayer
+          slot="media"
+          src={url}
+          onDoubleClick={() => ref.current?.click()}
+          controls={false}
+          className="rounded-xlrflow-hidden"
+          style={{
+            width: "100%",
+            height: "100%",
+          }}
+        ></ReactPlayer>
+      )}
       <MediaControlBar className="pb-2">
         <MediaTimeRange className="w-full h-3 media-time-range bg-none" />
       </MediaControlBar>

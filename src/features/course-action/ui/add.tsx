@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { api } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
@@ -7,10 +8,10 @@ import { createFieldProps } from "@/src/shared/libs/form-utils";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
-import { useModals } from "@/src/shared/ui/modal";
+import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
-import { UploadFile } from "@/src/shared/ui/upload-file";
+import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import z from "zod";
@@ -59,24 +60,8 @@ const CourseCreateForm = () => {
     },
   });
 
-  const handleFilesChange = async (files: File[]) => {
-    if (files.length === 0) {
-      form.setFieldValue("img_url", "");
-      return;
-    }
-
-    try {
-      const uploadedFile = await api.teacher.uploadFile(files[0]);
-      const fileUrl = api.getFile(uploadedFile.file_url);
-      form.setFieldValue("img_url", fileUrl);
-    } catch {
-      toast({
-        title: "Ошибка загрузки",
-        description: "Не удалось загрузить изображение.",
-        variant: "error",
-      });
-    }
-  };
+  const [isUploading, setIsUploading] = useState(false);
+  useModalDraft(isUploading);
 
   return (
     <form
@@ -84,7 +69,7 @@ const CourseCreateForm = () => {
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await form.handleSubmit();
+        if (!isUploading) await form.handleSubmit();
       }}
     >
       <div className="flex flex-col gap-3 w-full">
@@ -92,10 +77,9 @@ const CourseCreateForm = () => {
           <Typography.Body bold className="text-dark-gray select-none">
             Изображение курса
           </Typography.Body>
-          <UploadFile
-            onFilesChange={handleFilesChange}
-            accept="image/*"
-            maxSize={10 * 1024 * 1024}
+          <CoverUpload
+            onBusy={setIsUploading}
+            onChange={(url) => form.setFieldValue("img_url", url)}
           />
         </div>
         <form.AppField
@@ -118,7 +102,7 @@ const CourseCreateForm = () => {
       </div>
 
       <form.AppForm>
-        <form.Button type="submit" className="w-min">
+        <form.Button disabled={isUploading} type="submit" className="w-min">
           Создать
         </form.Button>
       </form.AppForm>

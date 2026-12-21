@@ -1,4 +1,3 @@
-import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 import { Typography } from "@/src/shared/ui/typography";
 import { Material } from "../../models/material";
@@ -54,7 +53,8 @@ export const MaterialContent = ({
           material.files.length > 0 && (
             <div id={`lesson-player-${material.files[0].file_id}`}>
               <MaterialVideoViewer
-                url={api.getFile(material.files[0].file.file_url)}
+                fileId={material.files[0].file.id}
+                filename={material.files[0].file.original_filename}
                 transcript={showTranscript ? material.transcript : undefined}
               />
             </div>

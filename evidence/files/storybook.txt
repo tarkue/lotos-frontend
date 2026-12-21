@@ -1,0 +1,9 @@
+│  Vite ✓ built in 37.09s
+└  Storybook build completed successfully
+PASS компоненты-передача-файлов--uploading
+PASS компоненты-передача-файлов--paused
+PASS компоненты-передача-файлов--retry
+PASS компоненты-передача-файлов--full
+PASS компоненты-передача-файлов--preparing
+PASS компоненты-передача-файлов--checking
+PASS компоненты-передача-файлов--cancelling

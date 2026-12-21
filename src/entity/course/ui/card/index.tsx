@@ -5,7 +5,7 @@ import Link from "next/link";
 import { forwardRef, Suspense } from "react";
 import { CourseCardProps } from "./props";
 import { CourseCardVariant } from "./variant";
-import Image from "next/image";
+import { FileImage } from "@/src/shared/ui/private-file";
 
 export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
   ({ className, course, action, ...props }, ref) => {
@@ -18,7 +18,7 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
         {...props}
       >
         {course.img_url ? (
-          <Image
+          <FileImage
             src={course.img_url}
             alt={course.title}
             width={395}
@@ -26,10 +26,16 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
             className="aspect-[2.2] w-full object-cover transition-[filter] group-hover:brightness-90"
           />
         ) : (
-          <div className="aspect-[2.2] w-full bg-base-sunken" aria-hidden="true" />
+          <div
+            className="aspect-[2.2] w-full bg-base-sunken"
+            aria-hidden="true"
+          />
         )}
         <div className="flex w-full min-w-0 flex-1 flex-col gap-1 p-5 pt-3">
-          <Typography.Body bold className="line-clamp-2 min-h-12 w-full break-words text-black">
+          <Typography.Body
+            bold
+            className="line-clamp-2 min-h-12 w-full break-words text-black"
+          >
             {course.title}
           </Typography.Body>
           <Typography.Caption className="line-clamp-4 min-h-20 w-full break-words text-dark-gray">

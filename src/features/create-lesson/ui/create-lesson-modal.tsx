@@ -7,9 +7,9 @@ import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { RadioField, RadioGroup } from "@/src/shared/ui/radio";
 import { useState } from "react";
 import { LectureForm } from "./lecture-form";
-import { PresentationForm } from "./presentation-form";
+import { FileLessonForm } from "./file-lesson-form";
 import { AddTestForm } from "./test-form";
-import { VideoLessonForm } from "./video-lesson-form";
+
 import { HomeworkForm } from "./homework-form";
 
 type LessonType =
@@ -42,7 +42,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
       addModal({
         title: "Создать видеоурок",
         maxWidth: "700px",
-        fields: <VideoLessonForm module={module} lessonTitle={title} />,
+        fields: <FileLessonForm video module={module} lessonTitle={title} />,
       });
     } else if (lessonType === MaterialType.TEXT) {
       addModal({
@@ -54,7 +54,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
       addModal({
         title: "Создать урок-презентацию",
         maxWidth: "700px",
-        fields: <PresentationForm module={module} lessonTitle={title} />,
+        fields: <FileLessonForm module={module} lessonTitle={title} />,
       });
     } else if (lessonType === "test") {
       addModal({

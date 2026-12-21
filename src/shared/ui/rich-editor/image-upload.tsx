@@ -51,13 +51,14 @@ export function ImageUpload({
     try {
       const saved = await api.teacher.uploadFile(file, request.signal);
       if (request.signal.aborted) return;
-      const url = encodeURI(api.getFile(saved.file_url)).replaceAll(">", "%3E");
+      const url = encodeURI(saved.file_url).replaceAll(">", "%3E");
       const alt = saved.original_filename.replace(/[\\[\]\r\n]/g, " ");
       if (!onInsert(`![${alt || "Изображение"}](<${url}>)`)) {
         setError("Изображение не помещается в оставшийся объём текста.");
       }
     } catch {
-      if (!request.signal.aborted) setError("Не удалось загрузить изображение.");
+      if (!request.signal.aborted)
+        setError("Не удалось загрузить изображение.");
     } finally {
       pendingUpload.current = null;
       if (!request.signal.aborted) setUploading(false);
