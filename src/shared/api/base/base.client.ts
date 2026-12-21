@@ -1,3 +1,4 @@
+import { requestHost } from "#request-host";
 import axios, {
   AxiosInstance,
   AxiosRequestConfig,
@@ -28,7 +29,13 @@ export class BaseClient {
         throw new Error("Required a relative API path");
       }
       config.baseURL = baseURL;
-      if (typeof window === "undefined" || isPublic(config.url)) return config;
+      if (typeof window === "undefined") {
+        const host = await requestHost();
+        if (host) config.headers.set("Host", host);
+        config.maxRedirects = 0;
+        return config;
+      }
+      if (isPublic(config.url)) return config;
       const request: SessionRequest = config;
       const sessionId = this.tokenStorage.getSessionId();
       if (request.retried && request.sessionId !== sessionId)

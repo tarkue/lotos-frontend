@@ -1,5 +1,16 @@
 import { TokenPair, TokenStorage } from "../models/token.model";
 
+// BroadcastChannel never delivers messages to the sending channel object.
+const channel =
+  typeof window !== "undefined" && typeof BroadcastChannel !== "undefined"
+    ? new BroadcastChannel("lotos:session")
+    : null;
+
+export function subscribeToSessionChange(onChange: () => void) {
+  channel?.addEventListener("message", onChange);
+  return () => channel?.removeEventListener("message", onChange);
+}
+
 class CookieTokenStorage implements TokenStorage {
   private readonly ACCESS_TOKEN_KEY = "access_token";
   private readonly REFRESH_TOKEN_KEY = "refresh_token";
@@ -71,6 +82,7 @@ class CookieTokenStorage implements TokenStorage {
     this.setCookie(this.REFRESH_TOKEN_KEY, refresh_token, 7);
 
     this.setCookie(this.TOKEN_TYPE_KEY, token_type, 7);
+    if (newSession) channel?.postMessage("changed");
   }
 
   clearTokens(): void {
@@ -80,6 +92,7 @@ class CookieTokenStorage implements TokenStorage {
     this.removeCookie("lotos_session");
     this.removeCookie("role");
     window.dispatchEvent(new Event("lotos:logout"));
+    channel?.postMessage("changed");
   }
 }
 class ServerTokenStorage implements TokenStorage {

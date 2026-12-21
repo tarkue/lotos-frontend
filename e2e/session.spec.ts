@@ -163,3 +163,112 @@ test("запоздалый 401 не повторяет запрос от лиц�
     (await context.cookies()).find((c) => c.name === "refresh_token")?.value,
   ).toBe("second-login");
 });
+
+test("просроченный access в cookie восстанавливается до SSR", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await context.addCookies([
+    {
+      name: "access_token",
+      value: "expired",
+      url: `http://127.0.0.1:${process.env.PORT || 3411}`,
+    },
+  ]);
+  await page.route("**/api/users/profile", (route) =>
+    route.request().headers().authorization === "Bearer expired"
+      ? route.fulfill({ status: 401, json: {} })
+      : route.fallback(),
+  );
+  await page.route("**/api/auth/refresh", (route) =>
+    route.fulfill({
+      json: { access_token: "new-access", refresh_token: "new-refresh" },
+    }),
+  );
+  await page.goto("/catalog/all");
+  await expect(
+    page.getByRole("heading", { name: "Каталог курсов" }),
+  ).toBeVisible();
+  expect(
+    (await context.cookies()).find((c) => c.name === "refresh_token")?.value,
+  ).toBe("new-refresh");
+});
+
+test("старый профиль не перезаписывает роль другой вкладки", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await page.route("**/api/users/profile", async (route) => {
+    await context.addCookies([
+      { name: "role", value: "2", url: page.url() },
+      { name: "lotos_session", value: "next", url: page.url() },
+    ]);
+    await route.fallback();
+  });
+  await page.goto("/login");
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: /Вход|Мой профиль/ }),
+  ).toBeVisible();
+  expect((await context.cookies()).find((c) => c.name === "role")?.value).toBe(
+    "2",
+  );
+});
+
+test("без Web Locks одноразовый refresh не отправляется небезопасно", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "locks", { value: undefined }),
+  );
+  await page.context().clearCookies({ name: "access_token" });
+  let attempts = 0;
+  await page.route("**/api/auth/refresh", (route) => {
+    attempts++;
+    return route.fulfill({ status: 401, json: {} });
+  });
+  await page.goto("/login");
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Вход" }),
+  ).toBeVisible();
+  expect(attempts).toBe(0);
+});
+
+test("выход очищает обе вкладки до ответа сервера", async ({
+  page,
+  context,
+}) => {
+  await mockSession(page, 1);
+  await page.goto("/profile");
+  const logout = page.getByRole("button", { name: "Выйти из аккаунта" });
+  await expect(logout).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/login");
+  await expect(second.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/auth/logout", async (route) => {
+    await wait;
+    await route.fulfill({ json: { message: "Successfully logged out" } });
+  });
+  const sent = page.waitForRequest("**/api/auth/logout");
+  await logout.click();
+  await sent;
+  try {
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(
+      second.getByRole("banner").getByRole("link", { name: "Вход" }),
+    ).toBeVisible();
+    expect(
+      (await context.cookies()).filter((c) =>
+        ["access_token", "refresh_token", "role"].includes(c.name),
+      ),
+    ).toEqual([]);
+  } finally {
+    release();
+  }
+});

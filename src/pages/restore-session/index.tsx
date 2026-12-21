@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { api } from "@/src/shared/api";
@@ -8,17 +8,25 @@ import { api } from "@/src/shared/api";
 export default function RestoreSession() {
   const { isAuthenticated, checkAuth } = useAuth();
 
+  const initialAuth = useRef(isAuthenticated);
+  const started = useRef(false);
+
   useEffect(() => {
-    if (isAuthenticated === undefined) return;
-    if (!isAuthenticated || location.pathname === "/restore-session") {
+    if (started.current || isAuthenticated === undefined) return;
+    started.current = true;
+    if (location.pathname === "/restore-session" || !api.isAuthenticated()) {
       location.replace(Endpoint.LOGIN);
       return;
     }
-    if (api.auth.tokenStorage.getAccessToken()) {
+    if (
+      initialAuth.current === undefined &&
+      isAuthenticated &&
+      api.auth.tokenStorage.getAccessToken()
+    ) {
       location.reload();
       return;
     }
-    // On client-side navigation the existing provider may still hold a profile.
+    // A soft navigation reuses AuthProvider. Validate its profile again.
     void checkAuth().then(
       () => location.reload(),
       () => location.replace(Endpoint.LOGIN),

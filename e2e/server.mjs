@@ -29,12 +29,47 @@ createServer((req, res) => {
       features: { lecture_summaries: false, theme_versions: false },
     });
   }
-  if (pathname === "/api/users/profile" || pathname === "/api/auth/refresh")
+  const authorized = [
+    "Bearer signed-in",
+    "Bearer access_token-test",
+    "Bearer new-access",
+  ].includes(req.headers.authorization);
+  if (pathname === "/api/users/profile" && authorized) {
+    return send(200, {
+      id: 1,
+      first_name: "Анна",
+      last_name: "Лотова",
+      email: "anna@example.test",
+      role_id: 1,
+      created_at: "2026-01-01T00:00:00Z",
+    });
+  }
+  if (
+    pathname === "/api/users/profile" ||
+    pathname === "/api/auth/refresh" ||
+    (pathname === "/api/students/courses" && !authorized)
+  )
     return send(401, { detail: "Not authenticated" });
   if (pathname === "/api/auth/login")
     return send(401, { detail: "Invalid credentials" });
   if (["/api/public/courses", "/api/students/courses"].includes(pathname)) {
-    return send(200, { courses: [], total_pages: 1, page: 1, total: 0 });
+    const courses =
+      req.headers.host === "campus.example.test"
+        ? [
+            {
+              id: 1,
+              title: "Осенний семестр",
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          ]
+        : [];
+    return send(200, {
+      courses,
+      total_pages: 1,
+      page: 1,
+      page_size: 10,
+      total: courses.length,
+    });
   }
   return send(404, { detail: "No fixture for this endpoint" });
 }).listen(port, hostname);

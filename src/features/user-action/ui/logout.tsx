@@ -10,7 +10,7 @@ export const Logout = () => {
 
   const handle = async () => {
     await logout();
-    router.push(Endpoint.LOGIN);
+    router.replace(Endpoint.LOGIN);
   };
 
   return (

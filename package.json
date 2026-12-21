@@ -2,6 +2,12 @@
   "name": "my-app",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#request-host": {
+      "react-server": "./src/shared/api/base/host.server.ts",
+      "default": "./src/shared/api/base/host.ts"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -47,9 +47,12 @@ export function rotateTokens(
     }
   }
 
-  const operation = navigator.locks
-    ? navigator.locks.request("lotos-session", rotate)
-    : rotate();
+  // Reusing a refresh token revokes every session. Fail closed on browsers
+  // without cross-tab mutual exclusion instead of racing another tab.
+  if (!navigator.locks) {
+    return Promise.reject(new Error("Войдите снова для продолжения"));
+  }
+  const operation = navigator.locks.request("lotos-session", rotate);
   const result = Promise.resolve(operation).finally(() =>
     pending.delete(refresh),
   );

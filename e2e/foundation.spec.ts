@@ -131,3 +131,16 @@ test("отказ профиля после входа не открывает к
     page.getByText("Недостаточно прав для этого действия."),
   ).toHaveCount(0);
 });
+
+test("SSR передаёт домен организации только доверенному API", async ({
+  request,
+}) => {
+  const response = await request.get("/catalog/all", {
+    headers: {
+      Host: "campus.example.test",
+      "X-Forwarded-Host": "unrelated.example.test",
+    },
+  });
+  expect(response.ok()).toBe(true);
+  expect(await response.text()).toContain("Осенний семестр");
+});

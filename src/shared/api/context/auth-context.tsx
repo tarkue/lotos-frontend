@@ -8,6 +8,7 @@ import React, {
   useRef,
 } from "react";
 import { api } from "..";
+import { subscribeToSessionChange } from "../utils/cookie-store";
 import { deleteClientSideCookie, setCookie } from "../../libs/cookie";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -84,6 +85,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuth = useCallback(async () => {
     const current = ++revision.current;
+    const session = api.auth.tokenStorage.getSessionId();
+    const sameLogin = () => session === api.auth.tokenStorage.getSessionId();
     if (!api.isAuthenticated()) {
       deleteClientSideCookie("role");
       dispatch({ type: "CLEAR_AUTH" });
@@ -91,11 +94,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const user = await api.users.getMyProfile();
-      if (current !== revision.current) return;
+      if (current !== revision.current || !sameLogin())
+        throw new Error("Сессия изменилась");
       setCookie("role", String(user.role_id), { expires: 7 });
       dispatch({ type: "SET_AUTH", payload: { user } });
     } catch (error) {
-      if (current === revision.current) clear();
+      if (current === revision.current) {
+        if (sameLogin()) clear();
+        else dispatch({ type: "CLEAR_AUTH" });
+      }
       throw error;
     }
   }, [clear]);
@@ -104,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async (data: LoginRequestDTO) => {
       const tokens = await api.auth.login(data);
       cache.clear();
+      deleteClientSideCookie("role");
       api.setTokens(tokens);
       await checkAuth();
     },
@@ -128,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const refresh_token = api.auth.tokenStorage.getRefreshToken();
     if (!refresh_token) return api.clearTokens();
     // Local logout is immediate, even if the server is unreachable.
-    await api.auth.logout({ refresh_token }).catch(() => undefined);
+    void api.auth.logout({ refresh_token }).catch(() => undefined);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -138,6 +146,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [checkAuth]);
 
   useEffect(() => {
+    const unsubscribe = subscribeToSessionChange(() => {
+      cache.clear();
+      location.reload();
+    });
     window.addEventListener("lotos:logout", clear);
     void checkAuth().catch(() => undefined);
     const invalidate = () => {
@@ -145,9 +157,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
     return () => {
       invalidate();
+      unsubscribe?.();
       window.removeEventListener("lotos:logout", clear);
     };
-  }, [checkAuth, clear]);
+  }, [cache, checkAuth, clear]);
 
   const value = {
     ...state,
