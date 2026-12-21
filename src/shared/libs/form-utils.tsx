@@ -8,7 +8,7 @@ export const createFieldProps = <T, V extends AnyFieldApi>(
   type: "text" | "email" | "password" | "number" = "text",
   label: string = "",
   as: "input" | "textarea" = "input",
-  options?: { externalLabel?: boolean },
+  options?: { externalLabel?: boolean; autoComplete?: string; hint?: string },
 ) => ({
   name,
   children: (field: V) => (
@@ -22,6 +22,8 @@ export const createFieldProps = <T, V extends AnyFieldApi>(
         field={field}
         placeholder={placeholder}
         label={label || undefined}
+        hint={options?.hint}
+        autoComplete={options?.autoComplete}
         floatingLabel={options?.externalLabel ? false : undefined}
         type={type}
         as={as}

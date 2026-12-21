@@ -3,7 +3,7 @@ import { useAuth } from "@/src/shared/api/context/auth-context";
 import { useMemo } from "react";
 import { RoleLinksMap } from "./models";
 import Link from "next/link";
-import { Button } from "@/src/shared/ui/button";
+import { buttonVariants } from "@/src/shared/ui/button/variants";
 
 export const HeaderLinks = () => {
   const { role } = useAuth();
@@ -15,10 +15,11 @@ export const HeaderLinks = () => {
     <ul className="flex gap-4 w-full">
       {links.map((el, i) => (
         <li key={i}>
-          <Link href={el.href}>
-            <Button size="small" variant="ghost">
-              {el.label}
-            </Button>
+          <Link
+            href={el.href}
+            className={buttonVariants({ size: "small", variant: "ghost" })}
+          >
+            {el.label}
           </Link>
         </li>
       ))}

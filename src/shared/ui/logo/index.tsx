@@ -8,10 +8,10 @@ export const Logo = forwardRef<HTMLDivElement, LogoProps>(
     const { width, height } = getLogoSize(size);
     return (
       <div ref={ref} {...props} className={LogoVariant({ size })}>
-        <Image src="/logo.svg" alt="Logo" width={width} height={height} />
+        <Image src="/logo.svg" alt="Лотос" width={width} height={height} />
       </div>
     );
-  }
+  },
 );
 
 Logo.displayName = "Logo";

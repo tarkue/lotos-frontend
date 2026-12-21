@@ -37,12 +37,11 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
 
     return (
       <div
-        className={cn(
+        className={`text-field text-field-single ${cn(
           InputVariant({ size }),
-          "text-field-single",
           float && leftIcon && "[--field-label-start:2.25rem]",
           className,
-        )}
+        )}`}
         data-invalid={invalid || undefined}
         onClick={(event) => {
           if (event.target === event.currentTarget) ref.current?.focus();
@@ -64,7 +63,8 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
           aria-invalid={invalid || props["aria-invalid"]}
           data-floating-label={float || undefined}
           data-show-placeholder={
-            (float && !!label && !!placeholder && placeholder !== label) || undefined
+            (float && !!label && !!placeholder && placeholder !== label) ||
+            undefined
           }
         />
         {float && (

@@ -3,30 +3,46 @@ import { TokenPair, TokenStorage } from "../models/token.model";
 
 const pending = new Map<string, Promise<TokenPair>>();
 
-export function rotateTokens(client: AxiosInstance, storage: TokenStorage, refresh: string) {
+export function rotateTokens(
+  client: AxiosInstance,
+  storage: TokenStorage,
+  refresh: string,
+) {
   if (!refresh || typeof window === "undefined") {
     return Promise.reject(new Error("Нет браузерной сессии"));
   }
   const existing = pending.get(refresh);
   if (existing) return existing;
 
+  const sessionId = storage.getSessionId();
   async function rotate() {
+    if (sessionId !== storage.getSessionId())
+      throw new Error("Сессия изменилась");
     // A different tab may already have rotated this single-use token.
     const current = storage.getRefreshToken();
     if (current !== refresh) {
       const access = storage.getAccessToken();
-      if (current && access) return { access_token: access, refresh_token: current };
+      if (current && access)
+        return { access_token: access, refresh_token: current };
       throw new Error("Сессия завершена");
     }
     try {
-      const { data } = await client.post<TokenPair>("/auth/refresh", { refresh_token: refresh });
-      if (storage.getRefreshToken() !== refresh) throw new Error("Сессия изменилась");
-      if (!data.access_token || !data.refresh_token) throw new Error("Некорректный ответ сервера");
+      const { data } = await client.post<TokenPair>("/auth/refresh", {
+        refresh_token: refresh,
+      });
+      if (storage.getRefreshToken() !== refresh)
+        throw new Error("Сессия изменилась");
+      if (!data.access_token || !data.refresh_token)
+        throw new Error("Некорректный ответ сервера");
       storage.setTokens(data);
       return data;
     } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401 &&
-          storage.getRefreshToken() === refresh) storage.clearTokens();
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 401 &&
+        storage.getRefreshToken() === refresh
+      )
+        storage.clearTokens();
       throw error;
     }
   }
@@ -34,7 +50,9 @@ export function rotateTokens(client: AxiosInstance, storage: TokenStorage, refre
   const operation = navigator.locks
     ? navigator.locks.request("lotos-session", rotate)
     : rotate();
-  const result = Promise.resolve(operation).finally(() => pending.delete(refresh));
+  const result = Promise.resolve(operation).finally(() =>
+    pending.delete(refresh),
+  );
   pending.set(refresh, result);
   return result;
 }

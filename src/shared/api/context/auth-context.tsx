@@ -100,12 +100,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [clear]);
 
-  const login = useCallback(async (data: LoginRequestDTO) => {
-    const tokens = await api.auth.login(data);
-    cache.clear();
-    api.setTokens(tokens);
-    await checkAuth();
-  }, [checkAuth, cache]);
+  const login = useCallback(
+    async (data: LoginRequestDTO) => {
+      const tokens = await api.auth.login(data);
+      cache.clear();
+      api.setTokens(tokens);
+      await checkAuth();
+    },
+    [checkAuth, cache],
+  );
 
   const register = useCallback(
     async (data: RegisterRequestDTO) => {
@@ -118,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
     },
-    [login]
+    [login],
   );
 
   const logout = useCallback(async () => {
@@ -137,8 +140,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     window.addEventListener("lotos:logout", clear);
     void checkAuth().catch(() => undefined);
-    return () => {
+    const invalidate = () => {
       revision.current++;
+    };
+    return () => {
+      invalidate();
       window.removeEventListener("lotos:logout", clear);
     };
   }, [checkAuth, clear]);

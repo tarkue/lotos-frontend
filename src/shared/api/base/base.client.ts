@@ -8,7 +8,10 @@ import { TokenPair } from "../models/token.model";
 import { createTokenStorage } from "../utils/cookie-store";
 import { rotateTokens } from "./session";
 
-type SessionRequest = InternalAxiosRequestConfig & { retried?: boolean };
+type SessionRequest = InternalAxiosRequestConfig & {
+  retried?: boolean;
+  sessionId?: string | null;
+};
 
 function isPublic(url = "") {
   return /^\/?(auth\/|organization(?:$|\?)|public\/)/.test(url);
@@ -26,20 +29,35 @@ export class BaseClient {
       }
       config.baseURL = baseURL;
       if (typeof window === "undefined" || isPublic(config.url)) return config;
+      const request: SessionRequest = config;
+      const sessionId = this.tokenStorage.getSessionId();
+      if (request.retried && request.sessionId !== sessionId)
+        throw new Error("Сессия изменилась");
+      request.sessionId = sessionId;
       let access = this.tokenStorage.getAccessToken();
       const refresh = this.tokenStorage.getRefreshToken();
-      if (!access && refresh) access = (await this.rotate(refresh)).access_token;
+      if (!access && refresh)
+        access = (await this.rotate(refresh)).access_token;
+      if (sessionId !== this.tokenStorage.getSessionId())
+        throw new Error("Сессия изменилась");
       if (access) config.headers.Authorization = `Bearer ${access}`;
       return config;
     });
 
     this.client.interceptors.response.use(undefined, async (error) => {
-      if (!axios.isAxiosError(error) || error.response?.status !== 401 ||
-          !error.config || isPublic(error.config.url)) throw error;
+      if (
+        !axios.isAxiosError(error) ||
+        error.response?.status !== 401 ||
+        !error.config ||
+        isPublic(error.config.url)
+      )
+        throw error;
       const request: SessionRequest = error.config;
       const refresh = this.tokenStorage.getRefreshToken();
       const access = this.tokenStorage.getAccessToken();
-      if (!request.headers.Authorization || typeof window === "undefined") throw error;
+      if (!request.headers.Authorization || typeof window === "undefined")
+        throw error;
+      if (request.sessionId !== this.tokenStorage.getSessionId()) throw error;
       if (request.headers.Authorization === `Bearer ${access}` || !access) {
         if (request.retried || !refresh) {
           this.clearTokens();
@@ -62,7 +80,7 @@ export class BaseClient {
   }
 
   public setTokens(tokens: TokenPair): void {
-    this.tokenStorage.setTokens(tokens);
+    this.tokenStorage.setTokens(tokens, true);
   }
 
   public clearTokens(): void {
@@ -70,7 +88,9 @@ export class BaseClient {
   }
 
   public isAuthenticated(): boolean {
-    return !!(this.tokenStorage.getAccessToken() || this.tokenStorage.getRefreshToken());
+    return !!(
+      this.tokenStorage.getAccessToken() || this.tokenStorage.getRefreshToken()
+    );
   }
 
   protected async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {

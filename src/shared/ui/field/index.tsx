@@ -5,6 +5,8 @@ import { TextArea } from "../textarea";
 
 interface FormFieldProps {
   field: AnyFieldApi;
+  hint?: string;
+  autoComplete?: string;
   placeholder?: string;
   label?: string;
   floatingLabel?: boolean;
@@ -14,6 +16,8 @@ interface FormFieldProps {
 
 export const FormField = ({
   field,
+  hint,
+  autoComplete,
   placeholder,
   label,
   floatingLabel = !label,
@@ -32,7 +36,8 @@ export const FormField = ({
         id={field.name}
         placeholder={placeholder}
         aria-label={label}
-        aria-describedby={hasError ? errorId : undefined}
+        autoComplete={autoComplete}
+        aria-describedby={hasError || hint ? errorId : undefined}
         floatingLabel={floatingLabel}
         type={type}
         value={
@@ -44,6 +49,11 @@ export const FormField = ({
         onBlur={field.handleBlur}
         isValid={field.state.meta.isValid}
       />
+      {hint && !hasError && (
+        <p id={errorId} className="text-sm text-dark-gray">
+          {hint}
+        </p>
+      )}
       {hasError && (
         <p id={errorId} className="text-sm text-red">
           {field.state.meta.errors.map((el) => el.message).join(", ")}

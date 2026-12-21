@@ -10,10 +10,11 @@ import { TestClient } from "./controllers/test.controller";
 import { UsersClient } from "./controllers/user.controller";
 import { TokenPair } from "./models/token.model";
 
-export { getApiErrorMessage } from "./base/error";
-export type { Organization } from "./dto/organization";
 import { AxiosRequestConfig } from "axios";
 import { Organization } from "./dto/organization";
+
+export { getApiErrorMessage } from "./base/error";
+export type { Organization } from "./dto/organization";
 
 const DEFAULT_API_BASE_URL = "/api";
 
@@ -32,19 +33,14 @@ const resolveApiBaseUrl = (): string => {
     return serverApiUrl ?? DEFAULT_API_BASE_URL;
   }
 
-  return publicApiUrl ?? serverApiUrl ?? DEFAULT_API_BASE_URL;
+  return publicApiUrl ?? DEFAULT_API_BASE_URL;
 };
 
 const resolvePublicApiBaseUrl = (): string => {
-  return (
-    process.env.NEXT_PUBLIC_API ??
-    process.env.SERVER_API_URL ??
-    DEFAULT_API_BASE_URL
-  );
+  return process.env.NEXT_PUBLIC_API || DEFAULT_API_BASE_URL;
 };
 
 export class ApiClient {
-
   public auth: AuthClient;
   public users: UsersClient;
   public documents: DocumentRequestsClient;
@@ -57,7 +53,6 @@ export class ApiClient {
   public course: CourseClient;
 
   constructor(baseURL: string = DEFAULT_API_BASE_URL) {
-
     this.auth = new AuthClient(baseURL);
     this.users = new UsersClient(baseURL);
     this.documents = new DocumentRequestsClient(baseURL);
@@ -68,7 +63,6 @@ export class ApiClient {
     this.student = new StudentClient(baseURL);
     this.ai = new AIClient(baseURL);
     this.course = new CourseClient(baseURL);
-
   }
 
   request<T>(config: AxiosRequestConfig): Promise<T> {

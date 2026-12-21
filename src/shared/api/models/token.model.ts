@@ -7,6 +7,7 @@ export interface TokenPair {
 export interface TokenStorage {
   getAccessToken(): string | null;
   getRefreshToken(): string | null;
-  setTokens(tokens: TokenPair): void;
+  getSessionId(): string | null;
+  setTokens(tokens: TokenPair, newSession?: boolean): void;
   clearTokens(): void;
 }

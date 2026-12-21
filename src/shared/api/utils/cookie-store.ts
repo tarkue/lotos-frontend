@@ -5,17 +5,16 @@ class CookieTokenStorage implements TokenStorage {
   private readonly REFRESH_TOKEN_KEY = "refresh_token";
   private readonly TOKEN_TYPE_KEY = "token_type";
 
-  // Для серверной части
-  private getCookies() {
-    if (typeof window === "undefined") {
-      // Серверный рендеринг - возвращаем пустой объект
-      return {};
+  private read(name: string) {
+    const entry = document.cookie
+      .split(";")
+      .find((item) => item.trimStart().startsWith(name + "="));
+    if (!entry) return null;
+    try {
+      return decodeURIComponent(entry.slice(entry.indexOf("=") + 1)) || null;
+    } catch {
+      return null;
     }
-    return document.cookie.split(";").reduce((cookies, cookie) => {
-      const [name, value] = cookie.trim().split("=");
-      cookies[name] = decodeURIComponent(value);
-      return cookies;
-    }, {} as Record<string, string>);
   }
 
   // Для установки cookies
@@ -23,9 +22,10 @@ class CookieTokenStorage implements TokenStorage {
     if (typeof window === "undefined") return;
 
     let cookie = `${name}=${encodeURIComponent(
-      value
+      value,
     )}; path=/; samesite=strict`;
 
+    if (location.protocol === "https:") cookie += "; Secure";
     if (days) {
       const date = new Date();
       date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
@@ -42,25 +42,30 @@ class CookieTokenStorage implements TokenStorage {
   }
 
   getAccessToken(): string | null {
-    const cookies = this.getCookies();
-    return cookies[this.ACCESS_TOKEN_KEY] || null;
+    return this.read(this.ACCESS_TOKEN_KEY) || null;
   }
 
   getRefreshToken(): string | null {
-    const cookies = this.getCookies();
-    return cookies[this.REFRESH_TOKEN_KEY] || null;
+    return this.read(this.REFRESH_TOKEN_KEY) || null;
   }
 
   getTokenType(): string {
-    const cookies = this.getCookies();
-    return cookies[this.TOKEN_TYPE_KEY] || "bearer";
+    return this.read(this.TOKEN_TYPE_KEY) || "bearer";
   }
 
-  setTokens(tokens: TokenPair): void {
+  getSessionId() {
+    return this.read("lotos_session");
+  }
+
+  setTokens(tokens: TokenPair, newSession = false): void {
+    // Keep the login identity stable across token rotations and tabs.
+    const session = newSession
+      ? crypto.getRandomValues(new Uint32Array(4)).join("-")
+      : this.getSessionId();
+    if (session) this.setCookie("lotos_session", session, 7);
     const { access_token, refresh_token, token_type = "bearer" } = tokens;
 
-    // Access token - expires in 15 minutes (0.0104 дня)
-    this.setCookie(this.ACCESS_TOKEN_KEY, access_token, 0.0104);
+    this.setCookie(this.ACCESS_TOKEN_KEY, access_token, 30 / (24 * 60));
 
     // Refresh token - expires in 7 days
     this.setCookie(this.REFRESH_TOKEN_KEY, refresh_token, 7);
@@ -72,6 +77,7 @@ class CookieTokenStorage implements TokenStorage {
     this.removeCookie(this.ACCESS_TOKEN_KEY);
     this.removeCookie(this.REFRESH_TOKEN_KEY);
     this.removeCookie(this.TOKEN_TYPE_KEY);
+    this.removeCookie("lotos_session");
     this.removeCookie("role");
     window.dispatchEvent(new Event("lotos:logout"));
   }
@@ -89,7 +95,11 @@ class ServerTokenStorage implements TokenStorage {
     return "bearer";
   }
 
-  setTokens(tokens: TokenPair): void {}
+  getSessionId() {
+    return null;
+  }
+
+  setTokens(): void {}
 
   clearTokens(): void {}
 }

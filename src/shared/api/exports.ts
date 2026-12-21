@@ -114,4 +114,4 @@ export { TestClient } from "./controllers/test.controller";
 export { UsersClient } from "./controllers/user.controller";
 
 // Main API export
-export { ApiClient, api } from "./index";
+export { ApiClient, api, getApiErrorMessage, type Organization } from "./index";
