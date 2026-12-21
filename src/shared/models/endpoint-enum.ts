@@ -1,5 +1,6 @@
 export enum Endpoint {
   MY_COURSES = "/catalog/my",
+  FEED = "/feed",
   ADMINISTRATION = "/admin",
   ADMINISTRATION_TEACHERS = `${ADMINISTRATION}/teachers`,
   ADMINISTRATION_COURSES = `${ADMINISTRATION}/courses`,

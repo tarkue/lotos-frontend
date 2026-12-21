@@ -13,7 +13,7 @@ export function UnsavedChangesDialog({
   canSave: boolean;
   onCancel: () => void;
   onDiscard: () => void;
-  onSave: () => void;
+  onSave?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -40,7 +40,11 @@ export function UnsavedChangesDialog({
       }}
     >
       <Typography.Subtitle>Несохранённые изменения</Typography.Subtitle>
-      <p className="mt-2 text-dark-gray">Сохранить изменения перед закрытием?</p>
+      <p className="mt-2 text-dark-gray">
+        {onSave
+          ? "Сохранить изменения перед закрытием?"
+          : "Закрыть без сохранения? Введённый текст будет потерян."}
+      </p>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => finish(onCancel)}>
           Отмена
@@ -48,14 +52,16 @@ export function UnsavedChangesDialog({
         <Button type="button" variant="muted" onClick={() => finish(onDiscard)}>
           Не сохранять
         </Button>
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!canSave}
-          onClick={() => finish(onSave)}
-        >
-          Сохранить
-        </Button>
+        {onSave && (
+          <Button
+            type="button"
+            variant="primary"
+            disabled={!canSave}
+            onClick={() => finish(onSave)}
+          >
+            Сохранить
+          </Button>
+        )}
       </div>
     </dialog>
   );
