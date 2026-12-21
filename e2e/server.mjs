@@ -1,5 +1,6 @@
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
+import { versionsFixture } from "./versions-fixture.mjs";
 // Local contract fixtures for both browser and Server Component requests.
 import { createServer } from "node:http";
 import next from "next";
@@ -51,6 +52,11 @@ createServer((req, res) => {
       "Bearer access_token-test",
       "Bearer new-access",
     ].includes(req.headers.authorization);
+  if (
+    pathname.startsWith("/api/courses/818/") ||
+    req.headers.authorization === "Bearer versions-demo"
+  )
+    return versionsFixture(req, res, send, pathname);
   if (pathname === "/api/users/profile" && authorized) {
     return send(200, {
       id: 1,

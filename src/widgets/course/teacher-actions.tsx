@@ -21,6 +21,14 @@ export const TeacherCourseActions: React.FC<CourseProps> = ({ course }) => {
           Журнал курса
         </Link>
       )}
+      {(role === RoleType.ADMIN || course.is_enrolled !== false) && (
+        <Link
+          href={`/catalog/versions/${course.id}`}
+          className="rounded-lg px-3 py-3 text-center font-semibold text-dark-gray hover:bg-base-raised md:text-left"
+        >
+          Версии курса
+        </Link>
+      )}
       <CourseAction.OpenSettings course={course} />
     </div>
   );
