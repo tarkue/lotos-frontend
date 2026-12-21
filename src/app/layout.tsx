@@ -28,8 +28,8 @@ export default function RootLayout({
   return (
     <>
       <html lang="ru">
-        <AuthProvider>
-          <TanstackQueryProvider>
+        <TanstackQueryProvider>
+          <AuthProvider>
             <Head>
               <title>Лотос</title>
             </Head>
@@ -45,8 +45,8 @@ export default function RootLayout({
                 </ModalProvider>
               </UserProvider>
             </body>
-          </TanstackQueryProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </TanstackQueryProvider>
       </html>
     </>
   );

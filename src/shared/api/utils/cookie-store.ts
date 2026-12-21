@@ -72,6 +72,8 @@ class CookieTokenStorage implements TokenStorage {
     this.removeCookie(this.ACCESS_TOKEN_KEY);
     this.removeCookie(this.REFRESH_TOKEN_KEY);
     this.removeCookie(this.TOKEN_TYPE_KEY);
+    this.removeCookie("role");
+    window.dispatchEvent(new Event("lotos:logout"));
   }
 }
 class ServerTokenStorage implements TokenStorage {

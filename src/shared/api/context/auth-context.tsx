@@ -5,10 +5,11 @@ import React, {
   useContext,
   useEffect,
   useReducer,
+  useRef,
 } from "react";
 import { api } from "..";
 import { deleteClientSideCookie, setCookie } from "../../libs/cookie";
-import { AuthClient } from "../controllers/auth.controller";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   LoginRequestDTO,
   RegisterRequestDTO,
@@ -72,45 +73,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: undefined,
   });
 
+  const cache = useQueryClient();
+  const revision = useRef(0);
+  const clear = useCallback(() => {
+    revision.current++;
+    cache.clear();
+    deleteClientSideCookie("role");
+    dispatch({ type: "CLEAR_AUTH" });
+  }, [cache]);
+
   const checkAuth = useCallback(async () => {
-    try {
-      const hasToken = api.auth.isAuthenticated();
-
-      if (!hasToken) {
-        dispatch({ type: "CLEAR_AUTH" });
-        return;
-      }
-
-      const userProfile = await api.users.getMyProfile();
-      setCookie("role", userProfile.role_id.toString(), { expires: 7 });
-      dispatch({ type: "SET_AUTH", payload: { user: userProfile } });
-    } catch (error) {
-      console.error("Auth check failed:", error);
-      if (
-        (error as { response: { status: number } })?.response?.status === 403 ||
-        (error as { response: { status: number } })?.response?.status === 401
-      ) {
-        api.auth.clearTokens();
-      }
+    const current = ++revision.current;
+    if (!api.isAuthenticated()) {
+      deleteClientSideCookie("role");
       dispatch({ type: "CLEAR_AUTH" });
+      return;
     }
-  }, []);
+    try {
+      const user = await api.users.getMyProfile();
+      if (current !== revision.current) return;
+      setCookie("role", String(user.role_id), { expires: 7 });
+      dispatch({ type: "SET_AUTH", payload: { user } });
+    } catch (error) {
+      if (current === revision.current) clear();
+      throw error;
+    }
+  }, [clear]);
 
-  const login = useCallback(
-    async (data: LoginRequestDTO) => {
-      try {
-        dispatch({ type: "SET_ERROR" });
-        const tokens = await api.auth.login(data);
-        api.auth.setTokens(tokens);
-        api.setTokens(tokens);
-        await checkAuth();
-      } catch (error) {
-        dispatch({ type: "SET_ERROR" });
-        throw error;
-      }
-    },
-    [checkAuth]
-  );
+  const login = useCallback(async (data: LoginRequestDTO) => {
+    const tokens = await api.auth.login(data);
+    cache.clear();
+    api.setTokens(tokens);
+    await checkAuth();
+  }, [checkAuth, cache]);
 
   const register = useCallback(
     async (data: RegisterRequestDTO) => {
@@ -127,46 +122,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    try {
-      dispatch({ type: "SET_LOADING", payload: true });
-      const refreshToken = (
-        api.auth as AuthClient
-      ).tokenStorage.getRefreshToken();
-      if (refreshToken) {
-        await api.auth.logout({ refresh_token: refreshToken });
-      }
-      deleteClientSideCookie("access_token");
-      deleteClientSideCookie("role");
-    } catch (error) {
-      console.error("Logout error:", error);
-    } finally {
-      api.auth.clearTokens();
-      dispatch({ type: "CLEAR_AUTH" });
-    }
+    const refresh_token = api.auth.tokenStorage.getRefreshToken();
+    if (!refresh_token) return api.clearTokens();
+    // Local logout is immediate, even if the server is unreachable.
+    await api.auth.logout({ refresh_token }).catch(() => undefined);
   }, []);
 
   const refresh = useCallback(async () => {
-    try {
-      const refreshToken = (
-        api.auth as AuthClient
-      ).tokenStorage.getRefreshToken();
-      if (!refreshToken) {
-        throw new Error("No refresh token");
-      }
-      await (api.auth as AuthClient).forceRefreshToken({
-        refresh_token: refreshToken,
-      });
-      await checkAuth();
-    } catch {
-      await logout();
-    }
-  }, [checkAuth, logout]);
+    const refresh_token = api.auth.tokenStorage.getRefreshToken();
+    if (refresh_token) await api.auth.forceRefreshToken({ refresh_token });
+    await checkAuth();
+  }, [checkAuth]);
 
-  // Проверяем аутентификацию только при монтировании провайдера
   useEffect(() => {
-    refresh();
-    checkAuth();
-  }, [checkAuth, refresh]);
+    window.addEventListener("lotos:logout", clear);
+    void checkAuth().catch(() => undefined);
+    return () => {
+      revision.current++;
+      window.removeEventListener("lotos:logout", clear);
+    };
+  }, [checkAuth, clear]);
 
   const value = {
     ...state,

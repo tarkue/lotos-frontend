@@ -1,0 +1,31 @@
+// Local contract fixtures for both browser and Server Component requests.
+import { createServer } from "node:http";
+import next from "next";
+
+const hostname = "127.0.0.1";
+const port = Number(process.env.PORT || 3411);
+process.env.NEXT_PUBLIC_API = "/api";
+process.env.SERVER_API_URL = `http://${hostname}:${port}/api`;
+const app = next({ dev: true, hostname, port });
+await app.prepare();
+const handle = app.getRequestHandler();
+
+createServer((req, res) => {
+  const { pathname } = new URL(req.url, process.env.SERVER_API_URL);
+  if (!pathname.startsWith("/api/")) return handle(req, res);
+  const send = (status, data) => {
+    res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(data));
+  };
+  if (pathname === "/api/organization") {
+    return send(200, {
+      id: 1, name: "Школа Лотос", plan: "Default",
+      features: { lecture_summaries: false, theme_versions: false },
+    });
+  }
+  if (pathname === "/api/auth/login") return send(401, { detail: "Invalid credentials" });
+  if (["/api/public/courses", "/api/students/courses"].includes(pathname)) {
+    return send(200, { courses: [], total_pages: 1, page: 1, total: 0 });
+  }
+  return send(404, { detail: "No fixture for this endpoint" });
+}).listen(port, hostname);

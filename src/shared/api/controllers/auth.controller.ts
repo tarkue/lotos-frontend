@@ -1,4 +1,3 @@
-import axios from "axios";
 import { BaseClient } from "../base/base.client";
 import {
   LoginRequestDTO,
@@ -19,34 +18,15 @@ export class AuthClient extends BaseClient {
   }
 
   async login(data: LoginRequestDTO): Promise<TokenResponseDTO> {
-    // Используем базовый axios для логина, чтобы избежать интерцепторов
-    const response = await axios.post<TokenResponseDTO>(
-      `${this.client.defaults.baseURL}/auth/login`,
-      data
-    );
-    return response.data;
+    return this.post("/auth/login", data);
   }
 
-  async forceRefreshToken(
-    data: RefreshTokenRequestDTO
-  ): Promise<TokenResponseDTO> {
-    const response = await this.post<RefreshTokenRequestDTO, TokenResponseDTO>(
-      "/auth/refresh",
-      data
-    );
-    this.setTokens({ ...response, refresh_token: data.refresh_token });
-    return response;
+  forceRefreshToken(data: RefreshTokenRequestDTO): Promise<TokenResponseDTO> {
+    return this.rotate(data.refresh_token);
   }
 
-  async logout(data: RefreshTokenRequestDTO): Promise<MessageResponseDTO> {
-    try {
-      const response = await this.post<
-        RefreshTokenRequestDTO,
-        MessageResponseDTO
-      >("/auth/logout", data);
-      return response;
-    } finally {
-      this.clearTokens();
-    }
+  logout(data: RefreshTokenRequestDTO): Promise<MessageResponseDTO> {
+    this.clearTokens();
+    return this.post("/auth/logout", data);
   }
 }

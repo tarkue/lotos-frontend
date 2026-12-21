@@ -10,6 +10,11 @@ import { TestClient } from "./controllers/test.controller";
 import { UsersClient } from "./controllers/user.controller";
 import { TokenPair } from "./models/token.model";
 
+export { getApiErrorMessage } from "./base/error";
+export type { Organization } from "./dto/organization";
+import { AxiosRequestConfig } from "axios";
+import { Organization } from "./dto/organization";
+
 const DEFAULT_API_BASE_URL = "/api";
 
 declare const process: {
@@ -20,8 +25,8 @@ declare const process: {
 };
 
 const resolveApiBaseUrl = (): string => {
-  const publicApiUrl = process.env.NEXT_PUBLIC_API;
-  const serverApiUrl = process.env.SERVER_API_URL ?? publicApiUrl;
+  const publicApiUrl = process.env.NEXT_PUBLIC_API || undefined;
+  const serverApiUrl = process.env.SERVER_API_URL || publicApiUrl;
 
   if (typeof window === "undefined") {
     return serverApiUrl ?? DEFAULT_API_BASE_URL;
@@ -39,7 +44,7 @@ const resolvePublicApiBaseUrl = (): string => {
 };
 
 export class ApiClient {
-  private baseURL: string;
+
   public auth: AuthClient;
   public users: UsersClient;
   public documents: DocumentRequestsClient;
@@ -52,7 +57,7 @@ export class ApiClient {
   public course: CourseClient;
 
   constructor(baseURL: string = DEFAULT_API_BASE_URL) {
-    this.baseURL = baseURL;
+
     this.auth = new AuthClient(baseURL);
     this.users = new UsersClient(baseURL);
     this.documents = new DocumentRequestsClient(baseURL);
@@ -64,35 +69,14 @@ export class ApiClient {
     this.ai = new AIClient(baseURL);
     this.course = new CourseClient(baseURL);
 
-    this.setupTokenSharing();
   }
 
-  private setupTokenSharing(): void {
-    const clients = [
-      this.users,
-      this.admin,
-      this.documents,
-      this.teacher,
-      this.test,
-      this.h5p,
-      this.student,
-      this.ai,
-      this.course,
-    ];
+  request<T>(config: AxiosRequestConfig): Promise<T> {
+    return this.auth.request<T>(config);
+  }
 
-    // Когда auth клиент получает токены, делимся ими с другими клиентами
-    const originalSetTokens = this.auth.setTokens.bind(this.auth);
-    this.auth.setTokens = (tokens: TokenPair) => {
-      originalSetTokens(tokens);
-      clients.forEach((client) => client.setTokens(tokens));
-    };
-
-    // Когда auth клиент очищает токены, очищаем у других клиентов
-    const originalClearTokens = this.auth.clearTokens.bind(this.auth);
-    this.auth.clearTokens = () => {
-      originalClearTokens();
-      clients.forEach((client) => client.clearTokens());
-    };
+  getOrganization() {
+    return this.request<Organization>({ url: "/organization" });
   }
 
   public getFile(url: string) {
