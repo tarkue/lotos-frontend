@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Pagination from "@/src/shared/ui/pagination";
 import { Tab } from "@/src/shared/ui/tab";
@@ -30,8 +31,18 @@ export const Tabs: Story = {
       <Tab.Map elements={items} defaultValue={items[0]} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getByRole("button", { name: items[0] });
+    const second = canvas.getByRole("button", { name: items[1] });
+    first.focus();
+    await userEvent.tab();
+    await expect(second).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(second).toHaveAttribute("aria-pressed", "true");
+  },
 };
 export const Pages: Story = {
   name: "Пагинация",
-  render: () => <Pagination total={10} selected={1} />,
+  render: () => <Pagination total={10} />,
 };

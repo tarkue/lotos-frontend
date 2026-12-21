@@ -21,17 +21,17 @@ type AsyncSelectPropsType<T extends boolean> = AsyncProps<
 };
 
 export const Select = (props: SelectPropsType) => (
-  <ReactSelect unstyled {...defaultProps} {...props} />
+  <ReactSelect unstyled {...defaultProps} {...props} aria-invalid={props["aria-invalid"] ?? props.invalid} />
 );
 
 export const MultiSelect = (props: MultiSelectPropsType) => (
-  <ReactSelect unstyled {...defaultProps} {...props} />
+  <ReactSelect unstyled {...defaultProps} {...props} isMulti aria-invalid={props["aria-invalid"] ?? props.invalid} />
 );
 
 export const AsyncSelect = (props: AsyncSelectPropsType<false>) => (
-  <ReactSelectAsync unstyled {...defaultProps} {...props} />
+  <ReactSelectAsync unstyled {...defaultProps} {...props} aria-invalid={props["aria-invalid"] ?? props.invalid} />
 );
 
 export const AsyncMultiSelect = (props: AsyncSelectPropsType<true>) => (
-  <ReactSelectAsync unstyled {...defaultProps} {...props} />
+  <ReactSelectAsync unstyled {...defaultProps} {...props} isMulti aria-invalid={props["aria-invalid"] ?? props.invalid} />
 );

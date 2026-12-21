@@ -61,13 +61,14 @@ export const CommentSendForm = ({
       onChange: z.object({
         content: z
           .string()
+          .trim()
           .min(1, { error: "Вы ничего не ввели..." })
           .max(2000, { error: "Вы превысили лимит в 2000" }),
       }),
     },
     onSubmit: async (data) => {
       try {
-        await createCommentMutation.mutateAsync(data.value.content);
+        await createCommentMutation.mutateAsync(data.value.content.trim());
         form.reset();
       } catch {
         toast({

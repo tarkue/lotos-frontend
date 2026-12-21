@@ -8,6 +8,7 @@ export const createFieldProps = <T, V extends AnyFieldApi>(
   type: "text" | "email" | "password" | "number" = "text",
   label: string = "",
   as: "input" | "textarea" = "input",
+  options?: { externalLabel?: boolean },
 ) => ({
   name,
   children: (field: V) => (
@@ -17,7 +18,14 @@ export const createFieldProps = <T, V extends AnyFieldApi>(
           {label}
         </label>
       )}
-      <FormField field={field} placeholder={placeholder} label={label || undefined} type={type} as={as} />
+      <FormField
+        field={field}
+        placeholder={placeholder}
+        label={label || undefined}
+        floatingLabel={options?.externalLabel ? false : undefined}
+        type={type}
+        as={as}
+      />
     </div>
   ),
 });

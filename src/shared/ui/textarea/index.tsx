@@ -1,5 +1,5 @@
 "use client";
-import { forwardRef, useImperativeHandle, useRef } from "react";
+import { forwardRef, useId, useImperativeHandle, useRef } from "react";
 import { cn } from "../../libs/utils";
 import { TextAreaProps } from "./props";
 import { TextAreaVariant } from "./variant";
@@ -14,6 +14,7 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
       rightIcon,
       textareaRef,
       label,
+      id,
       placeholder = label,
       floatingLabel = true,
       ...props
@@ -22,6 +23,8 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
   ) => {
     const ref = useRef<HTMLTextAreaElement>(null);
     useImperativeHandle(textareaRef, () => ref.current!, []);
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
     const name = label ?? placeholder;
     const float = floatingLabel && !!name;
     const invalid =
@@ -37,7 +40,9 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
           className,
         )}
         data-invalid={invalid || undefined}
-        onClick={() => ref.current?.focus()}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) ref.current?.focus();
+        }}
         ref={elementRef}
       >
         {leftIcon}
@@ -47,17 +52,21 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
           placeholder={placeholder || (float ? " " : undefined)}
           className="text-field-control w-full min-w-0 resize-none bg-transparent outline-none placeholder:text-dark-gray disabled:cursor-not-allowed"
           {...props}
+          id={fieldId}
           aria-label={
             props["aria-label"] ??
-            (props["aria-labelledby"] ? undefined : label)
+            (props["aria-labelledby"] || float ? undefined : label)
           }
           aria-invalid={invalid || props["aria-invalid"]}
           data-floating-label={float || undefined}
+          data-show-placeholder={
+            (float && !!label && !!placeholder && placeholder !== label) || undefined
+          }
         />
         {float && (
-          <span className="text-field-label truncate" aria-hidden="true">
+          <label className="text-field-label truncate" htmlFor={fieldId}>
             {name}
-          </span>
+          </label>
         )}
         {rightIcon}
       </div>

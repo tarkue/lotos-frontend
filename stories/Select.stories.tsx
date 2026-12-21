@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { MultiSelect, Select } from "@/src/shared/ui/select";
 
@@ -40,4 +41,14 @@ export const Multiple: Story = {
       options={groups}
     />
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("combobox", { name: "Группы" });
+    await userEvent.click(field);
+    await userEvent.click(await canvas.findByRole("option", { name: "РИ-32" }));
+    await userEvent.click(field);
+    await userEvent.click(await canvas.findByRole("option", { name: "РИ-33" }));
+    await expect(canvas.getByText("РИ-32")).toBeInTheDocument();
+    await expect(canvas.getByText("РИ-33")).toBeInTheDocument();
+  },
 };

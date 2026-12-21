@@ -1,3 +1,4 @@
+import { expect, userEvent, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Input } from "@/src/shared/ui/input";
 import { Icon } from "@/src/shared/ui/icon";
@@ -55,4 +56,40 @@ export const Search: Story = {
       leftIcon={<Icon glyph="search" color="dark-gray" size="20" />}
     />
   ),
+};
+
+export const WithExample: Story = {
+  name: "Метка и пример ввода",
+  args: { label: "Электронная почта", placeholder: "student@example.com", type: "email" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("textbox", { name: "Электронная почта" });
+    await userEvent.click(canvas.getByText("Электронная почта"));
+    await expect(field).toHaveFocus();
+    await userEvent.type(field, "student@example.com");
+    await userEvent.tab();
+    await expect(field).toHaveValue("student@example.com");
+    await expect(field).not.toHaveFocus();
+  },
+};
+
+export const WithAction: Story = {
+  name: "Поле с отдельной кнопкой",
+  render: () => (
+    <Input
+      label="Название курса"
+      placeholder="Например, инженерный чертёж"
+      rightIcon={<button type="button" aria-label="Справка по названию">?</button>}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("textbox", { name: "Название курса" });
+    const action = canvas.getByRole("button", { name: "Справка по названию" });
+    await userEvent.click(field);
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+    await userEvent.click(action);
+    await expect(action).toHaveFocus();
+  },
 };

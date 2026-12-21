@@ -1,23 +1,23 @@
 import { forwardRef } from "react";
-import { Typography } from "../../typography";
 import { TabElementProps } from "./props";
 import { TabElementVariant } from "./variant";
 
 export const TabElement = forwardRef<HTMLLIElement, TabElementProps>(
   ({ isActive, className, children, ...props }, ref) => {
     return (
-      <li
-        className={TabElementVariant({ isActive, className })}
-        {...props}
-        ref={ref}
-      >
-        <Typography.Body
-          bold
-          className="w-full min-w-0 truncate"
-          title={typeof children === "string" ? children : undefined}
+      <li className="min-w-0" {...props} ref={ref}>
+        <button
+          type="button"
+          aria-pressed={Boolean(isActive)}
+          className={TabElementVariant({ isActive, className })}
         >
-          {children}
-        </Typography.Body>
+          <span
+            className="block w-full min-w-0 truncate font-semibold"
+            title={typeof children === "string" ? children : undefined}
+          >
+            {children}
+          </span>
+        </button>
       </li>
     );
   },

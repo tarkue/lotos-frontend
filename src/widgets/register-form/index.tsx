@@ -17,6 +17,8 @@ import { useState } from "react";
 
 import z from "zod";
 
+const externalLabel = { externalLabel: true } as const;
+
 const { fieldContext, formContext } = createFormHookContexts();
 
 const { useAppForm } = createFormHook({
@@ -89,26 +91,26 @@ export const RegisterForm = () => {
       <div className="flex flex-col gap-4 w-full">
         <div className="flex flex-col gap-2 w-full">
           <Label htmlFor="last_name" required>Фамилия</Label>
-          <form.AppField {...createFieldProps("last_name", "Фамилия")} />
+          <form.AppField {...createFieldProps("last_name", "Фамилия", "text", "", "input", externalLabel)} />
         </div>
         <div className="flex flex-col gap-2 w-full">
           <Label htmlFor="first_name" required>Имя</Label>
-          <form.AppField {...createFieldProps("first_name", "Имя")} />
+          <form.AppField {...createFieldProps("first_name", "Имя", "text", "", "input", externalLabel)} />
         </div>
         <div className="flex flex-col gap-2 w-full">
           <Label htmlFor="patronymic">Отчество</Label>
-          <form.AppField {...createFieldProps("patronymic", "Отчество")} />
+          <form.AppField {...createFieldProps("patronymic", "Отчество", "text", "", "input", externalLabel)} />
         </div>
         <div className="flex flex-col gap-2 w-full">
           <Label htmlFor="email" required>Электронная почта</Label>
           <form.AppField
-            {...createFieldProps("email", "example@mail.ru", "email")}
+            {...createFieldProps("email", "example@mail.ru", "email", "", "input", externalLabel)}
           />
         </div>
         <div className="flex flex-col gap-2 w-full">
           <Label htmlFor="password" required>Пароль</Label>
           <form.AppField
-            {...createFieldProps("password", "Пароль", "password")}
+            {...createFieldProps("password", "Пароль", "password", "", "input", externalLabel)}
           />
         </div>
         <div className="flex flex-col gap-2 w-full">
@@ -133,6 +135,9 @@ export const RegisterForm = () => {
               "confirmPassword",
               "Подтвердите пароль",
               "password",
+              "",
+              "input",
+              externalLabel,
             )}
           />
         </div>

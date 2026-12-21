@@ -7,6 +7,7 @@ interface FormFieldProps {
   field: AnyFieldApi;
   placeholder?: string;
   label?: string;
+  floatingLabel?: boolean;
   as?: "input" | "textarea";
   type?: "text" | "email" | "password" | "number";
 }
@@ -15,6 +16,7 @@ export const FormField = ({
   field,
   placeholder,
   label,
+  floatingLabel = !label,
   as = "input",
   type = "text",
 }: FormFieldProps) => {
@@ -31,7 +33,7 @@ export const FormField = ({
         placeholder={placeholder}
         aria-label={label}
         aria-describedby={hasError ? errorId : undefined}
-        floatingLabel={!label}
+        floatingLabel={floatingLabel}
         type={type}
         value={
           field.state.value !== null && field.state.value !== undefined
