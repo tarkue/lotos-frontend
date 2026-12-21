@@ -1,4 +1,5 @@
 import { mediaFixture } from "./media.mjs";
+import { documentFixture } from "./documents.mjs";
 // Local contract fixtures for both browser and Server Component requests.
 import { createServer } from "node:http";
 import next from "next";
@@ -31,11 +32,25 @@ createServer((req, res) => {
       features: { lecture_summaries: false, theme_versions: false },
     });
   }
-  const authorized = [
-    "Bearer signed-in",
-    "Bearer access_token-test",
-    "Bearer new-access",
-  ].includes(req.headers.authorization);
+  const admin = req.headers.authorization === "Bearer documents-admin";
+  if (pathname === "/api/documents-qa")
+    return documentFixture(req, res, pathname, send);
+  if (admin && pathname.startsWith("/api/document-requests/"))
+    return documentFixture(
+      req,
+      res,
+      pathname.slice("/api/document-requests".length),
+      send,
+    );
+  const teacher = req.headers.authorization === "Bearer documents-teacher";
+  const authorized =
+    teacher ||
+    admin ||
+    [
+      "Bearer signed-in",
+      "Bearer access_token-test",
+      "Bearer new-access",
+    ].includes(req.headers.authorization);
   if (pathname === "/api/users/profile" && authorized) {
     return send(200, {
       id: 1,
@@ -43,7 +58,7 @@ createServer((req, res) => {
         req.headers.authorization === "Bearer signed-in" ? "Борис" : "Анна",
       last_name: "Лотова",
       email: "anna@example.test",
-      role_id: 1,
+      role_id: admin ? 3 : teacher ? 2 : 1,
       created_at: "2026-01-01T00:00:00Z",
     });
   }

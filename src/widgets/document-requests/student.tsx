@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import type { Assignment } from "@/src/shared/api/controllers/document-requests.controller";
@@ -13,23 +13,39 @@ import {
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
-import { FetchError, Pages } from "./common";
+import { FetchError, Pages, statusLabel } from "./common";
+
+type InboxClient = Pick<typeof api.documents, "mine" | "template" | "submit">;
 
 function AssignmentCard({
+  documents,
   item,
   refresh,
 }: {
+  documents: InboxClient;
   item: Assignment;
   refresh: () => Promise<unknown>;
 }) {
   const contentId = useId();
   const sent = Boolean(item.submitted_at);
+  const [replacing, setReplacing] = useState(false);
+  const actions = useRef<HTMLDivElement>(null);
+  const focusOnChange = useRef(false);
+  useEffect(() => {
+    if (focusOnChange.current) {
+      actions.current
+        ?.querySelector<HTMLElement>('[role="button"],button')
+        ?.focus();
+      focusOnChange.current = false;
+    }
+  }, [replacing]);
   const [expanded, setExpanded] = useState(!sent);
   const [files, setFiles] = useState<File[]>([]);
   const [version, setVersion] = useState(0);
   const submit = useMutation({
-    mutationFn: () => api.documents.submit(item.id, files[0]),
+    mutationFn: () => documents.submit(item.id, files[0]),
     onSuccess: async () => {
+      setReplacing(false);
       setFiles([]);
       setVersion((v) => v + 1);
       await refresh();
@@ -50,12 +66,17 @@ function AssignmentCard({
           <span className="flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2">
             <span className="min-w-0">
               <span className="block text-lg wrap-anywhere">{item.title}</span>
+              {!sent && (
+                <span className="block text-sm text-dark-gray">
+                  Ожидает ответа
+                </span>
+              )}
               {sent && (
                 <span className="flex items-center gap-2 text-sm text-green">
                   <span aria-hidden="true">
                     <Icon glyph="done" size="16" color="green" />
                   </span>
-                  Отправлено
+                  Отправлено {statusLabel(item.submitted_at)}
                 </span>
               )}
             </span>
@@ -82,32 +103,69 @@ function AssignmentCard({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="space-y-4 pt-4">
+          <div className="space-y-4 pt-4 px-1 pb-1">
             <p className="whitespace-pre-wrap break-words">
               {item.description}
             </p>
             <DownloadPdf
-              load={() => api.documents.template(item.id)}
+              load={() => documents.template(item.id)}
               name={`template-${item.id}.pdf`}
             >
               Скачать шаблон
             </DownloadPdf>
-            <fieldset disabled={submit.isPending} className="space-y-3 min-w-0">
-              <legend>Подписанный документ</legend>
-              <PdfPicker key={version} files={files} onChange={setFiles} />
-              <Button
-                disabled={
-                  !files.length || !!pdfError(files) || submit.isPending
-                }
-                onClick={() => submit.mutate()}
-              >
-                {submit.isPending
-                  ? "Загрузка…"
-                  : sent
-                    ? "Заменить ответ"
-                    : "Отправить ответ"}
-              </Button>
-            </fieldset>
+            <div ref={actions}>
+              {sent && !replacing ? (
+                <Button
+                  onClick={() => {
+                    submit.reset();
+                    focusOnChange.current = true;
+                    setReplacing(true);
+                  }}
+                >
+                  Заменить ответ
+                </Button>
+              ) : (
+                <fieldset
+                  disabled={submit.isPending}
+                  className="space-y-3 min-w-0"
+                >
+                  <legend>Подписанный документ</legend>
+                  {sent && <p>Новый PDF заменит предыдущий ответ.</p>}
+                  <PdfPicker
+                    disabled={submit.isPending}
+                    key={version}
+                    files={files}
+                    onChange={setFiles}
+                  />
+                  <Button
+                    disabled={
+                      !files.length || !!pdfError(files) || submit.isPending
+                    }
+                    onClick={() => submit.mutate()}
+                  >
+                    {submit.isPending
+                      ? "Загрузка…"
+                      : sent
+                        ? "Подтвердить замену"
+                        : "Отправить ответ"}
+                  </Button>
+                  {sent && (
+                    <Button
+                      variant="muted"
+                      onClick={() => {
+                        focusOnChange.current = true;
+                        setReplacing(false);
+                        setFiles([]);
+                        submit.reset();
+                      }}
+                    >
+                      Отмена
+                    </Button>
+                  )}
+                </fieldset>
+              )}
+            </div>
+            {submit.isSuccess && <p role="status">Ответ отправлен</p>}
             {submit.isError && (
               <p role="alert" className="text-red">
                 {errorMessage(submit.error)}
@@ -120,16 +178,19 @@ function AssignmentCard({
   );
 }
 
-export function AssignedDocuments({ userId }: { userId: number }) {
+export function AssignedDocuments({
+  userId,
+  documents = api.documents,
+}: {
+  userId: number;
+  documents?: InboxClient;
+}) {
   const [page, setPage] = useState(1);
   const list = useQuery({
     queryKey: ["assigned-documents", userId, page],
-    queryFn: () => api.documents.mine(page),
+    queryFn: () => documents.mine(page),
     gcTime: 0,
   });
-  const pending = list.data?.items.filter((item) => !item.submitted_at) ?? [];
-  const sent = list.data?.items.filter((item) => item.submitted_at) ?? [];
-
   return (
     <div className="w-full min-w-0 space-y-4">
       <h1 className="text-2xl font-semibold">Документы</h1>
@@ -140,30 +201,19 @@ export function AssignedDocuments({ userId }: { userId: number }) {
       ) : (
         <div className="space-y-6 rounded-2xl bg-base p-4 sm:p-6">
           {!list.data.total && <p>Вам пока не назначили запросы документов</p>}
-          {pending.length > 0 && (
-            <section className="space-y-4">
-              <h2 className="text-lg font-semibold">Ожидают ответа</h2>
-              {pending.map((item) => (
-                <AssignmentCard
-                  key={item.id}
-                  item={item}
-                  refresh={list.refetch}
-                />
-              ))}
-            </section>
+          {list.data.total > 0 && (
+            <h2 className="text-lg font-semibold">
+              Входящие ({list.data.total})
+            </h2>
           )}
-          {sent.length > 0 && (
-            <section className="space-y-4">
-              <h2 className="text-lg font-semibold">Отправленные документы</h2>
-              {sent.map((item) => (
-                <AssignmentCard
-                  key={item.id}
-                  item={item}
-                  refresh={list.refetch}
-                />
-              ))}
-            </section>
-          )}
+          {list.data.items.map((item) => (
+            <AssignmentCard
+              documents={documents}
+              key={item.id}
+              item={item}
+              refresh={list.refetch}
+            />
+          ))}
           <Pages page={page} total={list.data.total} onPage={setPage} />
         </div>
       )}

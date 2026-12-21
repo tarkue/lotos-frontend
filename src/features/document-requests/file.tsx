@@ -17,9 +17,11 @@ export function errorMessage(error: unknown) {
 }
 
 export function PdfPicker({
+  disabled,
   files,
   onChange,
 }: {
+  disabled?: boolean;
   files: File[];
   onChange: (files: File[]) => void;
 }) {
@@ -27,6 +29,7 @@ export function PdfPicker({
   return (
     <>
       <UploadFile
+        disabled={disabled}
         accept=".pdf,application/pdf"
         formatHint="PDF до 10 МиБ"
         multiple={false}
@@ -92,7 +95,11 @@ export function DownloadPdf({
         <Icon glyph="download" size="20" color="black" />
         {!iconOnly && children}
       </Button>
-      {download.isError && <p role="alert">{errorMessage(download.error)}</p>}
+      {download.isError && (
+        <p role="alert" className="mt-2 text-sm text-red wrap-anywhere">
+          {errorMessage(download.error)}
+        </p>
+      )}
     </div>
   );
 }
