@@ -1,3 +1,4 @@
+import { MediaTools } from "@/src/features/media";
 import { Material } from "@/src/entity/material";
 import { MaterialContent } from "@/src/entity/material/ui/content";
 import {
@@ -143,6 +144,8 @@ export async function MaterialPage({
   const moduleId = Number.parseInt(slug[1]);
   const materialId = Number.parseInt(slug[2]);
 
+  const role = Number((await cookies()).get("role")?.value);
+  const manage = role === RoleType.TEACHER || role === RoleType.ADMIN;
   const [material, homework] = await Promise.all([
     fetchMaterial(slug),
     fetchHomework(courseId, moduleId, materialId),
@@ -163,6 +166,7 @@ export async function MaterialPage({
   return (
     <div className="w-full min-h-full flex flex-col mt-9 gap-6">
       <MaterialContent
+        showTranscript={false}
         material={material}
         homework={homework}
         test={test}
@@ -175,6 +179,19 @@ export async function MaterialPage({
         }
         bodyAction={
           <>
+            {material.files?.map(({ file_id, file }, index) => {
+              const video = index === 0 && material.type === "video";
+              return (
+                <MediaTools
+                  key={file_id}
+                  id={file_id}
+                  name={file.original_filename}
+                  manage={manage}
+                  playerId={video ? `lesson-player-${file_id}` : undefined}
+                  legacy={video ? material.transcript : null}
+                />
+              );
+            })}
             {homework && !homework.h5p_activity && (
               <Suspense fallback={<div>Загрузка...</div>}>
                 <HomeworkActionsBlock

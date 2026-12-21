@@ -17,11 +17,13 @@ import { MaterialTestViewer } from "./test-viewer";
 export const MaterialContent = ({
   material,
   bodyAction,
+  showTranscript = true,
   headerAction,
   homework,
   test,
 }: {
   material: Material;
+  showTranscript?: boolean;
   bodyAction?: React.ReactNode;
   headerAction?: React.ReactNode;
   homework?: HomeworkStudentItemResponseDTO;
@@ -50,10 +52,12 @@ export const MaterialContent = ({
         {material.type === MaterialType.VIDEO &&
           material.files &&
           material.files.length > 0 && (
-            <MaterialVideoViewer
-              url={api.getFile(material.files[0].file.file_url)}
-              transcript={material.transcript}
-            />
+            <div id={`lesson-player-${material.files[0].file_id}`}>
+              <MaterialVideoViewer
+                url={api.getFile(material.files[0].file.file_url)}
+                transcript={showTranscript ? material.transcript : undefined}
+              />
+            </div>
           )}
         {material.type === MaterialType.PRESENTATION && material.files && (
           <MaterialPresentationViewer presentations={material.files} />
