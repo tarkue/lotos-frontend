@@ -1,6 +1,6 @@
 "use client";
+import { PublishedTheme } from "@/src/features/course-theme";
 import { CourseDescription, CourseProps } from "@/src/entity/course";
-import { ModuleList } from "@/src/entity/module";
 import { CourseAction } from "@/src/features/course-action";
 import { useMemo } from "react";
 import { TeacherCourseActions } from "./teacher-actions";
@@ -28,7 +28,11 @@ export const Course = ({ course }: CourseProps) => {
         <Action course={course} />
       </SidebarPortal>
       <div className="pt-9 w-full">
-        <CourseDescription course={course} action={AddModule} />
+        <CourseDescription
+          course={course}
+          action={AddModule}
+          heading={<PublishedTheme id={course.id} title={course.title} />}
+        />
       </div>
     </>
   );

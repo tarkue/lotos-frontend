@@ -5,7 +5,11 @@ import { CourseContent } from "@/src/widgets/course-content";
 export const CourseDescription = ({
   course,
   action,
-}: CourseProps & { action?: React.FC<CourseProps> }) => {
+  heading,
+}: CourseProps & {
+  action?: React.FC<CourseProps>;
+  heading?: React.ReactNode;
+}) => {
   const Act = action;
   return (
     <section className="flex flex-col gap-4 w-full">
@@ -14,9 +18,11 @@ export const CourseDescription = ({
           О курсе
         </Typography.Heading>
         <div className="flex flex-col w-full gap-4 bg-white p-6 my-9 rounded-2xl">
-          <Typography.Title className="w-full text-wrap">
-            {course.title}
-          </Typography.Title>
+          {heading ?? (
+            <Typography.Title className="w-full text-wrap">
+              {course.title}
+            </Typography.Title>
+          )}
           <Typography.Body className="w-full text-wrap">
             {course.description}
           </Typography.Body>

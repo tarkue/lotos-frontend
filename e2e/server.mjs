@@ -1,3 +1,4 @@
+import { themeFixture } from "./theme.mjs";
 import { mediaFixture } from "./media.mjs";
 // Local contract fixtures for both browser and Server Component requests.
 import { createServer } from "node:http";
@@ -22,6 +23,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (themeFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {
     return send(200, {

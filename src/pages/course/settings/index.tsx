@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { api } from "@/src/shared/api";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
@@ -135,6 +136,12 @@ export default async function CourseSettingsPage({
         <div className="flex flex-col gap-4 w-full">
           <Typography.Heading className="w-full">Настройки</Typography.Heading>
           <div className="w-full min-h-full flex flex-col bg-white p-6 rounded-2xl">
+            <Link
+              className="mb-4 py-3 text-primary hover:underline"
+              href={`/catalog/courses/${course.id}/settings/theme`}
+            >
+              Оформление курса →
+            </Link>
             <CourseSettings.Form course={course} action={CourseAction.Delete} />
           </div>
         </div>
