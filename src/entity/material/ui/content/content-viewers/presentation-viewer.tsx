@@ -24,11 +24,15 @@ export const MaterialPresentationViewer = ({
       {presentations.map((el, key) => (
         <li key={key} className="w-full flex items-center gap-7">
           <Icon glyph="presentation" color="black" />
-          <div className="flex w-full items-center">
-            <Typography.Body className="w-full text-balance">
+          <div className="flex min-w-0 w-full items-center">
+            <Typography.Body className="min-w-0 w-full [overflow-wrap:anywhere]">
               {el.file.original_filename}
             </Typography.Body>
-            <Button variant="ghost" onClick={() => handleDownload(el)}>
+            <Button
+              aria-label={`Скачать ${el.file.original_filename}`}
+              variant="ghost"
+              onClick={() => handleDownload(el)}
+            >
               <Icon glyph="download" color="black" size="20" />
             </Button>
           </div>
