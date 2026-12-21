@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CourseAction } from "@/src/features/course-action";
 import { QueryPagination } from "@/src/features/pagination";
 import { QuerySearch } from "@/src/features/search";
@@ -22,7 +23,15 @@ export default async function CreatedCoursePage({
   return (
     <div className="w-full gap-6 flex flex-col">
       <div className="w-full gap-4 flex flex-col">
-        <QuerySearch />
+        <div className="flex flex-col gap-3 max-sm:[&>div]:max-w-none sm:flex-row sm:items-center">
+          <QuerySearch />
+          <Link
+            className="shrink-0 rounded-lg bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-hover"
+            href="/catalog/versions/new"
+          >
+            Создать черновик
+          </Link>
+        </div>
         <CourseCatalog.List courses={courses} action={CourseAction.None} />
       </div>
       <QueryPagination total={total_pages} />

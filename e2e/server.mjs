@@ -1,3 +1,4 @@
+import { versionsFixture } from "./versions-fixture.mjs";
 // Local contract fixtures for both browser and Server Component requests.
 import { createServer } from "node:http";
 import next from "next";
@@ -29,6 +30,11 @@ createServer((req, res) => {
       features: { lecture_summaries: false, theme_versions: false },
     });
   }
+  if (
+    pathname.startsWith("/api/courses/818/") ||
+    req.headers.authorization === "Bearer versions-demo"
+  )
+    return versionsFixture(req, res, send, pathname);
   const authorized = [
     "Bearer signed-in",
     "Bearer access_token-test",
