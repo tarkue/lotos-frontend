@@ -42,5 +42,10 @@ export function FetchError({
 }
 
 export function statusLabel(date: string | null) {
-  return date ? "Получен" : "Ожидается";
+  return date
+    ? new Date(date).toLocaleString("ru-RU", {
+        dateStyle: "short",
+        timeStyle: "short",
+      })
+    : "Ожидается";
 }

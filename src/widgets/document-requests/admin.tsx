@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { useModals } from "@/src/shared/ui/modal";
-import { TableBuilder } from "@/src/shared/ui/table";
+
 import { DownloadPdf } from "@/src/features/document-requests/file";
 import { FetchError, Pages, statusLabel } from "./common";
 import { Publish } from "./publish";
@@ -20,40 +20,38 @@ function Recipients({ id }: { id: number }) {
     return <FetchError error={list.error} retry={() => list.refetch()} />;
   if (list.isPending) return <p>Загрузка получателей…</p>;
   return (
-    <section className="space-y-3 [&_th]:px-1 sm:[&_th]:px-4">
+    <section className="space-y-3">
       <h3 className="font-medium">Получатели ({list.data.total})</h3>
-      <TableBuilder
-        data={list.data.items}
-        emptyMessage="Получателей нет"
-        columns={[
-          {
-            key: "last_name",
-            header: "Получатель",
-            cell: (_, row) => (
-              <div className="px-2 whitespace-normal wrap-anywhere">
+      {!list.data.total && <p>Получателей нет</p>}
+      <ul className="divide-y divide-light-gray">
+        {list.data.items.map((row) => (
+          <li
+            key={row.student_id}
+            className="flex flex-wrap items-center justify-between gap-2 py-3"
+          >
+            <div className="min-w-0 wrap-anywhere">
+              <p>
                 {row.last_name} {row.first_name}
-                <div className="text-sm text-dark-gray">{row.group_name}</div>
-              </div>
-            ),
-          },
-          {
-            key: "submitted_at",
-            header: "Ответ",
-            cell: (_, row) => statusLabel(row.submitted_at),
-          },
-        ]}
-        action={({ row }) =>
-          row.submitted_at ? (
-            <DownloadPdf
-              load={() => api.documents.response(id, row.student_id)}
-              name={`response-${id}-${row.student_id}.pdf`}
-              iconOnly
-            >
-              Скачать ответ
-            </DownloadPdf>
-          ) : null
-        }
-      />
+              </p>
+              <p className="text-sm text-dark-gray">{row.group_name}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {row.submitted_at ? (
+                <>
+                  Получен {statusLabel(row.submitted_at)}
+                  <DownloadPdf
+                    load={() => api.documents.response(id, row.student_id)}
+                    name={`response-${id}-${row.student_id}.pdf`}
+                    iconOnly
+                  >{`Скачать ответ: ${row.last_name} ${row.first_name}`}</DownloadPdf>
+                </>
+              ) : (
+                "Ожидается"
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
       <Pages page={page} total={list.data.total} onPage={setPage} />
     </section>
   );

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
@@ -16,20 +16,73 @@ import {
   pdfError,
 } from "@/src/features/document-requests/file";
 
+import { FetchError } from "./common";
+
+function blankError(value: string) {
+  return value && !value.trim()
+    ? "Введите текст, не только пробелы"
+    : undefined;
+}
+
 const audiences = [
   { value: "all", label: "Все пользователи" },
   { value: "groups", label: "По группам" },
 ] as const;
 
-function parseGroups(value: string) {
-  return [
-    ...new Set(
-      value
-        .split(",")
-        .map((group) => group.trim())
-        .filter(Boolean),
-    ),
-  ];
+function currentGroups(selected: string[], available: string[]) {
+  return selected.every((name) => available.includes(name));
+}
+export function GroupPicker({
+  groups,
+  value,
+  onChange,
+}: {
+  groups: string[];
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const id = useId();
+  if (!currentGroups(value, groups))
+    return (
+      <div role="alert">
+        Список групп изменился.{" "}
+        <Button type="button" variant="secondary" onClick={() => onChange([])}>
+          Выбрать заново
+        </Button>
+      </div>
+    );
+  if (!groups.length) return <p role="status">Нет доступных групп</p>;
+  return (
+    <fieldset aria-describedby={id} className="min-w-0">
+      <legend>Группы</legend>
+      <p id={id} className="text-sm text-dark-gray">
+        Выберите от 1 до 200 групп. Выбрано: {value.length}
+      </p>
+      <div className="max-h-48 overflow-auto rounded-lg bg-base p-2">
+        {groups.map((name) => (
+          <label
+            key={name}
+            className="flex min-h-11 items-center gap-3 px-2 wrap-anywhere cursor-pointer hover:bg-white"
+          >
+            <input
+              type="checkbox"
+              className="size-5 shrink-0"
+              checked={value.includes(name)}
+              disabled={value.length >= 200 && !value.includes(name)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...value, name]
+                    : value.filter((n) => n !== name),
+                )
+              }
+            />
+            {name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 const details = z
@@ -37,31 +90,33 @@ const details = z
     title: z.string().trim().min(1).max(160),
     description: z.string().trim().min(1).max(4000),
     audience: z.enum(["groups", "all"]),
-    groupNames: z.string(),
+    groupNames: z.array(z.string()),
     files: z
       .array(z.instanceof(File))
       .refine((files) => files.length === 1 && !pdfError(files)),
   })
   .refine(
-    ({ audience, groupNames }) => {
-      if (audience === "all") return true;
-      const groups = parseGroups(groupNames);
-      return (
-        groups.length > 0 &&
-        groups.length <= 200 &&
-        groups.every((group) => group.length <= 100)
-      );
-    },
-    {
-      path: ["groupNames"],
-      message: "Укажите названия групп, до 100 символов на группу.",
-    },
+    ({ audience, groupNames }) =>
+      audience === "all" ||
+      (groupNames.length > 0 &&
+        groupNames.length <= 200 &&
+        groupNames.every((name) => name.length > 0 && name.length <= 100)),
+    { path: ["groupNames"], message: "Выберите хотя бы одну группу." },
   );
 
 type Values = z.infer<typeof details>;
 
 export function Publish({ onPublished }: { onPublished: () => void }) {
   const id = useId();
+  const groups = useQuery({
+    queryKey: ["document-groups"],
+    queryFn: () => api.documents.groups(),
+    retry: false,
+    gcTime: 0,
+  });
+  const validAudience = ({ audience, groupNames }: Values) =>
+    audience === "all" ||
+    (groups.isSuccess && currentGroups(groupNames, groups.data));
   const publish = useMutation({
     mutationFn: ({ files, groupNames, audience, title, description }: Values) =>
       api.documents.publish(
@@ -69,23 +124,29 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
           title: title.trim(),
           description: description.trim(),
           audience,
-          groups: audience === "groups" ? parseGroups(groupNames) : [],
+          groups: audience === "groups" ? groupNames : [],
         },
         files[0],
       ),
     onSuccess: onPublished,
+    onError: (_, values) => {
+      if (values.audience === "groups") void groups.refetch();
+    },
   });
   const defaultValues: Values = {
     title: "",
     description: "",
     audience: "groups",
-    groupNames: "",
+    groupNames: [],
     files: [],
   };
   const form = useForm({
     defaultValues,
     validators: { onChange: details, onSubmit: details },
-    onSubmit: ({ value }) => publish.mutateAsync(value).catch(() => undefined),
+    onSubmit: async ({ value }) => {
+      if (validAudience(value))
+        await publish.mutateAsync(value).catch(() => undefined);
+    },
   });
 
   return (
@@ -106,6 +167,8 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
             <div className="flex flex-col gap-2">
               <Label htmlFor={id + "-title"}>Заголовок</Label>
               <Input
+                aria-invalid={!!blankError(field.state.value)}
+                aria-describedby={id + "-title-error"}
                 id={id + "-title"}
                 placeholder="Название запроса"
                 required
@@ -114,6 +177,13 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
               />
+              <span
+                className="text-red text-sm empty:hidden"
+                id={id + "-title-error"}
+                role="alert"
+              >
+                {blankError(field.state.value)}
+              </span>
             </div>
           )}
         </form.Field>
@@ -122,14 +192,23 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
             <div className="flex flex-col gap-2">
               <Label htmlFor={id + "-description"}>Описание</Label>
               <TextArea
+                aria-invalid={!!blankError(field.state.value)}
+                aria-describedby={id + "-description-error"}
                 id={id + "-description"}
-                placeholder="Укажите, какой документ нужно загрузить"
+                placeholder="Что нужно сделать?"
                 required
                 maxLength={4000}
                 value={field.state.value}
                 onChange={(e) => field.handleChange(e.target.value)}
                 onBlur={field.handleBlur}
               />
+              <span
+                className="text-red text-sm empty:hidden"
+                id={id + "-description-error"}
+                role="alert"
+              >
+                {blankError(field.state.value)}
+              </span>
             </div>
           )}
         </form.Field>
@@ -158,27 +237,22 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
               </RadioGroup>
               {field.state.value === "groups" && (
                 <form.Field name="groupNames">
-                  {(groups) => (
-                    <div className="flex flex-col gap-2">
-                      <Label htmlFor={id + "-group-names"}>Группы</Label>
-                      <Input
-                        id={id + "-group-names"}
-                        placeholder="Например, РИ-32, РИ-33"
-                        aria-describedby={id + "-groups-hint"}
-                        required
-                        value={groups.state.value}
-                        onChange={(e) => groups.handleChange(e.target.value)}
-                        onBlur={groups.handleBlur}
+                  {(selection) =>
+                    groups.isPending ? (
+                      <p role="status">Загрузка групп…</p>
+                    ) : groups.isError ? (
+                      <FetchError
+                        error={groups.error}
+                        retry={() => groups.refetch()}
                       />
-                      <p
-                        id={id + "-groups-hint"}
-                        className="text-sm text-dark-gray"
-                      >
-                        Введите названия групп как в профиле. Несколько групп
-                        укажите через запятую.
-                      </p>
-                    </div>
-                  )}
+                    ) : (
+                      <GroupPicker
+                        groups={groups.data}
+                        value={selection.state.value}
+                        onChange={selection.handleChange}
+                      />
+                    )
+                  }
                 </form.Field>
               )}
             </fieldset>
@@ -191,21 +265,24 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                 Шаблон документа
               </legend>
               <PdfPicker
+                disabled={publish.isPending}
                 files={field.state.value}
                 onChange={field.handleChange}
               />
             </fieldset>
           )}
         </form.Field>
-        <form.Subscribe
-          selector={(state) => details.safeParse(state.values).success}
-        >
-          {(ready) => (
+        <form.Subscribe selector={(state) => state.values}>
+          {(values) => (
             <Button
               type="submit"
               variant="primary"
               className="w-min"
-              disabled={!ready || publish.isPending}
+              disabled={
+                !details.safeParse(values).success ||
+                !validAudience(values) ||
+                publish.isPending
+              }
             >
               {publish.isPending ? "Публикация…" : "Опубликовать"}
             </Button>

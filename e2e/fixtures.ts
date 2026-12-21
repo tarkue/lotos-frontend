@@ -8,12 +8,21 @@ export const organization = {
   features: { lecture_summaries: false, theme_versions: false },
 };
 
-export async function mockSession(page: Page, roleId: number) {
+export async function mockSession(
+  page: Page,
+  roleId: number,
+  accessToken = "access_token-test",
+) {
   const url = new URL(`http://127.0.0.1:${process.env.PORT || 3411}`);
   await page.context().addCookies(
     ["access_token", "refresh_token", "role"].map((name) => ({
       name,
-      value: name === "role" ? String(roleId) : name + "-test",
+      value:
+        name === "access_token"
+          ? accessToken
+          : name === "role"
+            ? String(roleId)
+            : name + "-test",
       url: url.href,
     })),
   );
