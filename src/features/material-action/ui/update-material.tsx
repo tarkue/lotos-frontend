@@ -29,9 +29,8 @@ export const UpdateMaterial: React.FC<
       editDescription(homework);
       return;
     }
-    if (!material.module) return;
-
-    const moduleId = material.module.id;
+    const moduleId = material.module?.id ?? material.module_id;
+    if (!moduleId) return;
     const courseIdNum = Number.parseInt(courseId);
 
     // Сначала проверяем наличие теста — он может быть у материала любого типа

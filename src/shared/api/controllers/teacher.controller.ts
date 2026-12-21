@@ -254,6 +254,17 @@ export class TeacherClient extends BaseClient {
   }
 
   // Files
+  async createUpload(headers: Record<string, string>) {
+    const response = await this.client.post("/uploads", undefined, { headers });
+    const location = response.headers.location;
+    if (
+      typeof location !== "string" ||
+      !/^\/api\/uploads\/[a-f0-9-]{36}$/i.test(location)
+    )
+      throw new Error("Некорректный адрес загрузки");
+    return location.slice(4);
+  }
+
   async uploadFile(file: File, signal?: AbortSignal): Promise<FileResponseDTO> {
     const formData = new FormData();
     formData.append("file", file);
@@ -274,7 +285,7 @@ export class TeacherClient extends BaseClient {
   ): Promise<MaterialFileResponseDTO[]> {
     return await this.post(
       `/teacher/courses/${courseId}/modules/${moduleId}/materials/${materialId}/files`,
-      fileIds,
+      [...new Set(fileIds)],
     );
   }
 

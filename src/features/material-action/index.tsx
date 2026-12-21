@@ -45,6 +45,8 @@ export const FooterContentMaterialAction = (
     return (
       <div className="w-full flex justify-end gap-2 flex-col md:flex-row">
         {(props.material.has_tests ||
+          props.material.type === MaterialType.VIDEO ||
+          props.material.type === MaterialType.PRESENTATION ||
           props.material.type === MaterialType.TEXT ||
           props.homework) && <UpdateMaterial {...props} />}
       </div>

@@ -13,18 +13,12 @@ function EditorExample() {
   );
 }
 function UploadExample() {
-  const [files, setFiles] = useState<File[]>([]);
   return (
-    <div className="grid gap-3">
-      <UploadFile
-        accept="application/pdf"
-        formatHint="PDF до 10 МиБ"
-        onFilesChange={setFiles}
-      />
-      {files.map((file) => (
-        <p key={file.name}>{file.name}</p>
-      ))}
-    </div>
+    <UploadFile
+      accept="application/pdf"
+      maxSize={10 * 1024 * 1024}
+      formatHint="PDF до 10 МиБ"
+    />
   );
 }
 

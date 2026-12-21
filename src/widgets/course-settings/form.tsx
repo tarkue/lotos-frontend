@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 
 import { CourseProps } from "@/src/entity/course";
 import { api } from "@/src/shared/api";
@@ -7,7 +8,7 @@ import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
-import { UploadFile } from "@/src/shared/ui/upload-file";
+import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import z from "zod";
 
@@ -59,24 +60,7 @@ export const CourseSettingsForm = ({
     },
   });
 
-  const handleFilesChange = async (files: File[]) => {
-    if (files.length === 0) {
-      form.setFieldValue("img_url", "");
-      return;
-    }
-
-    try {
-      const uploadedFile = await api.teacher.uploadFile(files[0]);
-      const fileUrl = api.getFile(uploadedFile.file_url);
-      form.setFieldValue("img_url", fileUrl);
-    } catch {
-      toast({
-        title: "Ошибка загрузки",
-        description: "Не удалось загрузить изображение.",
-        variant: "error",
-      });
-    }
-  };
+  const [isUploading, setIsUploading] = useState(false);
 
   return (
     <form
@@ -84,7 +68,7 @@ export const CourseSettingsForm = ({
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await form.handleSubmit();
+        if (!isUploading) await form.handleSubmit();
       }}
     >
       <div className="flex flex-col gap-3 w-full">
@@ -92,10 +76,10 @@ export const CourseSettingsForm = ({
           <Typography.Body bold className="text-dark-gray select-none">
             Изображение курса
           </Typography.Body>
-          <UploadFile
-            onFilesChange={handleFilesChange}
-            accept="image/*"
-            maxSize={10 * 1024 * 1024}
+          <CoverUpload
+            initial={course.img_url}
+            onBusy={setIsUploading}
+            onChange={(url) => form.setFieldValue("img_url", url)}
           />
         </div>
         <form.AppField
@@ -118,7 +102,7 @@ export const CourseSettingsForm = ({
       </div>
       <div className="flex gap-1">
         <form.AppForm>
-          <form.Button type="submit" className="w-min">
+          <form.Button disabled={isUploading} type="submit" className="w-min">
             Изменить
           </form.Button>
         </form.AppForm>

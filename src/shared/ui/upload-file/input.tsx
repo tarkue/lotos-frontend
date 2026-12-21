@@ -1,5 +1,12 @@
 "use client";
-import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useId,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { InputProps } from "../input/props";
 import { Typography } from "../typography";
 import { cn } from "../../libs/utils";
@@ -33,23 +40,27 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
   ) => {
     const [files, setFiles] = useState<File[]>([]);
     const [isDragging, setIsDragging] = useState(false);
+    const hintId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
 
+    const [error, setError] = useState("");
     const validateFile = useCallback(
       (file: File) => {
         if (maxSize && file.size > maxSize) {
           return false;
         }
         if (accept) {
-          const acceptTypes = accept.split(",").map((t) => t.trim());
-          if (
-            acceptTypes.some((t) => file.type.startsWith(t.replace("/*", "")))
-          ) {
-            return true;
-          }
-          if (acceptTypes.includes(file.type)) {
-            return true;
-          }
+          return accept
+            .toLowerCase()
+            .split(",")
+            .some((value) => {
+              const type = value.trim();
+              if (type.startsWith("."))
+                return file.name.toLowerCase().endsWith(type);
+              return type.endsWith("/*")
+                ? file.type.startsWith(type.slice(0, -1))
+                : file.type === type;
+            });
         }
         return true;
       },
@@ -60,6 +71,11 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       (newFiles: FileList | File[]) => {
         if (disabled) return;
         const validFiles = Array.from(newFiles).filter(validateFile);
+        if (!multiple && newFiles.length > 1)
+          return setError("Выберите один файл.");
+        if (validFiles.length !== newFiles.length)
+          return setError("Проверьте формат и размер файлов.");
+        setError("");
         if (onFilesSelected) {
           onFilesSelected(validFiles);
           return;
@@ -131,10 +147,10 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
     }, [files, onFilesChange]);
 
     return (
-      <div className="flex flex-col gap-3 w-full">
+      <div className="flex min-w-0 flex-col gap-3 w-full">
         <div
           className={cn(
-            "flex flex-col gap-3 items-center justify-center border-light-gray min-h-[200px] h-[200px] rounded-3xl bg-base-raised relative border border-dashed cursor-pointer transition-colors",
+            "flex flex-col gap-3 items-center justify-center border-light-gray min-h-[200px] p-3 text-center focus:ring-2 focus:ring-primary focus:ring-offset-2 hover:border-primary rounded-3xl bg-base-raised relative border border-dashed cursor-pointer transition-colors",
             isDragging && "bg-base-primary/10 border-base-primary",
             isValid === false && "border-error",
             className,
@@ -143,6 +159,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           tabIndex={disabled ? -1 : 0}
           aria-disabled={disabled}
           aria-label="Выбрать файл"
+          aria-describedby={hintId}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -169,12 +186,16 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           <Typography.Body className="text-dark-gray">
             Перетащите файлы, нажмите для выбора или просто вставьте
           </Typography.Body>
-          <Typography.Caption className="text-light-gray">
-            {formatHint ??
-              (accept && `Допустимые форматы: ${accept}. До 10 МБ`)}
-          </Typography.Caption>
+          <span id={hintId} className="text-sm text-dark-gray break-all">
+            {formatHint ?? (accept && `Допустимые форматы: ${accept}`)}
+          </span>
         </div>
 
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
         {files.length > 0 && (
           <div className="flex flex-col gap-0 w-full pt-">
             {files.map((file, index) => (
@@ -193,7 +214,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
                 </div>
                 <Button
                   type="button"
-                  aria-label="Удалить файл"
+                  aria-label={`Удалить ${file.name}`}
                   onClick={() => removeFile(index)}
                   variant="ghost"
                   size="small"

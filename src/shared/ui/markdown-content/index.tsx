@@ -1,4 +1,5 @@
-import Markdown from "react-markdown";
+import { FileImage } from "../private-file";
+import Markdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
@@ -15,6 +16,26 @@ import { H5pActivity } from "./h5p";
 import { remarkVisualLineBreaks } from "./line-breaks";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github.css";
+
+function imageRenderer(
+  editor = false,
+  draggable = false,
+): NonNullable<Components["img"]> {
+  return function MarkdownImage({ src, alt, title }) {
+    return (
+      <FileImage
+        src={src}
+        alt={alt}
+        title={title}
+        tabIndex={editor ? 0 : undefined}
+        draggable={editor ? draggable : undefined}
+      />
+    );
+  };
+}
+const readImage = imageRenderer();
+const editImage = imageRenderer(true);
+const dragImage = imageRenderer(true, true);
 
 export function MarkdownContent({
   content,
@@ -51,19 +72,11 @@ export function MarkdownContent({
         ]}
         components={{
           table: ({ children }) => <Table>{children}</Table>,
-          ...(editorImages && {
-            img: ({ src, alt, title }) => (
-              // Markdown images have no dimensions until they load.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={src}
-                alt={alt ?? ""}
-                title={title}
-                tabIndex={0}
-                draggable={draggableImages}
-              />
-            ),
-          }),
+          img: editorImages
+            ? draggableImages
+              ? dragImage
+              : editImage
+            : readImage,
           input: () => null,
           li: ({ node, children, ...props }) => {
             const first = node?.children.find(
