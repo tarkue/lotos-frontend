@@ -213,6 +213,7 @@ for (const role of [1, 2])
       await page.goBack();
       await expect(page).toHaveURL(/course_id=42/);
       await expect(link).toBeFocused();
+      await expect(page.getByRole("table")).toHaveCount(0);
     },
   );
 test("длинный курс, пропуски оценок и локальная прокрутка", async ({
@@ -267,6 +268,7 @@ test("возврат из ближайших сроков не переноси�
   await expect(page.getByText("Учебный курс", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(link).toBeFocused();
+  await expect(page.getByRole("table")).toHaveCount(0);
 });
 test("нулевая активность группы и прокрутка длинного списка с клавиатуры", async ({
   page,
@@ -317,3 +319,54 @@ test("ученик без активности видит даты и отриц
     page.getByRole("row").nth(1).getByRole("cell").first(),
   ).toHaveText("Нет");
 });
+
+for (const width of [320, 390, 1440])
+  test(
+    "недели сохраняют даты, заголовки и позицию при возврате " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await mockSession(page, 1);
+      await page.goto("/dashboards?course_id=42&bucket=week");
+      await expect(
+        page
+          .getByRole("list", { name: "Долги" })
+          .getByText("Квадратные уравнения"),
+      ).toBeVisible();
+      await page.getByText("Данные по периодам").press("Enter");
+      const region = page.getByRole("region", {
+        name: "Показатели по периодам",
+      });
+      await region.focus();
+      await region.press("End");
+      await expect
+        .poll(() => region.evaluate((el) => el.scrollTop))
+        .toBeGreaterThan(0);
+      await region.evaluate((el) =>
+        el.scrollTo(el.scrollWidth, el.scrollHeight),
+      );
+      const position = () =>
+        region.evaluate((el) => [el.scrollLeft, el.scrollTop]);
+      const before = await position();
+      const date = region.getByRole("rowheader").last();
+      const heading = region.getByRole("columnheader").last();
+      const last = region.getByRole("cell").last();
+      const bounds = (await region.boundingBox())!;
+      expect((await date.boundingBox())!.x).toBeCloseTo(bounds.x, 0);
+      expect((await heading.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
+      await expect(last).toHaveText("80%");
+      await expect(date).toBeInViewport();
+      await expect(heading).toBeInViewport();
+      const link = page
+        .getByRole("list", { name: "Курсы", exact: true })
+        .getByRole("link");
+      await link.press("Enter");
+      await expect(
+        page.getByText("Учебный курс", { exact: true }),
+      ).toBeVisible();
+      await page.goBack();
+      await expect(link).toBeFocused();
+
+      await expect(region).toBeVisible();
+      await expect.poll(position).toEqual(before);
+    },
+  );

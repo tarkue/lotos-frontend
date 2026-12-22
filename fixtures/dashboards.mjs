@@ -58,7 +58,7 @@ export function dashboard(view, bucket = "day", course, empty = false) {
   const material = {
     course_id: list[0]?.course_id ?? 41,
     material_id: 1,
-    title: "Композиция и цвет",
+    title: course === "42" ? "Квадратные уравнения" : "Композиция и цвет",
   };
   const time = "2026-12-24T10:00:00Z";
   const task = {
@@ -168,7 +168,7 @@ export function dashboard(view, bucket = "day", course, empty = false) {
             ...task,
             entity_id: 3,
             kind: "test",
-            title: "Основы типографики",
+            title: course === "42" ? "Свойства функций" : "Основы типографики",
             exhausted: true,
           },
         ],

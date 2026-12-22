@@ -24,7 +24,9 @@ function Preview({
   empty?: boolean;
   state?: string;
 }) {
-  const [bucket, setBucket] = useState<Bucket>("day");
+  const [bucket, setBucket] = useState<Bucket>(
+    state === "weekly" ? "week" : "day",
+  );
   const [course, setCourse] = useState("");
   const [status, setStatus] = useState(state);
   const data =
@@ -102,4 +104,12 @@ export const InactiveGroup: StoryObj = {
 
 export const InactiveStudent: StoryObj = {
   render: () => <Preview view="student" state="inactive" />,
+};
+
+export const WeeklyDetails: StoryObj = {
+  render: () => <Preview view="student" state="weekly" />,
+  parameters: { viewport: { defaultViewport: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector("summary")?.click();
+  },
 };

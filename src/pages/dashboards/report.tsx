@@ -374,6 +374,18 @@ function Timeline({
   selected?: Bucket;
   busy?: boolean;
 }) {
+  const periodsRegion = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const position = window.history.state?.dashboardPeriods;
+    const region = periodsRegion.current;
+    const details = region?.closest("details");
+    if (!position || !region || !details) return;
+    details.open = true;
+    region.scrollTo(position.left, position.top);
+    const state = { ...window.history.state };
+    delete state.dashboardPeriods;
+    window.history.replaceState(state, "");
+  }, []);
   const personal = !("students" in d);
   const value = (p: AcademicDashboard["timeline"][number]) =>
     personal ? p.average_grade : p.active_students;
@@ -458,13 +470,17 @@ function Timeline({
             <div
               tabIndex={0}
               role="region"
+              id="dashboard-periods"
+              ref={periodsRegion}
               aria-label="Показатели по периодам"
               className="max-h-80 overflow-auto focus:ring-2 focus:ring-primary"
             >
-              <table className="min-w-96 w-full text-left text-sm [&_th]:p-2 [&_td]:p-2">
-                <thead>
+              <table className="min-w-[30rem] w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_th]:p-2 [&_td]:p-2">
+                <thead className="sticky top-0 z-10 bg-primary-subtitle">
                   <tr>
-                    <th>Начало</th>
+                    <th className="sticky left-0 w-28 bg-primary-subtitle">
+                      Начало
+                    </th>
                     <th>{personal ? "Активность" : "Активные ученики"}</th>
                     <th>Средняя оценка</th>
                     <th>Средний результат тестов</th>
@@ -472,8 +488,11 @@ function Timeline({
                 </thead>
                 <tbody>
                   {d.timeline.map((p) => (
-                    <tr className="odd:bg-base-raised" key={p.period}>
-                      <th scope="row" className="whitespace-nowrap">
+                    <tr className="bg-white odd:bg-base-raised" key={p.period}>
+                      <th
+                        scope="row"
+                        className="sticky left-0 bg-inherit whitespace-nowrap"
+                      >
                         {p.period}
                       </th>
                       <td>

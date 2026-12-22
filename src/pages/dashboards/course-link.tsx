@@ -26,12 +26,20 @@ export function CourseLink({
       ref={ref}
       className={className}
       href={formatEndpoint(Endpoint.COURSE, [courseId])}
-      onNavigate={() =>
+      onNavigate={() => {
+        const table = document.getElementById("dashboard-periods");
+        const position = table?.closest("details")?.open
+          ? { left: table.scrollLeft, top: table.scrollTop }
+          : null;
         window.history.replaceState(
-          { ...window.history.state, dashboardFocus: id },
+          {
+            ...window.history.state,
+            dashboardFocus: id,
+            dashboardPeriods: position,
+          },
           "",
-        )
-      }
+        );
+      }}
     >
       {children}
     </Link>
