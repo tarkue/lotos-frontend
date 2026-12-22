@@ -212,7 +212,7 @@ test("при сбое чтения расшифровки остаётся пр�
   await page
     .getByRole("button", { name: "Открыть · Расшифровка" })
     .press("Enter");
-  await expect(page.getByText("Прежний текст")).toBeVisible();
+  await expect(page.getByText("Прежний текст", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Загрузить снова" }),
   ).toBeVisible();
