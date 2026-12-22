@@ -1,4 +1,5 @@
 "use client";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useState } from "react";
@@ -79,6 +80,7 @@ function History({ page, go }: { page: number; go: (page: number) => void }) {
   );
 }
 function Workspace() {
+  const {course}=useJournal();
   const [section, setSection] = useState("sessions"),
     [page, go] = useState(1);
   const lessons = useList<Lesson>(
@@ -87,6 +89,7 @@ function Workspace() {
   );
   return (
     <>
+      {lessons.isSuccess && <TeacherCourseSidebar courseId={course} />}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Журнал курса</h1>
         <div hidden={!lessons.data && page === 1 && section === "sessions"}>

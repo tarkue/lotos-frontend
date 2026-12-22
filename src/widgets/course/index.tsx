@@ -40,3 +40,5 @@ export const Course = ({ course }: CourseProps) => {
     </>
   );
 };
+
+export { TeacherCourseActions, TeacherCourseSidebar } from "./teacher-actions";

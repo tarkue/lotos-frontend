@@ -1,4 +1,5 @@
 "use client";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { replaceEqualDeep, useQuery } from "@tanstack/react-query";
@@ -157,6 +158,9 @@ function Workspace({
   }
   return (
     <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4 px-3 py-5 sm:px-6">
+      {course && draft && (
+        <TeacherCourseSidebar courseId={course} title={draft.content.title} />
+      )}
       <h1 className="text-2xl font-semibold">
         {course ? "Версии курса" : "Новый черновик"}
       </h1>

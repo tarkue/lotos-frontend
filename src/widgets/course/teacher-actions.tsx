@@ -1,33 +1,55 @@
 "use client";
-import { CourseProps } from "@/src/entity/course";
-import { CourseAction } from "@/src/features/course-action";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/src/shared/api/context/auth-context";
-import { RoleType } from "@/src/shared/api/enum/role-type.enum";
-import Link from "next/link";
+import { RoleType } from "@/src/shared/api/exports";
+import { SidebarNavigation, SidebarPortal } from "@/src/shared/ui/sidebar";
+import { Typography } from "@/src/shared/ui/typography";
 
-export const TeacherCourseActions: React.FC<CourseProps> = ({ course }) => {
-  const { role } = useAuth();
-  if (role !== RoleType.TEACHER && role !== RoleType.ADMIN) {
-    return <></>;
-  }
+export function TeacherCourseActions({ course }: { course: { id: number } }) {
+  const pathname = usePathname();
+  const { role, isLoading } = useAuth();
+  if (isLoading || (role !== RoleType.TEACHER && role !== RoleType.ADMIN))
+    return null;
+  return <CourseNavigation courseId={course.id} pathname={pathname} />;
+}
+
+export function CourseNavigation({
+  courseId,
+  pathname,
+}: {
+  courseId: number;
+  pathname: string | null;
+}) {
+  const root = "/catalog/courses/" + courseId;
+  const settings = root + "/settings/about";
   return (
-    <div className="flex w-full justify-between flex-col gap-3">
-      <CourseAction.OpenAbout course={course} />
-      {(role === RoleType.ADMIN || course.is_enrolled !== false) &&
-        [
-          { path: "journal", name: "Журнал курса" },
-          { path: "bank", name: "Банк вопросов" },
-          { path: "versions", name: "Версии курса" },
-        ].map(({ path, name }) => (
-          <Link
-            key={path}
-            href={`/catalog/${path}/${course.id}`}
-            className="rounded-lg px-3 py-3 text-center font-semibold text-dark-gray hover:bg-base-raised md:text-left"
-          >
-            {name}
-          </Link>
-        ))}
-      <CourseAction.OpenSettings course={course} />
-    </div>
+    <SidebarNavigation
+      label="Разделы курса"
+      current={pathname?.startsWith(root + "/settings/") ? settings : pathname}
+      items={[
+        [root, "О курсе"],
+        ["/catalog/journal/" + courseId, "Журнал курса"],
+        ["/catalog/bank/" + courseId, "Банк вопросов"],
+        ["/catalog/versions/" + courseId, "Версии курса"],
+        [settings, "Настройки курса"],
+      ]}
+    />
   );
-};
+}
+
+export function TeacherCourseSidebar({
+  courseId,
+  title,
+}: {
+  courseId: number;
+  title?: string;
+}) {
+  return (
+    <SidebarPortal>
+      <Typography.Subtitle className="px-3 text-black">
+        {title || "Курс №" + courseId}
+      </Typography.Subtitle>
+      <TeacherCourseActions course={{ id: courseId }} />
+    </SidebarPortal>
+  );
+}

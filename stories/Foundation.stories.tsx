@@ -1,3 +1,4 @@
+import { CourseNavigation } from "@/src/widgets/course/teacher-actions";
 import {
   SidebarNavigation,
   SidebarProvider,
@@ -143,3 +144,27 @@ export const SessionFailure = () => (
     </div>
   </div>
 );
+
+export const CourseSections = ({ pathname }: { pathname: string }) => (
+  <SidebarProvider>
+    <SidebarPortal>
+      <strong>Курс №42</strong>
+      <CourseNavigation courseId={42} pathname={pathname} />
+    </SidebarPortal>
+    <Container className="p-5">Разделы курса</Container>
+  </SidebarProvider>
+);
+CourseSections.args = { pathname: "/catalog/bank/42" };
+CourseSections.argTypes = {
+  pathname: {
+    control: "select",
+    options: [
+      "/catalog/courses/42",
+      "/catalog/journal/42",
+      "/catalog/bank/42",
+      "/catalog/versions/42",
+      "/catalog/courses/42/settings/about",
+      "/catalog/bank/420",
+    ],
+  },
+};

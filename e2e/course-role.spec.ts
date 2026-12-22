@@ -110,3 +110,19 @@ test("Отзыв прав при создании оставляет ввод и
   await expect(page).toHaveURL(/\/catalog\/courses\/42$/);
   expect(attempts).toBe(1);
 });
+
+test("Escape возвращает фокус на добавление модуля после Tab", async ({
+  page,
+}) => {
+  await mockSession(page, 2, "documents-teacher");
+  await page.goto("/catalog/courses/42");
+  const add = page.getByRole("button", { name: "Добавить модуль" });
+  await expect(add).toBeVisible();
+  await page.getByRole("link", { name: "Настройки курса" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(add).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+});
