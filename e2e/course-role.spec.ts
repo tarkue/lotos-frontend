@@ -113,7 +113,7 @@ test("Отзыв прав при создании оставляет ввод и
 
 test("Escape возвращает фокус на добавление модуля после Tab", async ({
   page,
-}) => {
+}, info) => {
   await mockSession(page, 2, "documents-teacher");
   await page.goto("/catalog/courses/42");
   const add = page.getByRole("button", { name: "Добавить модуль" });
@@ -123,6 +123,21 @@ test("Escape возвращает фокус на добавление моду�
   await expect(add).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
+  const close = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Закрыть", exact: true });
+  await expect(close).toBeVisible();
+  if (process.env.MODAL_PROOF)
+    await page.screenshot({
+      path:
+        "evidence/round2/foundation/" +
+        process.env.MODAL_PROOF +
+        "-modal-" +
+        info.project.name +
+        ".png",
+    });
+  const bounds = await close.boundingBox();
   await page.keyboard.press("Escape");
   await expect(add).toBeFocused();
+  expect(bounds).toMatchObject({ width: 44, height: 44 });
 });
