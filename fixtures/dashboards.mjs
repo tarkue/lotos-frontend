@@ -160,18 +160,26 @@ export function dashboard(view, bucket = "day", course, empty = false) {
     };
   return {
     ...academic,
-    debts: empty
-      ? []
-      : [
-          { ...task, due_at: null, revision_required: true },
-          {
-            ...task,
-            entity_id: 3,
-            kind: "test",
-            title: course === "42" ? "Свойства функций" : "Основы типографики",
-            exhausted: true,
-          },
-        ],
+    debts: list.flatMap(({ course_id }) => {
+      const algebra = course_id === 42;
+      const base = { ...task, course_id, material_id: algebra ? 2 : 1 };
+      return [
+        {
+          ...base,
+          entity_id: algebra ? 5 : 2,
+          title: algebra ? "Квадратные уравнения" : "Композиция и цвет",
+          due_at: null,
+          revision_required: true,
+        },
+        {
+          ...base,
+          entity_id: algebra ? 6 : 3,
+          kind: /** @type {const} */ ("test"),
+          title: algebra ? "Свойства функций" : "Основы типографики",
+          exhausted: true,
+        },
+      ];
+    }),
     deadlines: empty
       ? []
       : [{ ...task, entity_id: 4, title: "Итоговая работа" }],

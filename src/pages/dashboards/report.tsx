@@ -348,6 +348,9 @@ function Organization({ data: d }: { data: OrganizationDashboard }) {
       </section>
       <section className={panel}>
         <h2 className="mb-3 text-lg/6 font-semibold">Использование ИИ</h2>
+        <p className="mb-3 text-sm text-base-dark-gray">
+          Итого за всё время по сохранённым данным организации
+        </p>
         <Metrics
           items={{
             Тесты: a.tests,
@@ -473,9 +476,10 @@ function Timeline({
               id="dashboard-periods"
               ref={periodsRegion}
               aria-label="Показатели по периодам"
-              className="max-h-80 overflow-auto focus:ring-2 focus:ring-primary"
+              className="@container max-h-80 overflow-auto focus:ring-2 focus:ring-primary"
             >
-              <table className="min-w-[30rem] w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_th]:p-2 [&_td]:p-2">
+              {/* Keep the date and one, two or three complete metrics visible at the scroll limits. */}
+              <table className="w-[calc(300%-14rem)] @[21rem]:w-[calc(150%-3.5rem)] @[28rem]:w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_th]:p-2 [&_td]:p-2">
                 <thead className="sticky top-0 z-10 bg-primary-subtitle">
                   <tr>
                     <th className="sticky left-0 w-28 bg-primary-subtitle">

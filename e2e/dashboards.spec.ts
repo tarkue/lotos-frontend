@@ -10,8 +10,8 @@ test("ученик видит долги, меняет курс и шаг, от�
 }) => {
   await mockSession(page, 1);
   await page.goto("/dashboards");
-  await expect(page.getByText("Нужна доработка")).toBeVisible();
-  await expect(page.getByText("Попытки исчерпаны")).toBeVisible();
+  await expect(page.getByText("Нужна доработка")).toHaveCount(2);
+  await expect(page.getByText("Попытки исчерпаны")).toHaveCount(2);
   await expect(page.getByText("Практикум")).toBeVisible();
   const course = page.getByRole("combobox", { name: "Курс" });
   await course.focus();
@@ -81,6 +81,7 @@ test("организация без фильтров, повтор после с
   await page.goto("/dashboards");
   await page.getByRole("button", { name: "Повторить" }).press("Enter");
   await expect(page.getByText("Использование ИИ")).toBeVisible();
+  await expect(page.getByText(/Итого за всё время/)).toBeVisible();
   await expect(page.getByText("Зарезервировано")).toBeVisible();
   await expect(page.getByRole("combobox")).toHaveCount(0);
 });
@@ -353,6 +354,15 @@ for (const width of [320, 390, 1440])
       const bounds = (await region.boundingBox())!;
       expect((await date.boundingBox())!.x).toBeCloseTo(bounds.x, 0);
       expect((await heading.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
+      if (width === 390) {
+        const grade = (await region
+          .getByRole("columnheader")
+          .nth(2)
+          .boundingBox())!;
+        expect(grade.x).toBeGreaterThanOrEqual(
+          bounds.x + (await date.boundingBox())!.width - 1,
+        );
+      }
       await expect(last).toHaveText("80%");
       await expect(date).toBeInViewport();
       await expect(heading).toBeInViewport();
