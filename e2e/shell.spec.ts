@@ -400,3 +400,35 @@ test("Студент открывает вторую страницу курсо
     page.getByText("Семинар 1", { exact: true }).first(),
   ).toBeVisible();
 });
+
+test("Возврат в пустой каталог и сброс безрезультатного поиска", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  const toggle = banner.getByLabel("Меню", { exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+  await banner.getByRole("link", { name: "Мои курсы" }).click();
+  await expect(
+    page.getByRole("link", { name: "Создать черновик" }),
+  ).toBeVisible();
+  await banner.getByRole("link", { name: "Лотос" }).click();
+  await expect(page.getByText("В каталоге пока нет курсов.")).toBeVisible({
+    timeout: 4000,
+  });
+  const search = page.getByRole("searchbox");
+  await search.fill("zzzzzzzz");
+  await expect(
+    page.getByText("По вашему запросу ничего не найдено."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Сбросить поиск" }).press("Enter");
+  await expect(search).toHaveValue("");
+  await expect(page).toHaveURL(/\/catalog\/all$/);
+  await expect(page.getByText("В каталоге пока нет курсов.")).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue("zzzzzzzz");
+  await expect(
+    page.getByRole("link", { name: "Сбросить поиск" }),
+  ).toBeVisible();
+});

@@ -77,6 +77,19 @@ createServer((req, res) => {
     req.headers.authorization === "Bearer versions-demo"
   )
     return versionsFixture(req, res, send, pathname);
+  // The dashboard links to course 42. Course 43 has only a public preview.
+  if (req.method === "GET" && /^\/api\/(public\/courses|teacher\/courses|students\/my-courses)\/4[23]$/.test(pathname)) {
+    const id = Number(pathname.split("/").pop());
+    const course = { id, title: "Алгебра и начала математического анализа", description: "Учебный курс",
+      img_url: null, created_at: "2026-01-01T00:00:00Z" };
+    if (pathname.includes("/public/")) return send(200, course);
+    if (!authorized) return send(401, { detail: "Not authenticated" });
+    if (pathname.includes("/teacher/")) {
+      if (!admin && (!teacher || id !== 42)) return send(403, { detail: "Access denied" });
+      return send(200, { ...course, modules: [] });
+    }
+    return send(200, { ...course, modules: [], overall_progress: 70, completed_materials: 7, total_materials: 10 });
+  }
   // Local SSR fixtures for the role-specific destinations in the header.
   if (pathname === "/api/admin/users" && req.method === "GET") {
     if (!admin) return send(authorized ? 403 : 401, { detail: "Admin role required" });
