@@ -51,7 +51,13 @@ function ChannelRow({
     ? { ...channels, [save.variables.channel]: save.variables.checked }
     : channels;
   return (
-    <fieldset className="min-w-0 px-4 py-3 sm:px-6">
+    <fieldset
+      className="min-w-0 scroll-mt-(--header-height) px-4 py-3 sm:px-6"
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible"))
+          event.currentTarget.scrollIntoView({ block: "nearest" });
+      }}
+    >
       <legend className="sr-only">{events[kind]}</legend>
       <div className="grid items-center gap-2 sm:grid-cols-[1fr_45%]">
         <span aria-hidden className="font-semibold">

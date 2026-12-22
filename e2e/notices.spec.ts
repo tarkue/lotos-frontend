@@ -426,3 +426,41 @@ test("Повторный переход обновляет счётчик пос
   await expect(page.getByText("Непрочитанных нет")).toBeVisible();
   await expect(bell).toHaveText("", { timeout: 3000 });
 });
+
+test("Tab и Shift+Tab оставляют событие и канал в видимой части окна", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  await page.route("**/api/notifications**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/settings")
+        ? Object.fromEntries(
+            Object.keys(events).map((kind) => [
+              kind,
+              { in_app: true, email: false },
+            ]),
+          )
+        : { items: [], unread: 0, next_before_id: null },
+    }),
+  );
+  await page.goto("/notifications");
+  const settings = page.getByRole("button", { name: "Настройки", exact: true });
+  await settings.press("Enter");
+  const channels = page.getByRole("main").getByRole("checkbox");
+  const count = Object.keys(events).length * 2;
+  await expect(channels).toHaveCount(count);
+  const header = await page.getByRole("banner").boundingBox();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = key === "Tab" ? 0 : 1; i < count; i++) {
+      await page.keyboard.press(key);
+      const input = channels.nth(key === "Tab" ? i : count - 1 - i);
+      await expect(input).toBeFocused();
+      const bounds = await input.evaluate((el) => {
+        const row = el.closest("fieldset")!.getBoundingClientRect();
+        return { top: row.top, bottom: row.bottom, height: innerHeight };
+      });
+      expect(bounds.top).toBeGreaterThanOrEqual(header!.y + header!.height);
+      expect(bounds.bottom).toBeLessThanOrEqual(bounds.height);
+    }
+  }
+});
