@@ -1,0 +1,11 @@
+┌  Building storybook v11.0.3
+└  Storybook build completed successfully
+PASS 320px student Нужна доработка
+PASS 320px teacher На проверке
+PASS 320px organization Использование ИИ
+PASS 320px empty Нет данных за период
+PASS 320px loading Загрузка аналитики
+PASS 320px error-retry Повторить
+PASS 320px over-quota Лимит хранилища превышен
+PASS 320px single-period Динамика
+PASS 320px updating Обновление динамики

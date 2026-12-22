@@ -13,6 +13,7 @@ export enum Endpoint {
   ADMIN_DOCUMENTS = "/admin/documents",
   PROFILE_DOCUMENTS = "/profile/documents",
   PROFILE = "/profile",
+  DASHBOARDS = "/dashboards",
   PROGRESS = "/progress",
   PROGRESS_COURSE = `${PROGRESS}/{}`,
   RESET_PASSWORD = `${PROFILE}/reset-password`,
