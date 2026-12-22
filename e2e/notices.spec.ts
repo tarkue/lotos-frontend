@@ -1,3 +1,4 @@
+import { events } from "../src/entity/notice/events";
 import { test, expect, mockSession } from "./fixtures";
 
 const item = {
@@ -56,7 +57,9 @@ test("Счётчик, курсор, прочтение и фильтр", async (
   ).toBeVisible();
   await page.getByText("Показать ещё").click();
   await expect(page.getByText("Физика")).toBeVisible();
-  await expect(page.locator("#notice-8")).toBeFocused();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Физика" }),
+  ).toBeFocused();
   await page.getByRole("button", { name: /Прочитать.*Алгебра/ }).click();
   await expect(
     page.getByRole("link", { name: /Уведомления.*1/ }),
@@ -74,6 +77,7 @@ test("Счётчик, курсор, прочтение и фильтр", async (
 
 test("Настройки сохраняют оба канала и позволяют повторить запрос", async ({
   page,
+  hasTouch,
 }) => {
   await mockSession(page, 2);
   let attempts = 0;
@@ -107,7 +111,9 @@ test("Настройки сохраняют оба канала и позвол�
   const mail = page.getByText("Почта", { exact: true });
   const area = await mail.boundingBox();
   expect(area?.height).toBeGreaterThanOrEqual(44);
-  await mail.click({ position: { x: area!.width - 3, y: 3 } });
+  const position = { x: area!.width - 3, y: 3 };
+  if (hasTouch) await mail.tap({ position });
+  else await mail.click({ position });
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "Входящие" }).click();
   await page.getByRole("button", { name: "Настройки" }).click();
@@ -236,3 +242,225 @@ for (const mode of ["broadcast", "read-all", "settings"] as const) {
     },
   );
 }
+
+test("Колокольчик, сетка каталога и возврат из настроек", async ({
+  page,
+  hasTouch,
+}) => {
+  await mockSession(page, 1);
+  await page.route("**/api/notifications**", (route) => {
+    const url = route.request().url();
+    const json = url.endsWith("/settings")
+      ? { homework: { in_app: true, email: false } }
+      : url.endsWith("/unread-count")
+        ? { unread: 123 }
+        : {
+            items: [
+              {
+                ...item,
+                course_title: "Курс".repeat(80),
+                message: "Сообщение".repeat(55),
+              },
+            ],
+            unread: 123,
+            next_before_id: null,
+          };
+    return route.fulfill({ json });
+  });
+  await page.goto("/catalog/all");
+  const bell = page.getByRole("link", { name: /Уведомления.*123/ });
+  await expect(bell).toHaveText("99+");
+  const main = page.getByRole("main");
+  const widths = [320, 390, 768, 1024, 1159, 1160, 1440];
+  const positions = new Map<number, number>();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    const heading = await main
+      .getByRole("heading", { name: "Каталог курсов" })
+      .boundingBox();
+    positions.set(width, heading!.x);
+  }
+  if (hasTouch) {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await bell.tap();
+  } else await bell.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Уведомления" }),
+  ).toBeVisible();
+
+  await expect(bell).toHaveAttribute("aria-current", "page");
+  const settings = page.getByRole("button", { name: "Настройки", exact: true });
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    const heading = await main
+      .getByRole("heading", { name: "Уведомления" })
+      .boundingBox();
+    expect(heading!.x).toBe(positions.get(width));
+    expect(heading!.width).toBe(width - 2 * positions.get(width)!);
+    const hit = await bell.boundingBox();
+    expect(hit!.width).toBeGreaterThanOrEqual(44);
+    expect(hit!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.getByText("Курс".repeat(80))).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await settings.click();
+    const row = page.getByRole("group", { name: "Новое домашнее задание" });
+    await expect(row.getByRole("checkbox", { name: "В Лотосе" })).toBeChecked();
+    const title = await row.locator("span[aria-hidden]").first().boundingBox();
+    const mail = await row.getByText("Почта").boundingBox();
+    expect(mail!.height).toBeGreaterThanOrEqual(44);
+    expect(mail!.y >= title!.y + title!.height).toBe(width < 640);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    await bell.click();
+    await expect(
+      page.getByRole("button", { name: "Входящие" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/catalog\/all$/);
+  await expect(bell).not.toHaveAttribute("aria-current", "page");
+});
+
+test("Администратор повторяет загрузку настроек после отказа", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "documents-admin");
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let denied = true;
+  await page.route("**/api/notifications**", async (route) => {
+    const url = route.request().url();
+    if (!url.endsWith("/settings"))
+      return route.fulfill({
+        json: url.endsWith("count")
+          ? { unread: 0 }
+          : { items: [], unread: 0, next_before_id: null },
+      });
+    if (denied) {
+      await pending;
+      denied = false;
+      return route.fulfill({ status: 403, json: { detail: "Нет доступа" } });
+    }
+    const kinds = Object.keys(events);
+    return route.fulfill({
+      json: Object.fromEntries(
+        kinds.map((kind) => [
+          kind,
+          { in_app: kind !== "grade", email: kind === "grade" },
+        ]),
+      ),
+    });
+  });
+  await page.goto("/notifications");
+  await page.getByRole("button", { name: "Настройки", exact: true }).click();
+  await expect(page.getByText("Загрузка настроек…")).toBeVisible();
+  release();
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert")).toBeVisible();
+  await expect(main.getByRole("checkbox")).toHaveCount(0);
+  await main.getByRole("button", { name: "Повторить" }).press("Enter");
+  await expect(main.getByRole("checkbox")).toHaveCount(
+    Object.keys(events).length * 2,
+  );
+  const grade = main.getByRole("group", { name: "Оценка" });
+  await expect(grade.getByRole("checkbox", { name: "Почта" })).toBeChecked();
+  await expect(
+    grade.getByRole("checkbox", { name: "В Лотосе" }),
+  ).not.toBeChecked();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+});
+
+test("Ошибка входящих, повтор и возврат фокуса", async ({ page }) => {
+  await mockSession(page, 1);
+  let failed = false;
+  await page.route("**/api/notifications**", (route) => {
+    if (route.request().url().endsWith("count"))
+      return route.fulfill({ json: { unread: 1 } });
+    if (!failed) {
+      failed = true;
+      return route.fulfill({
+        status: 500,
+        json: { detail: "Ошибка загрузки" },
+      });
+    }
+    return route.fulfill({
+      json: { unread: 1, items: [item], next_before_id: null },
+    });
+  });
+  await page.goto("/notifications");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert")).toBeVisible();
+  await main.getByRole("button", { name: "Повторить" }).press("Enter");
+  await expect(main.getByText("Алгебра")).toBeVisible();
+  await expect(
+    main.getByRole("checkbox", { name: "Только непрочитанные" }),
+  ).toBeFocused();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+});
+
+test("Повторный переход обновляет счётчик после чтения в другой вкладке", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  let unread = 1;
+  await page.route("**/api/notifications**", (route) => {
+    const url = route.request().url();
+    return route.fulfill({
+      json: url.endsWith("/unread-count")
+        ? { unread }
+        : { items: unread ? [item] : [], unread, next_before_id: null },
+    });
+  });
+  await page.goto("/notifications");
+  await page.getByText("Только непрочитанные").click();
+  await expect(page.getByText("Алгебра")).toBeVisible();
+  const bell = page.getByRole("link", { name: /Уведомления/ });
+  await expect(bell).toHaveText("1");
+  unread = 0;
+  await bell.click();
+  await expect(page.getByText("Непрочитанных нет")).toBeVisible();
+  await expect(bell).toHaveText("", { timeout: 3000 });
+});
+
+test("Tab и Shift+Tab оставляют событие и канал в видимой части окна", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  await page.route("**/api/notifications**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/settings")
+        ? Object.fromEntries(
+            Object.keys(events).map((kind) => [
+              kind,
+              { in_app: true, email: false },
+            ]),
+          )
+        : { items: [], unread: 0, next_before_id: null },
+    }),
+  );
+  await page.goto("/notifications");
+  const settings = page.getByRole("button", { name: "Настройки", exact: true });
+  await settings.press("Enter");
+  const channels = page.getByRole("main").getByRole("checkbox");
+  const count = Object.keys(events).length * 2;
+  await expect(channels).toHaveCount(count);
+  const header = await page.getByRole("banner").boundingBox();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = key === "Tab" ? 0 : 1; i < count; i++) {
+      await page.keyboard.press(key);
+      const input = channels.nth(key === "Tab" ? i : count - 1 - i);
+      await expect(input).toBeFocused();
+      const bounds = await input.evaluate((el) => {
+        const row = el.closest("fieldset")!.getBoundingClientRect();
+        return { top: row.top, bottom: row.bottom, height: innerHeight };
+      });
+      expect(bounds.top).toBeGreaterThanOrEqual(header!.y + header!.height);
+      expect(bounds.bottom).toBeLessThanOrEqual(bounds.height);
+    }
+  }
+});
