@@ -28,13 +28,13 @@ const ModalContent = ({ course, owner }: CourseProps & { owner: number }) => {
     setPending(true);
     setError("");
     try {
-      const module = await api.teacher.createModule(course.id, {
+      const created = await api.teacher.createModule(course.id, {
         title: title.trim(),
         position: course.modules.length + 1,
       });
       close();
       router.push(
-        formatEndpoint(Endpoint.MODULE, [module.course_id, module.id]),
+        formatEndpoint(Endpoint.MODULE, [created.course_id, created.id]),
       );
     } catch (cause) {
       setError(getApiErrorMessage(cause));
