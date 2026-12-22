@@ -46,12 +46,12 @@ export const HeaderAction = () => {
 
   return (
     <div className="flex items-center gap-1 md:gap-4">
-      <div className="hidden md:block">
+      <div className="hidden min-[1160px]:block">
         <HeaderLinks />
       </div>
       <details
         ref={menu}
-        className="relative md:hidden"
+        className="relative min-[1160px]:hidden"
         onKeyDown={(event) => {
           if (event.key === "Escape" && event.currentTarget.open) {
             event.currentTarget.open = false;

@@ -1,0 +1,71 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { DashboardContent } from "@/src/pages/dashboards";
+import { dashboard, overQuotaDashboard } from "../e2e/dashboards.mjs";
+import type { ComponentProps } from "react";
+import { useState } from "react";
+type Bucket = ComponentProps<typeof DashboardContent>["bucket"];
+
+const meta = {
+  title: "Страницы/Аналитика",
+  parameters: { layout: "padded" },
+} satisfies Meta;
+export default meta;
+function Preview({
+  view,
+  empty = false,
+  state = "ready",
+}: {
+  view: ComponentProps<typeof DashboardContent>["view"];
+  empty?: boolean;
+  state?: string;
+}) {
+  const [bucket, setBucket] = useState<Bucket>("day");
+  const [course, setCourse] = useState("");
+  const [status, setStatus] = useState(state);
+  const data =
+    status === "quota"
+      ? overQuotaDashboard()
+      : dashboard(view, bucket, course, empty);
+  if ("timeline" in data && status === "single")
+    data.timeline = data.timeline.slice(1, 2);
+  if ("timeline" in data && status === "busy" && data.timeline[1])
+    data.timeline[1].average_grade = 0;
+  const overview = dashboard(view, bucket, undefined, empty);
+  return (
+    <div className="[overflow-wrap:anywhere]">
+      <DashboardContent
+        {...{ view, bucket, setBucket, course, setCourse }}
+        courses={Array.isArray(overview.courses) ? overview.courses : []}
+        busy={status === "busy"}
+        data={status === "loading" ? undefined : data}
+        error={status === "error" ? "Сервис временно недоступен" : undefined}
+        retry={() => setStatus("ready")}
+      />
+    </div>
+  );
+}
+export const Student: StoryObj = { render: () => <Preview view="student" /> };
+export const Teacher: StoryObj = { render: () => <Preview view="teacher" /> };
+export const Organization: StoryObj = {
+  render: () => <Preview view="organization" />,
+};
+export const Empty: StoryObj = {
+  render: () => <Preview view="student" empty />,
+};
+
+export const Loading: StoryObj = {
+  render: () => <Preview view="student" state="loading" />,
+};
+export const ErrorRetry: StoryObj = {
+  render: () => <Preview view="teacher" state="error" />,
+};
+export const OverQuota: StoryObj = {
+  render: () => <Preview view="organization" state="quota" />,
+};
+
+export const SinglePeriod: StoryObj = {
+  render: () => <Preview view="student" state="single" />,
+};
+export const Updating: StoryObj = {
+  render: () => <Preview view="student" state="busy" />,
+};

@@ -1,3 +1,4 @@
+import { dashboardFixture } from "./dashboards.mjs";
 import { themeFixture } from "./theme.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
@@ -26,6 +27,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (dashboardFixture(req, res, pathname, send)) return;
   if (themeFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (filesFixture(req, res, pathname, send)) return;

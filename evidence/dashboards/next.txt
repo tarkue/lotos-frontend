@@ -1,0 +1,3 @@
+ ✓ Compiled successfully in 11.2s
+ ✓ Generating static pages using 9 workers (23/23) in 747.8ms
+├ ○ /dashboards

@@ -15,6 +15,7 @@ const STUDENT_LINKS = [
     href: Endpoint.MY_COURSES,
   },
   { label: "Объявления", href: Endpoint.FEED },
+  { label: "Аналитика", href: Endpoint.DASHBOARDS },
   {
     label: "Прогресс",
     href: Endpoint.PROGRESS,
