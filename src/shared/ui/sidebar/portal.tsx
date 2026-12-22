@@ -1,22 +1,12 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSidebar } from "./provider";
 
-interface SidebarPortalProps {
-  children?: React.ReactNode;
-}
-export const SidebarPortal = ({ children }: SidebarPortalProps) => {
-  const { setOpened, setContent } = useSidebar();
+export function SidebarPortal({ children }: { children?: ReactNode }) {
+  const setContent = useSidebar();
   useEffect(() => {
-    if (children === undefined) return;
-
-    setOpened(true);
     setContent(children);
-
-    return () => {
-      setOpened(false);
-    };
-  }, [children, setContent, setOpened]);
-
+    return () => setContent(null);
+  }, [children, setContent]);
   return null;
-};
+}

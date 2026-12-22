@@ -76,6 +76,13 @@ createServer((req, res) => {
     req.headers.authorization === "Bearer versions-demo"
   )
     return versionsFixture(req, res, send, pathname);
+  // Local SSR fixtures for the role-specific destinations in the header.
+  if (pathname === "/api/teacher/courses" || pathname === "/api/students/my-courses") {
+    if (!authorized) return send(401, { detail: "Not authenticated" });
+    if (pathname === "/api/teacher/courses" && !teacher && !admin)
+      return send(403, { detail: "Teacher or admin role required" });
+    return send(200, { courses: [], total: 0, page: 1, page_size: 20, total_pages: 0 });
+  }
   if (pathname === "/api/users/profile" && authorized) {
     return send(200, {
       id: 1,

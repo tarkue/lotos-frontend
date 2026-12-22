@@ -1,28 +1,103 @@
 "use client";
-import { useAuth } from "@/src/shared/api/context/auth-context";
-import { useMemo } from "react";
-import { RoleLinksMap } from "./models";
+import { useEffect, useRef } from "react";
+import { Menu } from "lucide-react";
 import Link from "next/link";
+import { RoleType } from "@/src/shared/api/exports";
+import { cn } from "@/src/shared/libs/utils";
 import { buttonVariants } from "@/src/shared/ui/button/variants";
+import { RoleLinksMap } from "./models";
 
-export const HeaderLinks = () => {
-  const { role } = useAuth();
-  const links = useMemo(() => {
-    if (role === undefined) return RoleLinksMap.unauthorized;
-    return RoleLinksMap[role];
-  }, [role]);
+export function HeaderNavigation({
+  pathname,
+  role,
+}: {
+  pathname: string;
+  role?: RoleType;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const desktop = matchMedia("(min-width: 1160px)");
+    const close = (event: Event) => {
+      if (
+        menu.current &&
+        !menu.current.contains(
+          event.target instanceof Node ? event.target : null,
+        )
+      )
+        menu.current.open = false;
+    };
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", close);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", close);
+    };
+  }, []);
+  const links = (
+    role
+      ? (RoleLinksMap[role] ?? RoleLinksMap.unauthorized)
+      : RoleLinksMap.unauthorized
+  ).map(({ label, href }) => (
+    <Link
+      key={href}
+      href={href}
+      aria-current={
+        pathname === href
+          ? "page"
+          : pathname.startsWith(href + "/")
+            ? "location"
+            : undefined
+      }
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "small" }),
+        "min-h-11 justify-start hover:bg-base-raised font-semibold aria-[current]:bg-primary-subtitle aria-[current]:text-primary-hover",
+      )}
+    >
+      {label}
+    </Link>
+  ));
   return (
-    <ul className="flex gap-4 w-full">
-      {links.map((el, i) => (
-        <li key={i}>
-          <Link
-            href={el.href}
-            className={buttonVariants({ size: "small", variant: "ghost" })}
-          >
-            {el.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="min-w-0">
+      <nav
+        aria-label="Основное меню"
+        className="hidden min-[1160px]:flex gap-1"
+      >
+        {links}
+      </nav>
+      <details
+        ref={menu}
+        key={pathname}
+        className="min-[1160px]:hidden"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget))
+            e.currentTarget.open = false;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
+        }}
+      >
+        <summary
+          aria-label="Меню"
+          className="cursor-pointer list-none rounded-lg p-2.5 hover:bg-base-raised focus-visible:outline-primary-hover"
+        >
+          <Menu aria-hidden />
+        </summary>
+        <nav
+          aria-label="Основное меню"
+          onClick={(e) => {
+            if ((e.target as Element).closest("a") && menu.current) {
+              menu.current.open = false;
+              menu.current.querySelector("summary")?.focus();
+            }
+          }}
+          className="fixed right-3 w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2"
+        >
+          {links}
+        </nav>
+      </details>
+    </div>
   );
-};
+}

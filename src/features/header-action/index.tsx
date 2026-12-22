@@ -1,19 +1,37 @@
 "use client";
 import { NoticeLink } from "./ui/notice-link";
 
-import { Menu } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { Button } from "@/src/shared/ui/button";
 import { LoginRedirect } from "./ui/login-redirect";
 import { ProfileRedirect } from "./ui/profile-redirect";
-import { HeaderLinks } from "./ui/links";
+import { HeaderNavigation } from "./ui/links";
 
 const HeaderProfileLink = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, sessionError, checkAuth, isLoading } =
+    useAuth();
 
+  if (sessionError)
+    return (
+      <Button
+        variant="secondary"
+        size="small"
+        className="min-h-11"
+        loading={isLoading}
+        aria-label="Повторить проверку сессии"
+        onClick={() => void checkAuth().catch(() => undefined)}
+      >
+        Повторить
+      </Button>
+    );
   if (isAuthenticated === undefined) {
-    return <Button loading variant="ghost" size="small" />;
+    return (
+      <Button loading variant="ghost" size="small">
+        Проверяем сессию
+      </Button>
+    );
   }
 
   if (isAuthenticated) {
@@ -28,54 +46,13 @@ const HeaderProfileLink = () => {
   return <LoginRedirect />;
 };
 
+export { HeaderNavigation };
 export const HeaderAction = () => {
-  const menu = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const details = menu.current;
-      if (details?.open && !details.contains(event.target as Node)) {
-        details.open = false;
-      }
-    };
-
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    return () =>
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-  }, []);
-
+  const { role } = useAuth();
+  const pathname = usePathname() ?? "";
   return (
-    <div className="flex items-center gap-1 md:gap-4">
-      <div className="hidden min-[1160px]:block">
-        <HeaderLinks />
-      </div>
-      <details
-        ref={menu}
-        className="relative min-[1160px]:hidden"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && event.currentTarget.open) {
-            event.currentTarget.open = false;
-            event.currentTarget.querySelector("summary")?.focus();
-          }
-        }}
-      >
-        <summary
-          aria-label="Меню"
-          className="cursor-pointer list-none rounded-lg p-2"
-        >
-          <Menu aria-hidden="true" />
-        </summary>
-        <nav
-          aria-label="Основное меню"
-          className="absolute right-0 top-full w-max rounded-xl border border-base-border bg-white p-2 shadow-md [&_ul]:flex-col [&_ul]:gap-1"
-          onClick={(event) => {
-            if ((event.target as Element).closest("a") && menu.current)
-              menu.current.open = false;
-          }}
-        >
-          <HeaderLinks />
-        </nav>
-      </details>
+    <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+      <HeaderNavigation pathname={pathname} role={role} />
       <HeaderProfileLink />
     </div>
   );

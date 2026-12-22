@@ -7,6 +7,7 @@ import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { ProgressTeacherSidebar } from "@/src/widgets/progress-sidebar";
 import { ProgressTeacherTable } from "@/src/widgets/progress-table/teacher";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export async function fetchMyCourses(search?: string) {
@@ -21,7 +22,8 @@ export async function fetchCourseProgress(
   slug: string,
   page?: string,
 ) {
-  if (!slug && courses.total > 0) {
+  if (!slug && !courses.courses.length) return null;
+  if (!slug) {
     redirect(formatEndpoint(Endpoint.PROGRESS_COURSE, [courses.courses[0].id]));
   }
 
@@ -49,7 +51,7 @@ export default async function ProgressTeacherPage({
 
   return (
     <>
-      <ProgressTeacherSidebar courses={courses.courses} />
+      {progress && <ProgressTeacherSidebar courses={courses.courses} />}
       <Container
         component="main"
         variant="large"
@@ -60,11 +62,22 @@ export default async function ProgressTeacherPage({
             Общий прогресс
           </Typography.Heading>
           <Typography.Body className="text-light-gray">
-            Просматривайте информацию о прохождении каждого курса, проходимого
-            вами.
+            Следите за прогрессом учеников на ваших курсах.
           </Typography.Body>
         </div>
-        <ProgressTeacherTable data={progress} />
+        {progress ? (
+          <ProgressTeacherTable data={progress} />
+        ) : (
+          <p>
+            Пока нет курсов для просмотра прогресса.{" "}
+            <Link
+              className="text-primary-hover underline"
+              href={Endpoint.CREATED_COURSES}
+            >
+              Мои курсы
+            </Link>
+          </p>
+        )}
       </Container>
     </>
   );

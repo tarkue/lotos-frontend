@@ -7,6 +7,7 @@ import React, {
   useReducer,
   useRef,
 } from "react";
+import axios from "axios";
 import { api } from "..";
 import { subscribeToSessionChange } from "../utils/cookie-store";
 import { deleteClientSideCookie, setCookie } from "../../libs/cookie";
@@ -19,6 +20,7 @@ import {
 import { RoleType } from "../enum/role-type.enum";
 
 interface AuthState {
+  sessionError?: boolean;
   isAuthenticated?: boolean;
   role?: RoleType;
   isLoading: boolean;
@@ -28,7 +30,7 @@ interface AuthState {
 type AuthAction =
   | { type: "SET_LOADING"; payload: boolean }
   | { type: "SET_AUTH"; payload: { user: UserResponseDTO } }
-  | { type: "CLEAR_AUTH" }
+  | { type: "CLEAR_AUTH"; retry?: boolean }
   | { type: "SET_ERROR" };
 
 const authReducer = (state: AuthState, action: AuthAction): AuthState => {
@@ -44,6 +46,7 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
       };
     case "CLEAR_AUTH":
       return {
+        sessionError: action.retry,
         role: undefined,
         isAuthenticated: false,
         isLoading: false,
@@ -76,15 +79,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const cache = useQueryClient();
   const revision = useRef(0);
-  const clear = useCallback(() => {
-    revision.current++;
-    cache.clear();
-    deleteClientSideCookie("role");
-    dispatch({ type: "CLEAR_AUTH" });
-  }, [cache]);
+  const clear = useCallback(
+    (retry = false) => {
+      revision.current++;
+      cache.clear();
+      deleteClientSideCookie("role");
+      dispatch({ type: "CLEAR_AUTH", retry });
+    },
+    [cache],
+  );
 
   const checkAuth = useCallback(async () => {
     const current = ++revision.current;
+    dispatch({ type: "SET_LOADING", payload: true });
     const session = api.auth.tokenStorage.getSessionId();
     const sameLogin = () => session === api.auth.tokenStorage.getSessionId();
     if (!api.isAuthenticated()) {
@@ -103,8 +110,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       dispatch({ type: "SET_AUTH", payload: { user } });
     } catch (error) {
       if (current === revision.current) {
-        if (sameLogin()) clear();
-        else dispatch({ type: "CLEAR_AUTH" });
+        if (sameLogin()) {
+          const status = axios.isAxiosError(error)
+            ? error.response?.status
+            : undefined;
+          clear(
+            axios.isAxiosError(error) &&
+              api.isAuthenticated() &&
+              (!status || status >= 500 || status === 429),
+          );
+        } else dispatch({ type: "CLEAR_AUTH" });
       }
       throw error;
     }
@@ -153,7 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       cache.clear();
       location.reload();
     });
-    window.addEventListener("lotos:logout", clear);
+    const onLogout = () => clear();
+    window.addEventListener("lotos:logout", onLogout);
     void checkAuth().catch(() => undefined);
     const invalidate = () => {
       revision.current++;
@@ -161,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       invalidate();
       unsubscribe?.();
-      window.removeEventListener("lotos:logout", clear);
+      window.removeEventListener("lotos:logout", onLogout);
     };
   }, [cache, checkAuth, clear]);
 

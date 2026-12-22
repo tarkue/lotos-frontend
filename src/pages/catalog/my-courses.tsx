@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CourseAction } from "@/src/features/course-action";
 import { api } from "@/src/shared/api";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
@@ -17,17 +18,25 @@ export async function fetchMyCourses() {
 export default async function MyCoursePage() {
   const { courses } = await fetchMyCourses();
 
-  if (courses.length === 0) {
-    return (
-      <Typography.Body className="text-base-300 text-center w-full">
-        <strong>Здесь пока ничего нет</strong>
-      </Typography.Body>
-    );
-  }
   return (
-    <CourseCatalog.List
-      courses={courses}
-      action={CourseAction.ProgressPercentage}
-    />
+    <>
+      <Typography.Heading>Мои курсы</Typography.Heading>
+      {courses.length ? (
+        <CourseCatalog.List
+          courses={courses}
+          action={CourseAction.ProgressPercentage}
+        />
+      ) : (
+        <Typography.Body className="text-dark-gray">
+          Здесь пока ничего нет.{" "}
+          <Link
+            className="text-primary-hover underline"
+            href={Endpoint.ALL_COURSES}
+          >
+            В каталог курсов
+          </Link>
+        </Typography.Body>
+      )}
+    </>
   );
 }
