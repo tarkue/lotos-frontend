@@ -45,6 +45,19 @@ export function CoursePicker({
             overflowWrap: "anywhere",
           }),
         }}
+        screenReaderStatus={({ count }) => "Найдено вариантов: " + count}
+        ariaLiveMessages={{
+          guidance: ({ context }) =>
+            context === "menu"
+              ? "Стрелки вверх и вниз перемещают по списку. Enter выбирает, Escape закрывает список."
+              : "Введите название или нажмите стрелку вниз для выбора.",
+          onChange: ({ label, labels }) =>
+            label || labels.length
+              ? "Выбрано: " + (label || labels.join(", "))
+              : "",
+          onFilter: ({ resultsMessage }) => resultsMessage,
+          onFocus: ({ label, isAppleDevice }) => (isAppleDevice ? label : ""),
+        }}
         placeholder="Выберите курс"
         noOptionsMessage={() => "Курсы не найдены"}
         aria-invalid={!!error}

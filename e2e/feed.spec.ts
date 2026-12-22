@@ -599,3 +599,83 @@ for (const name of ["Изменить", "Удалить", "Создать"]) {
     expect(writes).toEqual([]);
   });
 }
+
+test("Назад из каталога восстанавливает курс и поиск ленты", async ({
+  page,
+}) => {
+  await feedSession(page, 3);
+  await page.route("**/api/posts/**", (route) =>
+    route.fulfill({ json: { posts: [post], total: 1, total_pages: 1 } }),
+  );
+  await page.goto("/feed");
+  await selectPhysics(page);
+  await page.getByRole("searchbox").fill("Консультация");
+  const searched = page.waitForRequest(
+    (r) => new URL(r.url()).searchParams.get("q") === "Консультация",
+  );
+  await page.getByRole("searchbox").press("Enter");
+  await searched;
+  const menu = page.getByLabel("Меню", { exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "Каталог курсов", exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/all/);
+  await page.goBack();
+  await expect(page.getByRole("region", { name: "Фильтры" })).toContainText(
+    "Физика",
+  );
+  await expect(page.getByRole("searchbox")).toHaveValue("Консультация");
+  await page.getByRole("button", { name: "Создать" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Физика");
+});
+
+test("Администратор в режиме курсов явно подтверждает адресата", async ({
+  page,
+}) => {
+  await feedSession(page, 3);
+  let sent = false;
+  await page.route("**/api/posts/**", (route) => {
+    const req = route.request();
+    if (req.method() === "POST") {
+      expect(req.postDataJSON()).toEqual({
+        audience: "course",
+        course_id: 7,
+        title: post.title,
+        body: post.body,
+      });
+      sent = true;
+      return route.fulfill({ status: 201, json: post });
+    }
+    return route.fulfill({
+      json: {
+        posts: sent ? [post] : [],
+        total: Number(sent),
+        total_pages: Number(sent),
+      },
+    });
+  });
+  await page.goto("/feed");
+  await page.getByRole("button", { name: "По курсам" }).click();
+  await page.getByRole("button", { name: "Создать" }).click();
+  await page.getByLabel("Заголовок").fill(post.title);
+  await page.getByLabel("Текст объявления").fill(post.body);
+  const publish = page.getByRole("button", { name: "Опубликовать" });
+  await publish.click();
+  const picker = page.getByRole("combobox", { name: "Кому показать" });
+  await expect(picker).toHaveAccessibleErrorMessage("Выберите курс");
+  expect(sent).toBe(false);
+  await picker.press("ArrowDown");
+  const status = page.getByRole("dialog").getByRole("log");
+  await expect(status).toContainText("Стрелки");
+  await expect(
+    page.getByRole("option", { name: "Всем в организации" }),
+  ).toBeVisible();
+  await picker.fill("xyz");
+  await expect(status).toContainText("Найдено вариантов: 0");
+  await picker.fill("Физ");
+  await picker.press("Enter");
+  await expect(status).toContainText("Выбрано: Физика");
+  await publish.click();
+  await expect(page.getByRole("article")).toContainText("Физика");
+  await page.getByRole("button", { name: "Изменить" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Физика");
+});

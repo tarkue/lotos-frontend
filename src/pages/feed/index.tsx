@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@/src/shared/api";
@@ -34,7 +34,8 @@ export function FeedPage() {
         </Link>
       </main>
     );
-  return <Feed key={user.id + "-" + role} userId={user.id} role={role} />;
+  const key = user.id + "-" + role;
+  return <Feed key={key} historyKey={key} userId={user.id} role={role} />;
 }
 const choices = [
   [undefined, "Все"],
@@ -46,13 +47,28 @@ export function Feed({
   userId,
   role,
   source = postsClient,
+  historyKey,
 }: {
   userId: number;
   role: RoleType;
   source?: FeedSource;
+  historyKey?: string;
 }) {
-  const [filters, setFilters] = useState<Filters>({ page: 1 });
-  const [search, setSearch] = useState("");
+  // Store applied filters on this history entry, scoped to the signed-in role.
+  const [filters, setFilters] = useState<Filters>(() => {
+    const saved = typeof window !== "undefined" && window.history.state?.feed;
+    return historyKey && saved?.key === historyKey
+      ? saved.filters
+      : { page: 1 };
+  });
+  const [search, setSearch] = useState(filters.q ?? "");
+  useEffect(() => {
+    if (!historyKey) return;
+    window.history.replaceState(
+      { ...window.history.state, feed: { key: historyKey, filters } },
+      "",
+    );
+  }, [filters, historyKey]);
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState("");
   const allButton = useRef<HTMLButtonElement>(null);
@@ -143,7 +159,7 @@ export function Feed({
         </h1>
         {(admin || (teacher && items.length > 0)) && (
           <Button
-            className={wrap}
+            className="min-h-11"
             onClick={(event) =>
               openEditor({ mode: "create" }, event.currentTarget)
             }
@@ -305,7 +321,10 @@ export function Feed({
           action={action}
           courses={items}
           role={role}
-          initialCourse={filters.course_id}
+          initialTarget={
+            filters.course_id?.toString() ??
+            (admin && filters.audience !== "course" ? "global" : "")
+          }
           onClose={closeEditor}
           onSuccess={saved}
         />

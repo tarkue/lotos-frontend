@@ -15,7 +15,7 @@ export function Editor({
   action,
   courses,
   role,
-  initialCourse,
+  initialTarget,
   onClose,
   onSuccess,
 }: {
@@ -23,7 +23,7 @@ export function Editor({
   action: Action;
   courses: Course[];
   role: RoleType;
-  initialCourse?: number;
+  initialTarget: string;
   onClose: () => void;
   onSuccess: (created?: Post) => void;
 }) {
@@ -37,9 +37,7 @@ export function Editor({
   const removing = action.mode === "delete";
   const [title, setTitle] = useState(post?.title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
-  const [defaultTarget] = useState(
-    initialCourse?.toString() ?? (admin ? "global" : ""),
-  );
+  const [defaultTarget] = useState(initialTarget);
   const [target, setTarget] = useState(defaultTarget);
   const [confirm, setConfirm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -126,6 +124,15 @@ export function Editor({
           }}
         >
           <h2 className="mb-5 text-xl font-semibold">{heading}</h2>
+          {post && (
+            <p className="mb-4 text-sm/5 text-dark-gray [overflow-wrap:anywhere]">
+              Кому показано:{" "}
+              {post.audience === "global"
+                ? "Всем в организации"
+                : (courses.find((course) => course.id === post.course_id)
+                    ?.title ?? "Курс №" + post.course_id)}
+            </p>
+          )}
           {removing ? (
             <p className="[overflow-wrap:anywhere]">
               «{post?.title}» исчезнет из ленты. Восстановить объявление нельзя.

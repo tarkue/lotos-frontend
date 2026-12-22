@@ -66,7 +66,7 @@ const courses = [
   { id: 7, title: "Основы физики" },
   { id: 8, title: "Математика" },
 ];
-function Demo({ empty = false, student = false }) {
+function Demo({ empty = false, student = false, denied = false }) {
   const [client] = useState(() => new QueryClient());
   const [source] = useState(() => {
     let posts: Post[] = empty
@@ -100,6 +100,7 @@ function Demo({ empty = false, student = false }) {
         };
       },
       create: async (data) => {
+        if (denied) throw new Error("Нет прав на публикацию");
         const item = { ...post, ...data, id: next++ };
         posts = [item, ...posts];
         return item;
@@ -151,3 +152,38 @@ export const Author: Story = {
 };
 export const Empty: Story = { render: () => <Demo empty /> };
 export const Reader: Story = { render: () => <Demo student /> };
+
+export const ChooseRecipient: Story = {
+  render: () => <Demo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "По курсам" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Создать" }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Опубликовать" }),
+    );
+    await canvas.findByText("Выберите курс", { selector: "p" });
+  },
+};
+export const PublishError: Story = {
+  render: () => <Demo denied />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Создать" }),
+    );
+    await userEvent.type(await canvas.findByLabelText("Заголовок"), post.title);
+    await userEvent.type(
+      await canvas.findByLabelText("Текст объявления"),
+      post.body,
+    );
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Опубликовать" }),
+    );
+    await canvas.findByRole("alert");
+  },
+};
