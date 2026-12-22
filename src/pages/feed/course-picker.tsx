@@ -1,3 +1,4 @@
+import { Select } from "@/src/shared/ui/select";
 import type { Course } from "./api";
 export function CoursePicker({
   courses,
@@ -5,44 +6,58 @@ export function CoursePicker({
   onChange,
   filter = false,
   global = false,
-  invalid = false,
+  disabled = false,
+  error,
 }: {
   courses: Course[];
   value: string;
   onChange: (value: string) => void;
   filter?: boolean;
   global?: boolean;
-  invalid?: boolean;
+  disabled?: boolean;
+  error?: string;
 }) {
   const id = filter ? "filter-course" : "post-course";
+  const options = courses.map(({ id, title }) => ({
+    value: String(id),
+    label: title,
+  }));
+  if (filter) options.unshift({ value: "", label: "Все курсы" });
+  if (global) options.unshift({ value: "global", label: "Всем в организации" });
   return (
     <div className="grid min-w-0 gap-1">
       <label htmlFor={id} className="text-sm/5 font-semibold">
         {filter ? "Курс" : "Кому показать"}
       </label>
-      <select
-        className="min-h-12 w-full min-w-0 rounded-lg border border-base-border bg-white px-3 focus:outline-primary-hover"
-        id={id}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? "course-error" : undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {global && <option value="global">Всем в организации</option>}
-        {!global && (
-          <option disabled={!filter} value="">
-            {filter ? "Все курсы" : "Выберите курс"}
-          </option>
-        )}
-        {courses.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.title}
-          </option>
-        ))}
-      </select>
-      {invalid && (
+      <Select
+        isDisabled={disabled}
+        blurInputOnSelect={false}
+        inputId={id}
+        instanceId={id}
+        className="min-w-0"
+        styles={{
+          control: (base) => ({ ...base, minHeight: 44 }),
+          option: (base) => ({
+            ...base,
+            minHeight: 44,
+            display: "flex",
+            alignItems: "center",
+            overflowWrap: "anywhere",
+          }),
+        }}
+        placeholder="Выберите курс"
+        noOptionsMessage={() => "Курсы не найдены"}
+        aria-invalid={!!error}
+        aria-errormessage={error ? "course-error" : undefined}
+        options={options}
+        value={options.find((option) => option.value === value) ?? null}
+        onChange={(option) => {
+          if (option) onChange(option.value);
+        }}
+      />
+      {error && (
         <p id="course-error" role="alert">
-          Выберите курс
+          {error}
         </p>
       )}
     </div>
