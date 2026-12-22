@@ -1,3 +1,4 @@
+import { organizations } from "./organizations.mjs";
 import { themeFixture } from "./theme.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
@@ -26,6 +27,11 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (
+    pathname === "/api/organizations-qa" ||
+    pathname === "/api/organization/subscription" ||
+    pathname.startsWith("/api/admin/tenants")
+  ) return organizations(req, res, pathname, send);
   if (themeFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (filesFixture(req, res, pathname, send)) return;

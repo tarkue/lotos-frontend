@@ -9,3 +9,5 @@ export const Tab = {
 };
 
 export type { TabModel } from "./models/tab.model";
+
+export { TabElementVariant } from "./element/variant";
