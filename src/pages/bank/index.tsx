@@ -71,7 +71,7 @@ function Workspace({ course }: { course: number }) {
   }
   return (
     <>
-      {list.isSuccess && <TeacherCourseSidebar courseId={course} />}
+      <TeacherCourseSidebar courseId={course} ready={list.isSuccess} />
       <h1 className="text-3xl font-semibold tracking-tight">Банк вопросов</h1>
       <div className="flex flex-wrap gap-2">
         {["Вопросы", "Аналитика"].map((s, i) => (
@@ -297,7 +297,11 @@ export default function Bank({ course }: { course: number }) {
       ) : !(role === RoleType.TEACHER || role === RoleType.ADMIN) ? (
         <h1 role="alert">Нет доступа к банку вопросов</h1>
       ) : (
-        <AuthorizedBank key={user.id} user={user.id} course={course} />
+        <AuthorizedBank
+          key={`${user.id}:${role}:${course}`}
+          user={user.id}
+          course={course}
+        />
       )}
     </main>
   );

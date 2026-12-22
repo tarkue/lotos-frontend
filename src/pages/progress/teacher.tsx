@@ -1,7 +1,10 @@
 import { api } from "@/src/shared/api";
 import { PaginatedCoursesResponseDTO } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
+import {
+  loadRestrictedPage,
+  sfwr,
+} from "@/src/shared/libs/server-fetch-with-refresh";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
@@ -45,9 +48,25 @@ export default async function ProgressTeacherPage({
 }) {
   const slug = await params;
   const { p } = await searchParams;
-  const courses = await fetchMyCourses();
-
-  const progress = await fetchCourseProgress(courses, slug?.slug, p);
+  const result = await loadRestrictedPage(async () => {
+    const courses = await fetchMyCourses();
+    const progress = await fetchCourseProgress(courses, slug?.slug, p);
+    return { courses, progress };
+  });
+  if (!result)
+    return (
+      <Container component="main" className="flex flex-col gap-3 py-9">
+        <Typography.Heading>Общий прогресс</Typography.Heading>
+        <p role="alert">Нет доступа к прогрессу учеников.</p>
+        <Link
+          className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
+          href={Endpoint.ALL_COURSES}
+        >
+          В каталог курсов
+        </Link>
+      </Container>
+    );
+  const { courses, progress } = result;
 
   return (
     <>
