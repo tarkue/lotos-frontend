@@ -1,4 +1,5 @@
 "use client";
+import { useRef } from "react";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 import { Button } from "@/src/shared/ui/button";
 import { useModals } from "@/src/shared/ui/modal";
@@ -14,6 +15,7 @@ import { Icon } from "@/src/shared/ui/icon";
 export const UpdateMaterial: React.FC<
   MaterialActionProps & { homework?: HomeworkResponseDTO }
 > = ({ material, courseId, homework }) => {
+  const editButton = useRef<HTMLButtonElement>(null);
   const { addModal } = useModals();
 
   function editDescription(assignment: HomeworkResponseDTO) {
@@ -42,6 +44,7 @@ export const UpdateMaterial: React.FC<
         scrollContent: false,
         fields: (
           <EditTestForm
+            onSaved={() => editButton.current?.focus()}
             material={material}
             courseId={courseIdNum}
             moduleId={moduleId}
@@ -96,6 +99,7 @@ export const UpdateMaterial: React.FC<
         </Button>
       )}
       <Button
+        ref={editButton}
         aria-label="Редактировать материал"
         variant="ghost"
         size="small"

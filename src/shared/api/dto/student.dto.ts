@@ -1,3 +1,4 @@
+import type { AttemptRules } from "./attempt-rules";
 import { ApplicationStatus } from "../enum/application-status.enum";
 import { MaterialType } from "../enum/material-type.enum";
 import { QuestionType } from "../enum/question-type.enum";
@@ -128,6 +129,9 @@ export interface TestBriefInfoDTO {
 }
 
 export interface TestForStudentDTO {
+  rules: AttemptRules;
+  attempt_id: number | null;
+  deadline_at: string | null;
   id: number;
   title: string;
   num_questions: number;
@@ -158,6 +162,7 @@ export interface TestAttemptResponseDTO {
   passed?: boolean | null;
   attempt_number: number;
   started_at: string;
+  deadline_at?: string | null;
   finished_at?: string | null;
   blocked_until?: string | null;
   current_question_id?: number | null;
@@ -197,6 +202,7 @@ export interface TestAttemptWithBlockResponseDTO {
   passed?: boolean | null;
   attempt_number: number;
   started_at: string;
+  deadline_at?: string | null;
   finished_at?: string | null;
   blocked_until?: string | null;
   current_question_id?: number | null;
@@ -214,6 +220,7 @@ export interface TestAttemptWithFeedbackResponseDTO {
   passed?: boolean | null;
   attempt_number: number;
   started_at: string;
+  deadline_at?: string | null;
   finished_at?: string | null;
   blocked_until?: string | null;
   current_question_id?: number | null;
@@ -229,9 +236,10 @@ export interface TestResultResponseDTO {
   test_title: string;
   attempt_number: number;
   started_at: string;
+  deadline_at?: string | null;
   finished_at?: string | null;
   total_questions: number;
-  correct_answers: number;
+
   score?: number | null;
   passed?: boolean | null;
   questions_results: QuestionResultDTO[];
@@ -240,11 +248,12 @@ export interface TestResultResponseDTO {
 export interface QuestionResultDTO {
   question_id: number;
   question_text: string;
-  student_answer?: Record<string, string> | null;
-  correct_option_ids: number[];
-  is_correct: boolean;
+  options: TestOptionForStudentDTO[];
+  student_answer?: { text?: string; selected_option_ids?: number[] } | null;
+  correct_option_ids: number[] | null;
+  is_correct: boolean | null;
   hint_used: boolean;
-  partial_score: number;
+  partial_score: number | null;
   hint_text: string | null;
 }
 
@@ -254,6 +263,7 @@ export interface MyTestAttemptSummaryDTO {
   test_title: string;
   attempt_number: number;
   started_at: string;
+  deadline_at?: string | null;
   finished_at?: string | null;
   score?: number | null;
   passed?: boolean | null;

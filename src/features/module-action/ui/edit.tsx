@@ -1,4 +1,6 @@
 "use client";
+import { useAuth } from "@/src/shared/api/context/auth-context";
+import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
@@ -58,6 +60,8 @@ export const EditModule: React.FC<ModuleProps & { courseId: number }> = ({
   courseId,
 }) => {
   const { addModal } = useModals();
+  const { role } = useAuth();
+  if (role !== RoleType.TEACHER && role !== RoleType.ADMIN) return null;
 
   const handle = () => {
     addModal({

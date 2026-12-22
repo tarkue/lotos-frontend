@@ -1,18 +1,29 @@
 "use client";
 import { Button } from "@/src/shared/ui/button";
-import { useStartTestSubmit } from "../hooks/start-test-submit";
-import { MaterialActionProps } from "../models/material-action";
-
-export const StartTest = ({ material }: MaterialActionProps) => {
-  const submit = useStartTestSubmit(material);
-
+import { formatEndpoint } from "@/src/shared/libs/endpoint";
+import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import { useRouter } from "next/navigation";
+import type { MaterialActionProps } from "../models/material-action";
+export function StartTest({ material, courseId }: MaterialActionProps) {
+  const router = useRouter();
+  const moduleId = material.module?.id ?? material.module_id;
+  const testId = material.tests?.[0]?.id;
+  if (!testId || !moduleId) return <p role="status">Тест пока недоступен</p>;
   return (
     <Button
-      onClick={submit}
       variant="primary"
-      disabled={!!material.completed_at}
+      onClick={() =>
+        router.push(
+          formatEndpoint(Endpoint.TEST, [
+            Number(courseId),
+            moduleId,
+            material.id,
+            testId,
+          ]),
+        )
+      }
     >
-      Начать тест
+      Открыть тест
     </Button>
   );
-};
+}

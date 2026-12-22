@@ -1,6 +1,8 @@
+import type { AttemptRules } from "./attempt-rules";
 import { QuestionType } from "../enum/question-type.enum";
 
 export interface TestCreateRequestDTO {
+  rules?: AttemptRules;
   title: string;
   num_questions: number;
   time_limit_seconds?: number | null;
@@ -9,6 +11,7 @@ export interface TestCreateRequestDTO {
 }
 
 export interface TestUpdateRequestDTO {
+  rules?: AttemptRules;
   title?: string | null;
   num_questions?: number | null;
   time_limit_seconds?: number | null;
@@ -17,6 +20,7 @@ export interface TestUpdateRequestDTO {
 }
 
 export interface TestResponseDTO {
+  rules?: AttemptRules;
   id: number;
   title: string;
   num_questions: number;
@@ -30,6 +34,7 @@ export interface TestResponseDTO {
 }
 
 export interface TestWithQuestionsResponseDTO {
+  rules?: AttemptRules;
   id: number;
   title: string;
   num_questions: number;
