@@ -231,7 +231,12 @@ for (const removed of [true, false]) {
           .getByRole("button", { name: "Отменить", exact: true })
           .click();
         await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
-        await page.getByRole("button", { name: "Убрать обложку" }).click();
+        await page
+          .getByRole("button", { name: "Убрать обложку" })
+          .press("Enter");
+        await expect(
+          page.getByRole("button", { name: "Выбрать файл" }),
+        ).toBeFocused();
         await expect(page.getByText("Загружено · " + file.name)).toHaveCount(0);
       }
       await expect(
@@ -259,6 +264,26 @@ test("Ученик видит обложку при разрешённом до�
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
 });
+
+for (const status of [403, 404]) {
+  test("Нет скачивания при отказе " + status, async ({ page }) => {
+    await mockSession(page, 1);
+    const downloads: string[] = [];
+    page.on("download", (event) => downloads.push(event.suggestedFilename()));
+    await page.route("**/api/files/712/download", (route) =>
+      route.fulfill({ status, json: { detail: "Закрытые сведения" } }),
+    );
+    await page.goto("/catalog/courses/717/71/701");
+    await page
+      .getByRole("button", { name: "Скачать Облака.pptx", exact: true })
+      .press("Enter");
+    await expect(
+      page.getByText("Не удалось скачать файл").first(),
+    ).toBeVisible();
+    await expect(page.getByText("Закрытые сведения")).toHaveCount(0);
+    expect(downloads).toEqual([]);
+  });
+}
 
 test("Неподдерживаемое видео можно скачать", async ({ page }) => {
   await mockSession(page, 1);
@@ -330,4 +355,206 @@ test("Редактирование презентации не дублируе�
     page.getByRole("button", { name: "Редактировать материал" }),
   ).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test("Устаревшие ссылки не открываются напрямую, повреждённая обложка не ломает карточку", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  const requests: string[] = [];
+  await page.route("https://cdn.example/files/photo.png", (route) => {
+    expect(route.request().headers().authorization).toBeUndefined();
+    return route.fulfill({
+      path: "public/logo.svg",
+      contentType: "image/svg+xml",
+    });
+  });
+  await page.route("**/api/files/**", async (route) => {
+    const request = route.request();
+    requests.push(request.url().replace(new URL(page.url()).origin, ""));
+    if (request.url().endsWith("/44/download"))
+      return route.fulfill({ body: "broken", contentType: "image/png" });
+    return route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto("/catalog/all?q=files-broken");
+  await expect(page.getByText("Курс 3")).toBeVisible();
+  await expect(page.getByAltText("Курс 4")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(requests.sort()).toEqual([
+    "/api/files/43/download",
+    "/api/files/44/download",
+  ]);
+  for (let i = 0; i < 4; i++) {
+    const link = page.getByRole("link", { name: "Курс " + i });
+    await expect(link).toBeVisible();
+    await expect(link.locator("img")).toHaveCount(0);
+  }
+});
+
+test("При постоянном 503 квоты фокус остаётся на передаче", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  await page.route("**/api/files/storage", (r) =>
+    r.fulfill({ status: 503, json: {} }),
+  );
+  await page
+    .getByRole("button", { name: "Создать", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Обновить квоту" }),
+  ).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Выбрать файл" }).press("Enter");
+  await (await chooser).setFiles(file);
+  await expect(page.getByRole("button", { name: "Пауза" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Продолжить" })).toBeFocused();
+  await page
+    .getByRole("button", { name: "Отменить", exact: true })
+    .press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Выбрать файл" }),
+  ).toBeFocused();
+});
+
+test("Клавиатура, неверный формат и восстановление квоты", async ({ page }) => {
+  await page.goto("/api/files-demo");
+  let unavailable = true;
+  await page.route("**/api/files/storage", (route) =>
+    unavailable ? route.fulfill({ status: 503, json: {} }) : route.continue(),
+  );
+  const create = page
+    .getByRole("button", { name: "Создать", exact: true })
+    .first();
+  await create.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Обновить квоту" }),
+  ).toBeVisible();
+  unavailable = false;
+  await page.getByRole("button", { name: "Обновить квоту" }).press("Enter");
+  await expect(page.getByText(/Доступно 10 МиБ/)).toBeVisible();
+  const pick = page.getByRole("button", { name: "Выбрать файл" });
+  for (const key of ["Space", "Enter"]) {
+    const chooser = page.waitForEvent("filechooser");
+    await pick.press(key);
+    await (
+      await chooser
+    ).setFiles(
+      key === "Space"
+        ? { ...file, name: "ошибка.txt", mimeType: "text/plain" }
+        : file,
+    );
+    if (key === "Space")
+      await expect(
+        page.getByRole("alert").filter({ hasText: /формат/ }),
+      ).toBeVisible();
+  }
+  const pause = page.getByRole("button", { name: "Пауза" });
+  await expect(pause).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Продолжить" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
+});
+
+test("Escape и кнопка закрытия возвращают фокус из формы обложки в каталог", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  const create = page
+    .getByRole("button", { name: "Создать", exact: true })
+    .first();
+  await create.press("Enter");
+  await page.getByRole("button", { name: "Выбрать файл" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(create).toBeFocused();
+  await create.press("Enter");
+  const close = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Закрыть", exact: true });
+  await expect(close).toBeVisible();
+  const bounds = await close.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  await close.click();
+  await expect(create).toBeFocused();
+});
+
+test("Отказ по обложке не закрывает сам курс и возврат к поиску", async ({
+  page,
+}) => {
+  const denied = page.waitForResponse(
+    (r) => r.url().endsWith("/api/files/41/download") && r.status() === 403,
+  );
+  await page.goto("/api/files-demo");
+  await denied;
+  const card = page.getByRole("link", { name: "Закрытая обложка" });
+  await card.press("Enter");
+  await expect(page).toHaveURL(/\/catalog\/courses\/41$/, { timeout: 45000 });
+  await expect(
+    page.getByText("Закрытая обложка", { exact: true }).first(),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/catalog\/all\?q=files-demo$/);
+  await expect(card).toBeVisible();
+  await expect(card.locator("img")).toHaveCount(0);
+});
+
+test("Длинная квота сохраняет числа и единицы на одной строке", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  await page.route("**/api/files/storage", (route) =>
+    route.fulfill({
+      json: {
+        available_bytes: 123456789 * 1048576,
+        limit_bytes: 987654321 * 1048576,
+        reserved_bytes: 12345678 * 1048576,
+        used_bytes: 851851854 * 1048576,
+        over_quota: false,
+      },
+    }),
+  );
+  await page
+    .getByRole("button", { name: "Создать", exact: true })
+    .first()
+    .click();
+  const quota = page.getByRole("status").filter({ hasText: "123456789 МиБ" });
+  await expect(quota).toBeVisible();
+  for (const text of ["123456789 МиБ", "987654321 МиБ", "12345678 МиБ"]) {
+    expect(
+      await quota
+        .getByText(text, { exact: true })
+        .evaluate(
+          (el) =>
+            new Set(Array.from(el.getClientRects(), (rect) => rect.top)).size,
+        ),
+    ).toBe(1);
+  }
+  await expect(
+    page.getByRole("button", { name: "Выбрать файл" }),
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test("Форма обложки на границах сетки", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop");
+  await open(page);
+  for (const width of [320, 390, 768, 1024, 1159, 1160, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 640 : 900 });
+    const target = page.getByRole("button", { name: "Выбрать файл" });
+    await expect(target).toBeInViewport({ ratio: 1 });
+    expect(
+      await target.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await expect(
+      page.getByRole("button", { name: "Создать", exact: true }).last(),
+    ).toBeInViewport({ ratio: 1 });
+  }
 });

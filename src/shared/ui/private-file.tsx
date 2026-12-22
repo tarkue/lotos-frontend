@@ -64,18 +64,19 @@ export function FileImage({
 }: ImgHTMLAttributes<HTMLImageElement>) {
   // Never forward credentials to a URL supplied in course content.
   const path = typeof src === "string" ? src : "";
-  const match = /^\/api\/files\/(\d+)\/download$/.exec(path);
+  const match = /^\/api\/files\/([1-9]\d*)\/download$/.exec(path);
   const id = match ? Number(match[1]) : undefined;
-  const url = useFileUrl(id);
+  const url = useFileUrl(Number.isSafeInteger(id) ? id : undefined);
   const [failed, setFailed] = useState<string>();
-  const source = match ? url : path;
+  // Legacy download links can include stale credentials. Never render them as public URLs.
+  const source = match ? url : isFilePath(path) ? "" : path;
   if (
     !source ||
     source === failed ||
     (!/^(blob:|https?:\/\/|data:image\/)/i.test(source) &&
       !/^(?![\s/]*[/\\]{2})(?![^/?#]*:)[^\\]+$/.test(source))
   )
-    return !props.className && (url === "" || source === failed) ? (
+    return !props.className && (source === "" || source === failed) ? (
       <span role="status">{alt || "Изображение"} · недоступно</span>
     ) : (
       <span
@@ -93,4 +94,15 @@ export function FileImage({
       onError={() => setFailed(source)}
     />
   );
+}
+
+function isFilePath(path: string) {
+  try {
+    const { pathname } = new URL(path, "https://localhost");
+    return /^\/(?:api\/files(?:\/|$)|files\/\d+\/download(?:\/|$))/i.test(
+      decodeURIComponent(pathname),
+    );
+  } catch {
+    return true;
+  }
 }
