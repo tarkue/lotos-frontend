@@ -1,176 +1,249 @@
 "use client";
-import { Test } from "@/src/entity/test";
-import { useState, useEffect } from "react";
-import { useSubmitTestComplete } from "../hooks/submit-handle";
-import { CompleteTestButton } from "./complete";
-import { Typography } from "@/src/shared/ui/typography";
-import { Icon } from "@/src/shared/ui/icon";
-import {
-  TestResultsProvider,
-  useTestResults,
-  type QuestionResult,
-} from "@/src/features/test-results-context";
-import { QuestionResultDTO } from "@/src/shared/api/dto/student.dto";
-import { TestHeader } from "@/src/widgets/test-header";
-import { TestContent } from "@/src/entity/test";
+import { useRemaining } from "./use-remaining";
+import { useState, useEffect, useRef } from "react";
+import { isAxiosError } from "axios";
+import { useQuery } from "@tanstack/react-query";
+import { api, getApiErrorMessage } from "@/src/shared/api";
+import type {
+  TestResultResponseDTO,
+  SubmitTestRequestDTO,
+} from "@/src/shared/api/dto/student.dto";
+import { Button } from "@/src/shared/ui/button";
+import { Attempt } from "./attempt";
+import { Result, TestSummary } from "./test-summary";
 
-interface UserAnswer {
-  questionId: number;
-  selectedOptionIds: number[];
-  textAnswer?: string;
-}
-
-interface TestFormWrapperProps {
-  test: Test;
-  courseId: number;
-  moduleId: number;
-  materialId: number;
-  attemptId: number;
-  startedAt: string;
-}
-
-const TestFormContent = ({
-  children,
-  questionResults,
-  userAnswers,
-  isSubmitted,
-}: {
-  children: React.ReactNode;
-  questionResults: QuestionResultDTO[] | undefined;
-  userAnswers: UserAnswer[] | undefined;
-  isSubmitted: boolean;
-}) => {
-  const { setResults, resetResults } = useTestResults();
-
-  useEffect(() => {
-    if (questionResults && questionResults.length > 0) {
-      const resultsMap = new Map<number, QuestionResult>();
-
-      questionResults.forEach((result) => {
-        const userAnswer = userAnswers?.find(
-          (a) => a.questionId === result.question_id,
-        );
-        const selectedOptionIds = userAnswer?.selectedOptionIds || [];
-
-        resultsMap.set(result.question_id, {
-          questionId: result.question_id,
-          correctOptionIds: result.correct_option_ids,
-          selectedOptionIds,
-          isCorrect: result.is_correct,
-        });
-      });
-
-      setResults(resultsMap);
-    } else if (isSubmitted) {
-      resetResults();
+function examError(error: unknown) {
+  const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+  if (typeof detail === "string") {
+    if (
+      [
+        "Тест ещё не открыт",
+        "Приём ответов завершён",
+        "Попытки исчерпаны",
+      ].includes(detail)
+    )
+      return detail;
+    const prefix = "You are blocked from taking this test until ";
+    if (detail.startsWith(prefix)) {
+      const until = new Date(detail.slice(prefix.length).replace(" ", "T"));
+      return Number.isNaN(until.getTime())
+        ? "Сделайте перерыв перед следующей попыткой."
+        : "Следующая попытка доступна с " + until.toLocaleString("ru") + ".";
     }
-  }, [questionResults, userAnswers, isSubmitted]);
-
-  return <>{children}</>;
-};
-
-export const TestFormWrapper = ({
-  test,
-  courseId,
-  moduleId,
-  materialId,
-  attemptId,
-  startedAt,
-}: TestFormWrapperProps) => {
-  const submit = useSubmitTestComplete(
-    test,
-    courseId,
-    moduleId,
-    materialId,
-    attemptId,
+    if (detail.startsWith("You have an active test attempt"))
+      return "Попытка уже начата. Обновите условия, чтобы продолжить.";
+  }
+  return getApiErrorMessage(error);
+}
+const options = {
+  retry: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  gcTime: 0,
+} as const;
+export function TestFormWrapper({
+  ids,
+}: {
+  ids: [number, number, number, number];
+}) {
+  const preview = useQuery({
+    ...options,
+    queryKey: ["exam", ...ids],
+    queryFn: () => api.student.getTest(...ids),
+  });
+  const history = useQuery({
+    ...options,
+    queryKey: ["exam-history", ...ids],
+    queryFn: () => api.student.getMyTestAttempts(...ids),
+  });
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<TestResultResponseDTO>();
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const test = preview.data;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [running, result]);
+  const { beforeOpen, remaining: untilClose } = useRemaining(
+    test?.attempt_id ? test.deadline_at : (test?.rules.closes_at ?? null),
+    test?.attempt_id ? null : (test?.rules.opens_at ?? null),
   );
-  const [loading, setLoading] = useState(false);
-  const [hint, setHint] = useState<string | null | undefined>(null);
-  const [questionResults, setQuestionResults] = useState<
-    QuestionResultDTO[] | undefined
-  >(undefined);
-  const [userAnswers, setUserAnswers] = useState<UserAnswer[] | undefined>(
-    undefined,
-  );
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setLoading(true);
-
-    // Собираем ответы пользователя перед отправкой
-    const formData = new FormData(e.currentTarget);
-    const answers: UserAnswer[] = [];
-
-    for (const question of test.questions || []) {
-      if (question.type === "text") {
-        const res = formData.get(question.id.toString());
-        if (res) {
-          answers.push({
-            questionId: question.id,
-            selectedOptionIds: [],
-            textAnswer: res as string,
-          });
-        }
-      } else {
-        const res = formData
-          .getAll(question.id.toString())
-          .map((i) => Number.parseInt(i as string));
-        if (res.length > 0) {
-          answers.push({
-            questionId: question.id,
-            selectedOptionIds: res,
-          });
+  const unavailable = beforeOpen
+    ? "Тест ещё не открыт"
+    : untilClose === 0
+      ? test?.attempt_id
+        ? "Время попытки истекло"
+        : "Тест закрыт"
+      : null;
+  const attempts = history.data ?? [];
+  const exhausted =
+    test?.rules.max_attempts != null &&
+    attempts.some((a) => a.attempt_number >= test.rules.max_attempts!);
+  async function run(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (e) {
+      setError(examError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function refresh() {
+    setRunning(false);
+    setResult(undefined);
+    setFeedback("");
+    setError("");
+    void preview.refetch();
+    void history.refetch();
+  }
+  function start() {
+    if (!test || unavailable) return;
+    void run(async () => {
+      if (!test.attempt_id) {
+        const attempt = await api.student.startTest(...ids);
+        const next = await preview.refetch();
+        if (next.error) throw next.error;
+        if (next.data?.attempt_id !== attempt.id) {
+          setError("Обновите условия, чтобы продолжить попытку.");
+          return;
         }
       }
-    }
-    setUserAnswers(answers);
-
-    const response = await submit(formData);
-
-    if (response) {
-      setHint(response.feedbackText);
-      setQuestionResults(response.questionResults);
-      setIsSubmitted(true);
-    }
-    setLoading(false);
-  };
-
+      setRunning(true);
+    });
+  }
+  function submit(data: SubmitTestRequestDTO) {
+    const id = test?.attempt_id;
+    if (!id) return;
+    void run(async () => {
+      let response;
+      try {
+        response = await api.student.submitAnswerAll(...ids, id, data, true);
+      } catch (cause) {
+        // Сервер мог принять ответы до разрыва соединения.
+        if (
+          isAxiosError(cause) &&
+          cause.response?.status === 409 &&
+          cause.response.data?.detail === "Время попытки истекло"
+        ) {
+          setRunning(false);
+          setFeedback("Время попытки истекло. Сервер не принял ответы.");
+          setResult(await api.student.getTestResult(id));
+          return;
+        }
+        const saved = await api.student.getTestResult(id).catch(() => null);
+        if (!saved) throw cause;
+        setRunning(false);
+        setResult(saved);
+        return;
+      }
+      setRunning(false);
+      setFeedback(
+        [response.message, response.feedback_text].filter(Boolean).join("\n"),
+      );
+      void history.refetch();
+      void preview.refetch();
+      setResult(await api.student.getTestResult(id));
+    });
+  }
   return (
-    <TestResultsProvider>
-      <TestFormContent
-        questionResults={questionResults}
-        userAnswers={userAnswers}
-        isSubmitted={isSubmitted}
+    <div className="mx-auto w-full max-w-2xl space-y-5 rounded-2xl bg-base p-4 [overflow-wrap:anywhere] sm:p-8">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="scroll-mt-28 text-2xl font-semibold outline-none"
       >
-        <form
-          className="flex flex-col gap-6 w-full mb-8 p-6 bg-white rounded-2xl mt-9"
-          onSubmit={handleSubmit}
-        >
-          <TestHeader
-            test={test}
-            startedAt={startedAt + "+00:00"}
-            isSubmitted={isSubmitted}
-          />
-          <TestContent test={test} />
-
-          <CompleteTestButton disable={loading} />
-          {hint && (
-            <div className="flex flex-col gap-3 w-full bg-base-raised rounded-xl px-4 py-3">
-              <div className="flex gap-2 w-full">
-                <Icon glyph="ai" color="black" size="20" />
-                <Typography.Body bold className="text-black w-full">
-                  Подсказка от нейросети
-                </Typography.Body>
-              </div>
-              <Typography.Body className="text-black w-full break-all">
-                {hint}
-              </Typography.Body>
-            </div>
+        {result?.test_title ?? test?.title ?? "Тест"}
+      </h1>
+      {error && !running && (
+        <p role="alert" className="text-red">
+          {error}
+        </p>
+      )}
+      {feedback && <p className="whitespace-pre-wrap">{feedback}</p>}
+      {result ? (
+        <>
+          <Result result={result} />
+          <Button onClick={refresh} variant="muted">
+            К попыткам
+          </Button>
+        </>
+      ) : running && test?.attempt_id ? (
+        <Attempt
+          remaining={untilClose}
+          error={error}
+          test={test}
+          busy={busy}
+          submit={submit}
+          refresh={refresh}
+        />
+      ) : (
+        <>
+          {preview.isFetching || history.isFetching ? (
+            <p role="status">Загружаем условия…</p>
+          ) : (
+            <>
+              {preview.error && <p role="alert">{examError(preview.error)}</p>}
+              {history.error && (
+                <p role="alert">
+                  {getApiErrorMessage(
+                    history.error,
+                    "Не удалось загрузить попытки.",
+                  )}
+                </p>
+              )}
+              {test && !preview.error && (
+                <>
+                  <TestSummary
+                    test={test}
+                    left={test.attempt_id ? untilClose : null}
+                  />
+                  {unavailable ? (
+                    <p role="status">{unavailable}</p>
+                  ) : exhausted && !test.attempt_id ? (
+                    <p role="status">Попытки исчерпаны</p>
+                  ) : (
+                    <Button variant="primary" loading={busy} onClick={start}>
+                      {test.attempt_id
+                        ? "Продолжить попытку"
+                        : "Начать попытку"}
+                    </Button>
+                  )}
+                </>
+              )}
+              {(preview.error || history.error || error || unavailable) && (
+                <Button disabled={busy} variant="muted" onClick={refresh}>
+                  Обновить
+                </Button>
+              )}
+              {attempts
+                .filter((a) => a.finished_at)
+                .map((a) => (
+                  <div key={a.id}>
+                    <Button
+                      className="min-h-11 h-auto max-w-full whitespace-normal py-2"
+                      variant="muted"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          setFeedback("");
+                          setResult(await api.student.getTestResult(a.id));
+                        })
+                      }
+                    >
+                      Попытка №{a.attempt_number} ·{" "}
+                      {a.score == null ? "Результат" : a.score + "%"}
+                    </Button>
+                  </div>
+                ))}
+            </>
           )}
-        </form>
-      </TestFormContent>
-    </TestResultsProvider>
+        </>
+      )}
+    </div>
   );
-};
+}

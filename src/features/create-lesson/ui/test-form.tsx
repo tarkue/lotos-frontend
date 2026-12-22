@@ -1,5 +1,6 @@
 "use client";
 
+import { AttemptSettings, defaults, validateRules } from "@/src/entity/test";
 import { ModuleProps } from "@/src/entity/module";
 import { QuestionEditor } from "@/src/entity/question";
 import { api } from "@/src/shared/api";
@@ -14,11 +15,15 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
-import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useId, useCallback, useMemo, useState } from "react";
 
 type Mode = "init" | "ai" | "hand";
 
@@ -34,6 +39,9 @@ function testErrorMessage(error: unknown) {
 }
 
 export const AddTestForm = ({ module }: ModuleProps) => {
+  const id = useId();
+  const [rules, setRules] = useState(defaults);
+  const [issue, setIssue] = useState<ReturnType<typeof validateRules>>();
   const [mode, setMode] = useState<Mode>("init");
   const [saving, setSaving] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -46,7 +54,14 @@ export const AddTestForm = ({ module }: ModuleProps) => {
   const [answersCount, setAnswersCount] = useState<number>();
   const [time, setTime] = useState<number>();
 
-  useModalDraft(Boolean(answersCount !== undefined || time !== undefined || questions.length));
+  useModalDraft(
+    Boolean(
+      rules !== defaults ||
+      answersCount !== undefined ||
+      time !== undefined ||
+      questions.length,
+    ),
+  );
 
   const createEmptyQuestion = useCallback(
     (): Question => ({
@@ -100,8 +115,14 @@ export const AddTestForm = ({ module }: ModuleProps) => {
       return false;
     }
 
+    const problem = validateRules(rules, answersCount);
+    setIssue(problem);
+    if (problem) {
+      document.getElementById(id + "-" + problem.field)?.focus();
+      return false;
+    }
     return true;
-  }, [time, answersCount]);
+  }, [time, answersCount, rules, id]);
 
   const handleAi = async () => {
     if (!validate()) return;
@@ -179,6 +200,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
         {
           num_questions: answersCount!,
           time_limit_seconds: time! * 60,
+          rules,
           status: "draft",
           title: module.title,
           pass_threshold: 100,
@@ -263,7 +285,7 @@ export const AddTestForm = ({ module }: ModuleProps) => {
         module.id,
         materialId,
         testId!,
-        { status: "published" },
+        { rules, status: "published" },
       );
 
       toast({ title: "Тест сохранён ✅" });
@@ -305,6 +327,21 @@ export const AddTestForm = ({ module }: ModuleProps) => {
           onChange={(e) => setAnswersCount(handleNumeric(e.target.value))}
         />
 
+        <AttemptSettings
+          id={id}
+          total={answersCount ?? 1}
+          rules={rules}
+          invalid={issue?.field}
+          onChange={(next) => {
+            setIssue(undefined);
+            setRules(next);
+          }}
+        />
+        {issue && (
+          <p id={id + "-error"} role="alert" className="text-red">
+            {issue.message}
+          </p>
+        )}
         <Button onClick={handleAi}>Сгенерировать тест</Button>
 
         <Button variant="ghost" onClick={handleHand}>

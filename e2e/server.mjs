@@ -1,5 +1,6 @@
 import { themeFixture } from "./theme.mjs";
 import { bankFixture } from "./bank.mjs";
+import { examFixture } from "./exams.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
 import { versionsFixture } from "./versions-fixture.mjs";
@@ -29,6 +30,7 @@ createServer((req, res) => {
   };
   if (themeFixture(req, res, pathname, send)) return;
   if (bankFixture(req, res, pathname, send)) return;
+  if (examFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (filesFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AttemptSettings, defaults, validateRules } from "@/src/entity/test";
 import { QuestionEditor } from "@/src/entity/question";
 import {
   questionDraft,
@@ -8,12 +9,11 @@ import {
   type QuestionDraft,
 } from "@/src/entity/question/models/question-draft";
 import type { Material } from "@/src/entity/material/models/material";
-import { api } from "@/src/shared/api";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { ModalSaveButton, useModalDraft } from "@/src/shared/ui/modal";
-import { Typography } from "@/src/shared/ui/typography";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -32,13 +32,16 @@ export function EditTestForm({
   material,
   courseId,
   moduleId,
+  onSaved,
 }: {
+  onSaved?: () => void;
   material: Material;
   courseId: number;
   moduleId: number;
 }) {
   const existingId = material.tests?.[0]?.id;
   const [baseline, setBaseline] = useState({
+    rules: defaults,
     questions: [] as QuestionDraft[],
     count: "1",
     minutes: "5",
@@ -51,16 +54,23 @@ export function EditTestForm({
   const [questions, setQuestions] = useState<QuestionDraft[]>([]);
   const [count, setCount] = useState("1");
   const [minutes, setMinutes] = useState("5");
+  const [rules, setRules] = useState(defaults);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [{ message: error, field: invalid }, setIssue] = useState({
+    message: "",
+    field: "",
+  });
+  function setError(message: string, field = "") {
+    setIssue({ message, field });
+  }
   const createdId = useRef<number | undefined>(undefined);
-  const originalSeconds = useRef<number | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const id = useId();
   const closeSaved = useModalDraft(
     loading === "ready" &&
-      (count !== baseline.count ||
+      (JSON.stringify(rules) !== JSON.stringify(baseline.rules) ||
+        count !== baseline.count ||
         minutes !== baseline.minutes ||
         JSON.stringify(questions) !== JSON.stringify(baseline.questions)),
   );
@@ -72,13 +82,14 @@ export function EditTestForm({
       (test) => {
         if (!current) return;
         const seconds = test.time_limit_seconds ?? null;
-        originalSeconds.current = seconds;
         const initial = {
+          rules: test.rules ?? defaults,
           questions: test.questions.map(questionDraft),
           count: String(Math.max(test.num_questions, test.questions.length, 1)),
           minutes: seconds === null ? "" : String(seconds / 60),
         };
         setBaseline(initial);
+        setRules(initial.rules);
         setQuestions(initial.questions);
         setCount(initial.count);
         setMinutes(initial.minutes);
@@ -124,12 +135,16 @@ export function EditTestForm({
       );
       return;
     }
-    if (
-      seconds === null
-        ? originalSeconds.current !== null
-        : !Number.isSafeInteger(seconds) || seconds < 60
-    ) {
+    if (seconds !== null && (!Number.isSafeInteger(seconds) || seconds < 60)) {
       setError("Укажите время от 1 минуты.");
+      return;
+    }
+    const issue = validateRules(rules, questionCount);
+    if (issue) {
+      setError(issue.message, issue.field);
+      requestAnimationFrame(() =>
+        document.getElementById(id + "-" + issue.field)?.focus(),
+      );
       return;
     }
     return { questionCount, seconds };
@@ -177,6 +192,7 @@ export function EditTestForm({
           moduleId,
           material.id,
           {
+            rules,
             num_questions: questionCount,
             time_limit_seconds: seconds,
             status: "draft",
@@ -199,17 +215,17 @@ export function EditTestForm({
         },
       );
       await api.test.updateTest(courseId, moduleId, material.id, testId, {
+        rules,
         num_questions: questionCount,
         time_limit_seconds: seconds,
         status: "published",
       });
       toast({ title: "Тест сохранён" });
       closeSaved();
+      if (onSaved) requestAnimationFrame(onSaved);
       router.refresh();
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Не удалось сохранить тест.",
-      );
+      setError(getApiErrorMessage(cause, "Не удалось сохранить тест."));
     } finally {
       setSaving(false);
     }
@@ -278,28 +294,46 @@ export function EditTestForm({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
       >
         {settings ? (
-          <div className="max-w-md space-y-4">
-            <Typography.Subtitle>Настройки теста</Typography.Subtitle>
-            <div className="space-y-1">
-              <Label htmlFor={`${id}-minutes`}>Время на прохождение, мин</Label>
-              <Input
-                id={`${id}-minutes`}
-                inputMode="decimal"
-                value={minutes}
-                placeholder="Без ограничения"
-                onChange={(event) => setMinutes(event.currentTarget.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor={`${id}-count`}>Количество вопросов</Label>
-              <Input
-                id={`${id}-count`}
-                type="number"
-                min={Math.max(1, savedCount)}
-                value={count}
-                onChange={(event) => setCount(event.currentTarget.value)}
-              />
-            </div>
+          <div className="mx-auto grid max-w-4xl grid-cols-1 items-start gap-5 md:grid-cols-2 md:gap-x-8">
+            <fieldset className="min-w-0 space-y-3 border-t border-base-border pt-4">
+              <legend className="pr-3 font-semibold">Настройки теста</legend>
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-minutes`}>
+                  Время на прохождение, мин
+                </Label>
+                <Input
+                  id={`${id}-minutes`}
+                  inputMode="decimal"
+                  value={minutes}
+                  floatingLabel={false}
+                  placeholder="Без ограничения"
+                  onChange={(event) => setMinutes(event.currentTarget.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-count`}>Всего вопросов</Label>
+                <Input
+                  id={`${id}-count`}
+                  type="number"
+                  min={Math.max(1, savedCount)}
+                  value={count}
+                  onChange={(event) => {
+                    setError("");
+                    setCount(event.currentTarget.value);
+                  }}
+                />
+              </div>
+            </fieldset>
+            <AttemptSettings
+              rules={rules}
+              id={id}
+              total={total}
+              invalid={invalid}
+              onChange={(next) => {
+                setError("");
+                setRules(next);
+              }}
+            />
           </div>
         ) : (
           <QuestionEditor
@@ -313,7 +347,7 @@ export function EditTestForm({
       </div>
       <footer className="shrink-0 border-t border-base-border bg-base px-4 py-3 sm:px-6">
         {error && (
-          <p role="alert" className="mb-2 text-sm text-red">
+          <p id={id + "-error"} role="alert" className="mb-2 text-sm text-red">
             {error}
           </p>
         )}

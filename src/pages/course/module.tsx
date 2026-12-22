@@ -1,5 +1,4 @@
 import { TeacherAddLesson } from "@/src/features/create-lesson";
-import { DeleteModule } from "@/src/features/module-action/ui/delete";
 import { api } from "@/src/shared/api";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
@@ -17,7 +16,6 @@ import { Typography } from "@/src/shared/ui/typography";
 import Link from "next/link";
 import { Icon } from "@/src/shared/ui/icon";
 import { MaterialList } from "@/src/entity/material";
-import { CourseAction } from "@/src/features/course-action";
 import { ModuleAction } from "@/src/features/module-action";
 
 export async function fetchModule(slug: [string, string]) {
@@ -92,6 +90,7 @@ export async function ModulePage({ slug }: { slug: string[] }) {
       <SidebarPortal>
         <div className="flex gap-3 p-3 bg-base-gray rounded-xl items-center">
           <Link
+            aria-label="Вернуться к курсу"
             href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
             className="hover:bg-[#EAEDF2] rounded-sm"
           >

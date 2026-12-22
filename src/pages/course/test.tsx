@@ -1,58 +1,24 @@
-import { TestFinished } from "@/src/features/test-finished";
-import { TestFormWrapper } from "@/src/features/test-form/ui/test-form-wrapper";
-import { api } from "@/src/shared/api";
-import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
-import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { redirect } from "next/navigation";
-
-export async function startTest(slug: [number, number, number, number]) {
-  try {
-    return await sfwr(api.student.startTest, ...slug);
-  } catch {}
-
-  try {
-    const attmpts = await sfwr(api.student.getMyTestAttempts, ...slug);
-
-    const current = attmpts.sort((a) => a.attempt_number)[0];
-    return current;
-  } catch {}
-
-  redirect(formatEndpoint(Endpoint.MATERIAL, slug.slice(0, -1)));
-}
-
-export async function getTest(slug: [number, number, number, number]) {
-  return await sfwr(api.student.getTest, ...slug);
-}
-
+import { TestFormWrapper } from "@/src/features/test-form";
+import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 export default async function TestPage({
   slug,
 }: {
   slug: [string, string, string, string];
 }) {
-  const ids = slug.map((i) => Number.parseInt(i)) as [
-    number,
-    number,
-    number,
-    number,
-  ];
-  const { started_at, id, finished_at, score } = await startTest(ids);
-  const test = await getTest(ids);
-
-  if (finished_at !== null && finished_at !== undefined) {
-    return (
-      <TestFinished score={score ? score : null} finished_at={finished_at} />
-    );
-  }
-
+  if (
+    !slug.every(
+      (part) => /^[1-9]\d*$/.test(part) && Number.isSafeInteger(Number(part)),
+    )
+  )
+    notFound();
+  if (Number((await cookies()).get("role")?.value) !== RoleType.STUDENT)
+    return <p role="alert">Прохождение теста доступно только ученикам.</p>;
   return (
     <TestFormWrapper
-      test={test}
-      courseId={ids[0]}
-      moduleId={ids[1]}
-      materialId={ids[2]}
-      attemptId={id}
-      startedAt={started_at}
+      key={slug.join("/")}
+      ids={slug.map(Number) as [number, number, number, number]}
     />
   );
 }
