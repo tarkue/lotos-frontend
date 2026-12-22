@@ -1,0 +1,13 @@
+Running 4 tests using 1 worker
+
+(node:76979) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/4] [desktop] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт
+[2/4] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159
+(node:77316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/4] [mobile] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт
+[4/4] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159
+  4 passed (12.8s)

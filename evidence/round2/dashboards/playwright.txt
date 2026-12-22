@@ -1,0 +1,140 @@
+Running 52 tests using 2 workers
+
+(node:63573) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+(node:63572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/52] [mobile] › e2e/dashboards.spec.ts:8:1 › ученик видит долги, меняет курс и шаг, открывает таблицу с клавиатуры
+[2/52] [desktop] › e2e/dashboards.spec.ts:8:1 › ученик видит долги, меняет курс и шаг, открывает таблицу с клавиатуры
+[3/52] [mobile] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 403
+[4/52] [desktop] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 403
+[5/52] [mobile] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 404
+[6/52] [desktop] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 404
+[7/52] [mobile] › e2e/dashboards.spec.ts:74:1 › организация без фильтров, повтор после сбоя
+[8/52] [desktop] › e2e/dashboards.spec.ts:74:1 › организация без фильтров, повтор после сбоя
+[9/52] [mobile] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт
+[10/52] [desktop] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт
+[11/52] [desktop] › e2e/dashboards.spec.ts:99:1 › пустая аналитика не подменяет пропуски нулями
+[12/52] [desktop] › e2e/dashboards.spec.ts:108:1 › организация видит превышение квоты и только свой отчёт
+[13/52] [desktop] › e2e/dashboards.spec.ts:128:1 › преподаватель переходит к очереди и открывает курс
+[14/52] [desktop] › e2e/dashboards.spec.ts:143:1 › после повторной ошибки фокус остаётся на кнопке
+[15/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 320
+(node:65268) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[16/52] (retries) [mobile] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт (retry #1)
+  1) [mobile] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт ───────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Войдите, чтобы посмотреть аналитику')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByText('Войдите, чтобы посмотреть аналитику') with timeout 15000ms
+      - waiting for getByText('Войдите, чтобы посмотреть аналитику')
+
+
+      93 |   await expect(
+      94 |     page.getByText("Войдите, чтобы посмотреть аналитику"),
+    > 95 |   ).toBeVisible();
+         |     ^
+      96 |   expect(requests).toEqual([]);
+      97 | });
+      98 |
+        at /Users/tarque/orca/workspaces/lotos-december/dec2-dashboards/e2e/dashboards.spec.ts:95:5
+
+    Error Context: ../../../../../../tmp/dash52out/dashboards-гость-не-запрашивает-отчёт-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../tmp/dash52out/dashboards-гость-не-запрашивает-отчёт-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../tmp/dash52out/dashboards-гость-не-запрашивает-отчёт-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[17/52] [mobile] › e2e/dashboards.spec.ts:99:1 › пустая аналитика не подменяет пропуски нулями
+[18/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 390
+[19/52] [mobile] › e2e/dashboards.spec.ts:108:1 › организация видит превышение квоты и только свой отчёт
+[20/52] [mobile] › e2e/dashboards.spec.ts:128:1 › преподаватель переходит к очереди и открывает курс
+[21/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 768
+[22/52] [mobile] › e2e/dashboards.spec.ts:143:1 › после повторной ошибки фокус остаётся на кнопке
+[23/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1024
+[24/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 320
+[25/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159
+[26/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 390
+[27/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 768
+[28/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1024
+[29/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159
+[30/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1160
+[31/52] [mobile] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1440
+[32/52] [mobile] › e2e/dashboards.spec.ts:181:1 › список сроков обозначает ограниченную выдачу
+[33/52] [mobile] › e2e/dashboards.spec.ts:200:3 › фильтры и фокус после возврата из курса, роль 1
+[34/52] [mobile] › e2e/dashboards.spec.ts:200:3 › фильтры и фокус после возврата из курса, роль 2
+[35/52] [mobile] › e2e/dashboards.spec.ts:219:1 › длинный курс, пропуски оценок и локальная прокрутка
+[36/52] [mobile] › e2e/dashboards.spec.ts:253:1 › возврат из ближайших сроков не переносит фокус в долги
+[37/52] [mobile] › e2e/dashboards.spec.ts:273:1 › нулевая активность группы и прокрутка длинного списка с клавиатуры
+[38/52] [mobile] › e2e/dashboards.spec.ts:306:1 › ученик без активности видит даты и отрицательный ответ в таблице
+[39/52] [mobile] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+[40/52] [mobile] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 390
+[41/52] [mobile] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 1440
+(node:69419) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[42/52] (retries) [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159 (retry #1)
+  2) [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159 ──
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('link', { name: 'Мой профиль' })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('link', { name: 'Мой профиль' }) with timeout 15000ms
+      - waiting for getByRole('link', { name: 'Мой профиль' })
+
+
+      163 |       await page.goto("/catalog/all");
+      164 |       const profile = page.getByRole("link", { name: "Мой профиль" });
+    > 165 |       await expect(profile).toBeVisible();
+          |                             ^
+      166 |       expect(
+      167 |         await profile.evaluate((el) => el.getBoundingClientRect().right),
+      168 |       ).toBeLessThanOrEqual(width);
+        at /Users/tarque/orca/workspaces/lotos-december/dec2-dashboards/e2e/dashboards.spec.ts:165:29
+
+    Error Context: ../../../../../../tmp/dash52out/dashboards-администратор-открывает-аналитику-при-ширине-1159-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../tmp/dash52out/dashboards-администратор-открывает-аналитику-при-ширине-1159-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../tmp/dash52out/dashboards-администратор-открывает-аналитику-при-ширине-1159-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[43/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1160
+[44/52] [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1440
+[45/52] [desktop] › e2e/dashboards.spec.ts:181:1 › список сроков обозначает ограниченную выдачу
+[46/52] [desktop] › e2e/dashboards.spec.ts:200:3 › фильтры и фокус после возврата из курса, роль 1
+[47/52] [desktop] › e2e/dashboards.spec.ts:200:3 › фильтры и фокус после возврата из курса, роль 2
+[48/52] [desktop] › e2e/dashboards.spec.ts:219:1 › длинный курс, пропуски оценок и локальная прокрутка
+[49/52] [desktop] › e2e/dashboards.spec.ts:253:1 › возврат из ближайших сроков не переносит фокус в долги
+[50/52] [desktop] › e2e/dashboards.spec.ts:273:1 › нулевая активность группы и прокрутка длинного списка с клавиатуры
+[51/52] [desktop] › e2e/dashboards.spec.ts:306:1 › ученик без активности видит даты и отрицательный ответ в таблице
+[52/52] [desktop] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+[53/52] [desktop] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 390
+[54/52] [desktop] › e2e/dashboards.spec.ts:324:3 › недели сохраняют даты, заголовки и позицию при возврате 1440
+  2 flaky
+    [desktop] › e2e/dashboards.spec.ts:158:3 › администратор открывает аналитику при ширине 1159 ───
+    [mobile] › e2e/dashboards.spec.ts:87:1 › гость не запрашивает отчёт ────────────────────────────
+  50 passed (2.1m)
