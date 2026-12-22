@@ -1,13 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { DashboardContent } from "@/src/pages/dashboards";
-import { dashboard, overQuotaDashboard } from "../e2e/dashboards.mjs";
+
+import { DashboardContent, DashboardLayout } from "@/src/pages/dashboards";
+import {
+  dashboard,
+  overQuotaDashboard,
+  inactiveTimeline,
+} from "../fixtures/dashboards.mjs";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 type Bucket = ComponentProps<typeof DashboardContent>["bucket"];
 
 const meta = {
   title: "Страницы/Аналитика",
-  parameters: { layout: "padded" },
+  parameters: { layout: "fullscreen" },
 } satisfies Meta;
 export default meta;
 function Preview({
@@ -30,9 +35,20 @@ function Preview({
     data.timeline = data.timeline.slice(1, 2);
   if ("timeline" in data && status === "busy" && data.timeline[1])
     data.timeline[1].average_grade = 0;
+  if ("timeline" in data && status === "ungraded")
+    data.timeline = data.timeline.map((period) => ({
+      ...period,
+      average_grade: null,
+    }));
+  if ("timeline" in data && status === "zero")
+    data.timeline = data.timeline.map((period, i) =>
+      i === 1 ? { ...period, active_students: 0, average_grade: 0 } : period,
+    );
+  if ("timeline" in data && status === "inactive")
+    data.timeline = inactiveTimeline(data.timeline);
   const overview = dashboard(view, bucket, undefined, empty);
   return (
-    <div className="[overflow-wrap:anywhere]">
+    <DashboardLayout>
       <DashboardContent
         {...{ view, bucket, setBucket, course, setCourse }}
         courses={Array.isArray(overview.courses) ? overview.courses : []}
@@ -41,7 +57,7 @@ function Preview({
         error={status === "error" ? "Сервис временно недоступен" : undefined}
         retry={() => setStatus("ready")}
       />
-    </div>
+    </DashboardLayout>
   );
 }
 export const Student: StoryObj = { render: () => <Preview view="student" /> };
@@ -68,4 +84,22 @@ export const SinglePeriod: StoryObj = {
 };
 export const Updating: StoryObj = {
   render: () => <Preview view="student" state="busy" />,
+};
+
+export const Ungraded: StoryObj = {
+  render: () => <Preview view="student" state="ungraded" />,
+};
+export const ZeroGrade: StoryObj = {
+  render: () => <Preview view="student" state="zero" />,
+};
+export const ZeroActivity: StoryObj = {
+  render: () => <Preview view="teacher" state="zero" />,
+};
+
+export const InactiveGroup: StoryObj = {
+  render: () => <Preview view="teacher" state="inactive" />,
+};
+
+export const InactiveStudent: StoryObj = {
+  render: () => <Preview view="student" state="inactive" />,
 };

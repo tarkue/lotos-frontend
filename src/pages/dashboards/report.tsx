@@ -1,7 +1,5 @@
-import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { CourseLink } from "./course-link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
   AcademicDashboard,
   Bucket,
@@ -13,8 +11,12 @@ import type {
   Work,
 } from "./types";
 
-export const selectStyle =
-  "min-h-11 min-w-0 w-full rounded-lg border border-base-border bg-white px-3 text-base text-slate-900! hover:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-2";
+import { DashboardFilter } from "./filter";
+const periods = [
+  { value: "day", label: "По дням" },
+  { value: "week", label: "По неделям" },
+  { value: "month", label: "По месяцам" },
+] as const;
 const panel =
   "min-w-0 rounded-2xl border border-base-border bg-white p-4 sm:p-5";
 const percent = (v: number | null) =>
@@ -29,22 +31,22 @@ function Metrics({ items }: { items: Record<string, ReactNode> }) {
   const entries = Object.entries(items);
   const columns =
     entries.length === 5
-      ? "lg:grid-cols-5"
+      ? "@[980px]:grid-cols-5"
       : entries.length === 4
-        ? "lg:grid-cols-4"
-        : "lg:grid-cols-3";
+        ? "@[980px]:grid-cols-4"
+        : "@[980px]:grid-cols-3";
   return (
     <div className="@container">
       <dl
-        className={`grid grid-cols-1 @[340px]:grid-cols-2 gap-3 md:grid-cols-3 ${columns}`}
+        className={`grid grid-cols-1 @[296px]:grid-cols-2 gap-3 @[700px]:grid-cols-3 ${columns}`}
       >
         {entries.map(([label, value]) => (
           <div
             key={label}
-            className="rounded-xl bg-base-raised p-3 sm:p-4 @[340px]:last:odd:col-span-full md:last:odd:col-span-1"
+            className="@max-[296px]:flex @max-[296px]:items-center @max-[296px]:justify-between @max-[296px]:gap-2 rounded-xl bg-white border border-base-border p-3 sm:p-4 @[296px]:@max-[700px]:last:odd:col-span-full"
           >
-            <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">
+            <dt className="text-sm text-base-dark-gray">{label}</dt>
+            <dd className="@min-[296px]:mt-1 text-lg/6 font-semibold tabular-nums">
               {value ?? "—"}
             </dd>
           </div>
@@ -58,14 +60,33 @@ function List({
   rows,
   total = rows.length,
   limit,
+  compact = false,
+  id,
 }: {
   title: string;
   rows: ReactNode[];
   total?: number;
   limit?: number;
+  compact?: boolean;
+  id?: string;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() =>
+      setScrollable(el.scrollHeight > el.clientHeight),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rows.length]);
   return (
-    <section className={panel}>
+    <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={`${panel} scroll-mt-[calc(var(--header-height)+1rem)]`}
+    >
       <h2 className="text-lg font-semibold">
         {title} · {limit && rows.length === limit ? "показано " + limit : total}
       </h2>
@@ -76,17 +97,19 @@ function List({
       )}
       {rows.length ? (
         <ul
+          ref={list}
+          tabIndex={scrollable ? 0 : undefined}
           aria-label={title}
-          className="focus:ring-2 focus:ring-primary focus:ring-offset-2 mt-2 max-h-80 divide-y divide-base-border overflow-auto"
+          className={`focus:ring-2 focus:ring-primary focus:ring-offset-2 mt-2 max-h-80 divide-y divide-base-border overflow-auto ${compact ? "lg:grid lg:grid-cols-2 lg:gap-x-3" : ""}`}
         >
           {rows.map((row, i) => (
-            <li key={i} className="py-3">
+            <li key={i} className={compact ? "py-1 text-sm" : "py-3"}>
               {row}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-slate-600">Список пуст</p>
+        <p className="mt-2 text-base-dark-gray">Список пуст</p>
       )}
     </section>
   );
@@ -102,8 +125,13 @@ function Courses({
     <List
       title={title}
       rows={courses.map((c) => (
-        <>
-          <strong>{c.title}</strong>
+        <CourseLink
+          key={c.course_id}
+          className="block rounded-lg hover:bg-base-raised focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          courseId={c.course_id}
+          id={`course-${c.course_id}`}
+        >
+          <strong className="text-primary underline">{c.title}</strong>
           <p>
             Материалы {c.completed_materials} из {c.assigned_materials} ·
             Прогресс {percent(c.progress_percent)} · Оценка{" "}
@@ -114,14 +142,14 @@ function Courses({
             Завершили {c.finished} из {c.enrolled} ·{" "}
             {percent(c.completion_percent)}
           </p>
-        </>
+        </CourseLink>
       ))}
     />
   );
 }
-const grid = "grid min-w-0 gap-4 md:grid-cols-2";
+const grid = "grid min-w-0 items-start gap-4 md:grid-cols-2";
 function Student({ data: d }: { data: StudentDashboard }) {
-  const task = (t: Task) => (
+  const task = (section: string, t: Task) => (
     <>
       <strong>{t.title}</strong>
       <p>
@@ -130,18 +158,27 @@ function Student({ data: d }: { data: StudentDashboard }) {
       </p>
       {t.revision_required && <p>Нужна доработка</p>}
       {t.exhausted && <p>Попытки исчерпаны</p>}
-      <Link
-        className="block py-2 text-primary underline"
-        href={formatEndpoint(Endpoint.COURSE, [t.course_id])}
+      <CourseLink
+        className="block min-h-11 py-2.5 text-primary underline"
+        courseId={t.course_id}
+        id={`${section}-${t.course_id}-${t.kind}-${t.entity_id}`}
       >
         {courseName(d, t.course_id)}
-      </Link>
+      </CourseLink>
     </>
   );
   return (
     <div className={grid}>
-      <List title="Долги" rows={d.debts.map(task)} />
-      <List limit={20} title="Ближайшие сроки" rows={d.deadlines.map(task)} />
+      <List
+        id="dashboard-tasks"
+        title="Долги"
+        rows={d.debts.map((t) => task("debt", t))}
+      />
+      <List
+        limit={20}
+        title="Ближайшие сроки"
+        rows={d.deadlines.map((t) => task("deadline", t))}
+      />
       <List
         limit={20}
         title="Ближайшие занятия"
@@ -180,7 +217,14 @@ function Teacher({ data: d }: { data: TeacherDashboard }) {
     <>
       <strong>{w.title}</strong>
       <p>
-        {w.full_name} · {courseName(d, w.course_id)}
+        {w.full_name}
+        <CourseLink
+          className="block py-2.5 text-primary underline"
+          courseId={w.course_id}
+          id={`work-${w.assignment_id}-${w.user_id}-${w.submission_id}`}
+        >
+          {courseName(d, w.course_id)}
+        </CourseLink>
       </p>
       Срок {date(w.deadline, d.timezone)}
       {w.submitted_at && <p>Сдано {date(w.submitted_at, d.timezone)}</p>}
@@ -189,6 +233,7 @@ function Teacher({ data: d }: { data: TeacherDashboard }) {
   return (
     <div className={grid}>
       <List
+        id="dashboard-tasks"
         title="На проверке"
         total={d.pending_count}
         rows={d.pending.map(work)}
@@ -236,6 +281,7 @@ function Teacher({ data: d }: { data: TeacherDashboard }) {
         ))}
       />
       <List
+        compact
         title="Диапазоны оценок"
         rows={d.grade_distribution.map((g) => (
           <>
@@ -275,9 +321,13 @@ function Organization({ data: d }: { data: OrganizationDashboard }) {
         }}
       />
       <section className={panel}>
-        <h2 className="mb-3 text-xl font-semibold">Хранилище и тариф</h2>
+        <h2 className="mb-3 text-lg/6 font-semibold">Хранилище и тариф</h2>
         <p className="mb-3">
-          Тариф {d.plan} · Действует {d.effective_plan} ·{" "}
+          Тариф {d.plan}
+          {d.plan !== d.effective_plan && (
+            <> · Действует {d.effective_plan}</>
+          )}{" "}
+          ·{" "}
           {subscriptionLabels[d.subscription_status] ??
             "Статус подписки неизвестен"}
         </p>
@@ -297,7 +347,7 @@ function Organization({ data: d }: { data: OrganizationDashboard }) {
         </p>
       </section>
       <section className={panel}>
-        <h2 className="mb-3 text-xl font-semibold">Использование ИИ</h2>
+        <h2 className="mb-3 text-lg/6 font-semibold">Использование ИИ</h2>
         <Metrics
           items={{
             Тесты: a.tests,
@@ -319,7 +369,7 @@ function Timeline({
   selected,
   busy,
 }: {
-  data: AcademicDashboard;
+  data: StudentDashboard | TeacherDashboard;
   onBucket: Change;
   selected?: Bucket;
   busy?: boolean;
@@ -327,60 +377,76 @@ function Timeline({
   const personal = !("students" in d);
   const value = (p: AcademicDashboard["timeline"][number]) =>
     personal ? p.average_grade : p.active_students;
-  const max = Math.max(0, ...d.timeline.map((p) => value(p) ?? 0));
+  const values = d.timeline.map(value).filter((v) => v !== null);
+  const max = values.length ? Math.max(...values) : null;
   const first = d.timeline.at(0),
     last = d.timeline.at(-1);
   return (
     <section className={panel}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-xl font-semibold">Динамика</h2>
-        <label className="grid gap-1 text-sm">
-          Шаг периода
-          <select
-            className={selectStyle}
-            value={selected ?? d.bucket}
-            onChange={(e) => onBucket(e.target.value as Bucket)}
-          >
-            <option value="day">По дням</option>
-            <option value="week">По неделям</option>
-            <option value="month">По месяцам</option>
-          </select>
-        </label>
+        <h2 className="text-lg/6 font-semibold">Динамика</h2>
+        <div className="grid w-full gap-1 text-sm sm:w-52">
+          <label htmlFor="dashboard-period">Шаг периода</label>
+          <DashboardFilter
+            instanceId="dashboard-period"
+            inputId="dashboard-period"
+            isSearchable={false}
+
+            options={periods}
+            value={periods.find((p) => p.value === (selected ?? d.bucket))}
+            onChange={(option) => {
+              if (option) onBucket(option.value as Bucket);
+            }}
+          />
+        </div>
       </div>
       {busy && <p role="status">Обновление динамики…</p>}
       {first &&
       last &&
-      d.timeline.some(
-        (p) =>
-          p.active_students ||
-          p.average_grade !== null ||
-          p.average_test_score !== null,
-      ) ? (
+      (("students" in d ? d.students > 0 : d.courses.length > 0) ||
+        d.timeline.some(
+          (p) =>
+            p.active_students ||
+            p.average_grade !== null ||
+            p.average_test_score !== null,
+        )) ? (
         <>
           <p className="my-3">
             {personal
-              ? "Средняя оценка · серый штрих — нет оценки, синяя линия — ноль"
-              : "Активные ученики · максимум " + max}
+              ? max === null
+                ? "Нет оценок"
+                : `Средняя оценка · максимум ${max} · серый штрих — нет оценки, синяя точка — ноль`
+              : `Активные ученики · максимум ${max} · синяя точка — ноль`}
           </p>
-          <div
-            aria-hidden
-            className="flex h-28 items-end gap-px border-b border-base-border"
-          >
-            {d.timeline.map((p) => (
-              <div
-                key={p.period}
-                title={p.period + " · " + (value(p) ?? "—")}
-                className={
-                  value(p) === null
-                    ? "min-w-0 flex-1 min-h-px bg-slate-500"
-                    : value(p) === 0
-                      ? "min-w-0 flex-1 min-h-0.5 bg-primary"
-                      : "min-w-0 flex-1 min-h-1 rounded-t bg-primary"
-                }
-                style={{ height: ((value(p) ?? 0) / (max || 1)) * 100 + "%" }}
-              />
-            ))}
-          </div>
+          {max !== null && (
+            <div
+              aria-hidden
+              className="flex gap-2 text-sm tabular-nums text-base-dark-gray"
+            >
+              <div className="flex flex-col justify-between text-right">
+                {max > 0 && <span>{max}</span>}
+                <span className="mt-auto">0</span>
+              </div>
+              <div className="flex min-w-0 flex-1 h-28 items-end gap-px border-y border-base-border">
+                {d.timeline.map((p) => (
+                  <div
+                    key={p.period}
+                    title={p.period + " · " + (value(p) ?? "—")}
+                    className={
+                      value(p) === null
+                        ? "min-w-0 flex-1 min-h-0.5 bg-slate-500"
+                        : value(p) === 0
+                          ? "min-w-0 flex-1 min-h-2 bg-[radial-gradient(circle_at_center,var(--color-primary)_3px,transparent_3px)]"
+                          : "min-w-0 flex-1 min-h-1 rounded-t bg-primary"
+                    }
+                    style={{
+                      height: ((value(p) ?? 0) / (max || 1)) * 100 + "%",
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex justify-between text-sm">
             <span>{first.period}</span>
             {first !== last && <span>{last.period}</span>}
@@ -393,7 +459,7 @@ function Timeline({
               tabIndex={0}
               role="region"
               aria-label="Показатели по периодам"
-              className="overflow-auto focus:ring-2 focus:ring-primary"
+              className="max-h-80 overflow-auto focus:ring-2 focus:ring-primary"
             >
               <table className="min-w-96 w-full text-left text-sm [&_th]:p-2 [&_td]:p-2">
                 <thead>
@@ -456,7 +522,7 @@ export function Report({
           ...("students" in d ? { Ученики: d.students } : {}),
         }}
       />
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-base-dark-gray">
         Время · {d.timezone} · Прочерк означает отсутствие данных
       </p>
       {"students" in d ? <Teacher data={d} /> : <Student data={d} />}
