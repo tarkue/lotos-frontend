@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef, useLayoutEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
@@ -10,6 +11,7 @@ import {
   Pending,
   levels,
   useRead,
+  useBankSelection,
   type Item,
 } from "./model";
 import { Container } from "@/src/shared/ui/container";
@@ -26,7 +28,6 @@ function Workspace({ course }: { course: number }) {
   const [inputs, setInputs] = useState(filter);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [offset, setOffset] = useState(0);
-  const [selected, setSelected] = useState<Item[]>([]);
   const [recent, setRecent] = useState<Item[]>([]);
   const review = recent.length > 0;
   const [only, setOnly] = useState(false);
@@ -48,6 +49,7 @@ function Workspace({ course }: { course: number }) {
   if (filter.category) params.set("category", filter.category);
   if (filter.difficulty) params.set("difficulty", filter.difficulty);
   const list = useRead<Item[]>("question-bank?" + params);
+  const { selected, setSelected } = useBankSelection(list.isSuccess);
   const courseInfo = useRead<{
     title: string;
     modules: { id: number; title: string }[];
@@ -380,13 +382,32 @@ function Workspace({ course }: { course: number }) {
   );
 }
 function AuthorizedBank({ course, user }: { course: number; user: number }) {
-  const [denied, deny] = useState(0);
+  const client = useQueryClient();
+  const [denied, setDenied] = useState(0);
+  function deny(status: number) {
+    client.removeQueries({ queryKey: ["bank-selection", user, course] });
+    setDenied(status);
+  }
   if (denied === 401) return <Link href="/login">Войти в аккаунт</Link>;
-  if (denied) return <h1 role="alert">Нет доступа к банку вопросов</h1>;
+  if (denied) return <Denied course={course} />;
   return (
     <BankContext.Provider value={{ user, course, deny }}>
       <Workspace course={course} />
     </BankContext.Provider>
+  );
+}
+function Denied({ course }: { course: number }) {
+  return (
+    <>
+      <h1 role="alert">Нет доступа к банку вопросов</h1>
+      <Link
+        href={"/catalog/courses/" + course}
+        prefetch={false}
+        className="flex min-h-11 items-center self-start text-primary hover:underline"
+      >
+        ← К курсу
+      </Link>
+    </>
   );
 }
 export default function Bank({ course }: { course: number }) {
@@ -402,7 +423,7 @@ export default function Bank({ course }: { course: number }) {
       ) : !user ? (
         <Link href="/login">Войти в аккаунт</Link>
       ) : !(role === RoleType.TEACHER || role === RoleType.ADMIN) ? (
-        <h1 role="alert">Нет доступа к банку вопросов</h1>
+        <Denied course={course} />
       ) : (
         <AuthorizedBank
           key={`${user.id}:${role}:${course}`}

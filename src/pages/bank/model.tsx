@@ -1,5 +1,5 @@
-import { createContext, useContext } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext, useState } from "react";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
@@ -61,6 +61,26 @@ export function useBank() {
     }
   }
   return { course, user, request };
+}
+export function useBankSelection(allowed: boolean) {
+  const { user, course } = useContext(BankContext);
+  const client = useQueryClient();
+  const queryKey = ["bank-selection", user, course];
+  // Only retain the working set in the session cache. Recheck access on every visit.
+  const { data = [] } = useQuery<Item[]>({
+    queryKey,
+    queryFn: skipToken,
+    initialData: [],
+    gcTime: 30 * 60 * 1000,
+  });
+  const [verified, setVerified] = useState(false);
+  if (allowed && !verified) setVerified(true);
+  function setSelected(next: Item[] | ((items: Item[]) => Item[])) {
+    client.setQueryData<Item[]>(queryKey, (items) =>
+      typeof next === "function" ? next(items ?? []) : next,
+    );
+  }
+  return { selected: verified ? data : [], setSelected };
 }
 export function useRead<T>(path: string, enabled = true) {
   const { course, user, request } = useBank();

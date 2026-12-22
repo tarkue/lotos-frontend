@@ -622,3 +622,36 @@ test("фильтр сохраняет фокус, край зоны правил
     await expect(option).toBeChecked({ checked: !checked });
   }
 });
+
+test("возврат с курса восстанавливает выбор только после проверки доступа", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  const question = page.getByRole("checkbox").first();
+  await question.press("Space");
+  const back = page.getByRole("link", { name: /К курсу/ });
+  await back.click();
+  await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(question).toBeChecked();
+  const build = page.getByRole("button", { name: "Собрать тест" });
+  await build.click();
+  await expect(page.getByText("Выбрано вопросов · 1")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await back.click();
+  await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
+  await page.route(
+    "**/811/question-bank?*",
+    (route) => route.fulfill({ status: 403, json: { detail: "Запрещено" } }),
+    { times: 1 },
+  );
+  await page.goBack();
+  await expect(page.getByText("Нет доступа к банку вопросов")).toBeVisible();
+  await expect(build).toHaveCount(0);
+  await expect(question).toHaveCount(0);
+  await back.press("Enter");
+  await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(question).not.toBeChecked();
+});
