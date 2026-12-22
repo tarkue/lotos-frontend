@@ -1,26 +1,87 @@
 "use client";
+import { useId, useRef, Suspense, type ReactNode } from "react";
+import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { NoticeLink } from "./ui/notice-link";
-
-import { Menu } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { Button } from "@/src/shared/ui/button";
 import { LoginRedirect } from "./ui/login-redirect";
 import { ProfileRedirect } from "./ui/profile-redirect";
-import { HeaderLinks } from "./ui/links";
+import { HeaderNavigation } from "./ui/links";
 
-const HeaderProfileLink = () => {
-  const { isAuthenticated, user } = useAuth();
+export function SessionRetry({
+  loading,
+  onRetry,
+}: {
+  loading: boolean;
+  onRetry: () => void;
+}) {
+  const statusId = useId();
+  const status = loading ? "Проверяем…" : "Сбой сессии";
+  return (
+    <>
+      <span id={statusId} role="status" className="sr-only">
+        {status}
+      </span>
+      <Button
+        aria-describedby={statusId}
+        variant="secondary"
+        size="small"
+        className="min-h-11 flex-col gap-0 py-1 text-sm leading-5"
+        aria-label="Повторить проверку сессии"
+        aria-busy={loading}
+        aria-disabled={loading}
+        onClick={() => {
+          if (!loading) onRetry();
+        }}
+      >
+        <span className="font-normal text-red" aria-hidden>
+          {status}
+        </span>
+        <span className="text-primary-hover">Повторить</span>
+      </Button>
+    </>
+  );
+}
+const HeaderProfileLink = ({ path }: { path: string }) => {
+  const retrying = useRef(false);
 
+  const { isAuthenticated, user, sessionError, checkAuth, isLoading } =
+    useAuth();
+
+  if (sessionError)
+    return (
+      <SessionRetry
+        loading={isLoading}
+        onRetry={() => {
+          retrying.current = true;
+          void checkAuth().catch(() => {
+            retrying.current = false;
+          });
+        }}
+      />
+    );
   if (isAuthenticated === undefined) {
-    return <Button loading variant="ghost" size="small" />;
+    return (
+      <Button loading variant="ghost" size="small">
+        Проверяем сессию
+      </Button>
+    );
   }
 
   if (isAuthenticated) {
     return (
       <>
         {user && <NoticeLink userId={user.id} />}
-        <ProfileRedirect />
+        <ProfileRedirect
+          path={path}
+          ref={(link) => {
+            if (link && retrying.current) {
+              retrying.current = false;
+              if (document.activeElement === document.body) link.focus();
+            }
+          }}
+        />
       </>
     );
   }
@@ -28,55 +89,34 @@ const HeaderProfileLink = () => {
   return <LoginRedirect />;
 };
 
+export { HeaderNavigation, ProfileRedirect };
+function LoginHeader({ children }: { children: ReactNode }) {
+  const params = useSearchParams();
+  return params?.get("reason") === "session" ? (
+    <HeaderNavigation pathname={Endpoint.LOGIN} />
+  ) : (
+    children
+  );
+}
+
 export const HeaderAction = () => {
-  const menu = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    const closeOnOutsidePress = (event: PointerEvent) => {
-      const details = menu.current;
-      if (details?.open && !details.contains(event.target as Node)) {
-        details.open = false;
-      }
-    };
-
-    document.addEventListener("pointerdown", closeOnOutsidePress);
-    return () =>
-      document.removeEventListener("pointerdown", closeOnOutsidePress);
-  }, []);
-
+  const { role } = useAuth();
+  const pathname = usePathname() ?? "";
+  const actions = (
+    <>
+      <HeaderNavigation pathname={pathname} role={role} />
+      <HeaderProfileLink path={pathname} />
+    </>
+  );
   return (
-    <div className="flex items-center gap-1 md:gap-4">
-      <div className="hidden min-[1160px]:block">
-        <HeaderLinks />
-      </div>
-      <details
-        ref={menu}
-        className="relative min-[1160px]:hidden"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && event.currentTarget.open) {
-            event.currentTarget.open = false;
-            event.currentTarget.querySelector("summary")?.focus();
-          }
-        }}
-      >
-        <summary
-          aria-label="Меню"
-          className="cursor-pointer list-none rounded-lg p-2"
-        >
-          <Menu aria-hidden="true" />
-        </summary>
-        <nav
-          aria-label="Основное меню"
-          className="absolute right-0 top-full w-max rounded-xl border border-base-border bg-white p-2 shadow-md [&_ul]:flex-col [&_ul]:gap-1"
-          onClick={(event) => {
-            if ((event.target as Element).closest("a") && menu.current)
-              menu.current.open = false;
-          }}
-        >
-          <HeaderLinks />
-        </nav>
-      </details>
-      <HeaderProfileLink />
+    <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+      {pathname === Endpoint.LOGIN ? (
+        <Suspense fallback={<HeaderNavigation pathname={pathname} />}>
+          <LoginHeader>{actions}</LoginHeader>
+        </Suspense>
+      ) : (
+        actions
+      )}
     </div>
   );
 };

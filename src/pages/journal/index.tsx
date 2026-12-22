@@ -1,4 +1,5 @@
 "use client";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useState } from "react";
@@ -79,6 +80,7 @@ function History({ page, go }: { page: number; go: (page: number) => void }) {
   );
 }
 function Workspace() {
+  const { course } = useJournal();
   const [section, setSection] = useState("sessions"),
     [page, go] = useState(1);
   const lessons = useList<Lesson>(
@@ -87,6 +89,7 @@ function Workspace() {
   );
   return (
     <>
+      <TeacherCourseSidebar courseId={course} ready={lessons.isSuccess} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Журнал курса</h1>
         <div hidden={!lessons.data && page === 1 && section === "sessions"}>
@@ -156,7 +159,7 @@ export default function Journal({ course }: { course: number }) {
         <h1 role="alert">Нет доступа к журналу</h1>
       ) : (
         <JournalContext.Provider value={{ course, user: user.id, deny }}>
-          <Workspace key={user.id} />
+          <Workspace key={`${user.id}:${role}:${course}`} />
         </JournalContext.Provider>
       )}
     </main>

@@ -8,7 +8,7 @@ export const Footer = () => (
       <p className="text-dark-gray">
         © 2026 ФГАОУ ВО «УрФУ имени первого Президента России Б.Н. Ельцина»
       </p>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2">
+      <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {FOOTER_LINKS.map(({ href, title }) => (
           <li key={title}>
             {href ? (
@@ -16,7 +16,7 @@ export const Footer = () => (
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-link hover:text-primary-pressed"
+                className="inline-flex min-h-11 items-center text-link hover:text-primary-pressed"
               >
                 {title}
               </Link>

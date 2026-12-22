@@ -14,9 +14,9 @@ export default function AdminPage() {
     if (isLoading) return;
 
     if (role === RoleType.ADMIN) {
-      router.push(Endpoint.ADMINISTRATION_TEACHERS);
+      router.replace(Endpoint.ADMINISTRATION_TEACHERS);
     } else {
-      router.push(Endpoint.ALL_COURSES);
+      router.replace(Endpoint.ALL_COURSES);
     }
   }, [role, isLoading, router]);
 

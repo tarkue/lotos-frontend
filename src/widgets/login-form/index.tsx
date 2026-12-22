@@ -67,6 +67,7 @@ export const LoginForm = () => {
 
   return (
     <form
+      noValidate
       className="flex flex-col gap-4 w-full [&_.text-field:not([data-invalid]):not(:focus-within)]:border-dark-gray/80! [&_.text-field:focus-within]:outline-2 [&_.text-field:focus-within]:outline-offset-2 [&_.text-field:focus-within]:outline-primary-hover"
       onInput={() => {
         edit.current++;
@@ -114,7 +115,7 @@ export const LoginForm = () => {
           />
           <Link
             href={Endpoint.FORGET_PASSWORD}
-            className="text-light-gray hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover"
+            className="inline-flex min-h-11 items-center self-start text-light-gray hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover"
           >
             Забыли пароль?
           </Link>

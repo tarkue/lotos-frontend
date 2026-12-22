@@ -1,0 +1,6 @@
+bank320 [ 320, 640, 320 ] { x: 66, y: 505, width: 220, height: 64 }
+filters320 [ 320, 640, 320 ] { x: 66, y: 673, width: 220, height: 64 }
+open320 [ 320, 640, 320 ] { x: 66, y: 945, width: 220, height: 64 }
+http://127.0.0.1:38511/catalog/courses/811
+back320 [ 320, 640, 320 ] { x: 66, y: 501, width: 220, height: 64 }
+bank390 [ 390, 640, 390 ] { x: 66, y: 449, width: 259, height: 44 }

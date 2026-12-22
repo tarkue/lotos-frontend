@@ -1,17 +1,15 @@
-"use client";
-
-import { Tab } from "@/src/shared/ui/tab";
+import { SidebarNavigation } from "@/src/shared/ui/sidebar";
 import { ProfileEndpointMap, ProfileTabs } from "./models";
-import { useRouter } from "next/navigation";
 
-export const ProfileTab = ({ defaultValues }: { defaultValues: number }) => {
-  const router = useRouter();
+const items = ProfileTabs.map(
+  (label) => [ProfileEndpointMap[label], label] as const,
+);
+export function ProfileTab({ defaultValues }: { defaultValues: number }) {
   return (
-    <Tab.Map
-      defaultValue={ProfileTabs[defaultValues]}
-      elements={ProfileTabs}
-      onChange={(e) => router.push(ProfileEndpointMap[e])}
-      className="h-full"
+    <SidebarNavigation
+      label="Личный кабинет"
+      current={items[defaultValues]?.[0]}
+      items={items}
     />
   );
-};
+}

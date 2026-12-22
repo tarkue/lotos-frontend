@@ -6,9 +6,12 @@ import { useMemo } from "react";
 import { TeacherCourseActions } from "./teacher-actions";
 import { Typography } from "@/src/shared/ui/typography";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
-import { AddModule } from "@/src/features/course-action/ui/add-module";
+import { useAuth } from "@/src/shared/api/context/auth-context";
 
 export const Course = ({ course }: CourseProps) => {
+  const { role, isLoading } = useAuth();
+  const canManage =
+    !isLoading && role !== undefined && course.managementRole === role;
   const Action = useMemo(
     () => (course.is_enrolled ? CourseAction.ProgressBar : CourseAction.Enroll),
     [course.is_enrolled],
@@ -24,16 +27,18 @@ export const Course = ({ course }: CourseProps) => {
             {course.title}
           </Typography.Subtitle>
         </div>
-        <TeacherCourseActions course={course} />
+        {canManage && <TeacherCourseActions course={course} />}
         <Action course={course} />
       </SidebarPortal>
       <div className="pt-9 w-full">
         <CourseDescription
           course={course}
-          action={AddModule}
+          action={canManage ? CourseAction.AddModule : undefined}
           heading={<PublishedTheme id={course.id} title={course.title} />}
         />
       </div>
     </>
   );
 };
+
+export { TeacherCourseActions, TeacherCourseSidebar } from "./teacher-actions";

@@ -8,7 +8,7 @@ export const Sidebar = forwardRef<
   return (
     <aside
       className={cn(
-        "w-full pt-(--header-height) md:pt-0 md:w-[333px] md:shrink-0 md:h-[calc(100dvh-var(--header-height))] block relative",
+        "w-full min-w-0 [overflow-wrap:anywhere] md:w-[333px] md:shrink-0 md:h-[calc(100dvh-var(--header-height))] block relative",
         className,
       )}
       {...props}
