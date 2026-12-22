@@ -1,5 +1,5 @@
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { buttonVariants } from "@/src/shared/ui/button/variants";
+import { buttonVariants } from "@/src/shared/ui/button";
 import Link from "next/link";
 
 import { usePathname } from "next/navigation";

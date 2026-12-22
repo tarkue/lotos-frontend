@@ -1,15 +1,15 @@
-import axios from "axios";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Typography } from "@/src/shared/ui/typography";
-import { buttonVariants } from "@/src/shared/ui/button/variants";
+import { buttonVariants } from "@/src/shared/ui/button";
 import Link from "next/link";
 import { CourseAction } from "@/src/features/course-action";
 import { QueryPagination } from "@/src/features/pagination";
 import { QuerySearch } from "@/src/features/search";
 import { api } from "@/src/shared/api";
-import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
+import {
+  sfwr,
+  loadRestrictedPage,
+} from "@/src/shared/libs/server-fetch-with-refresh";
 import { CourseCatalog } from "@/src/widgets/course-catalog";
 
 export async function FetchCreatedCourses(search?: string, page?: string) {
@@ -25,14 +25,7 @@ export default async function CreatedCoursePage({
   searchParams: Promise<{ q?: string; p: string }>;
 }) {
   const { q, p } = await searchParams;
-  if (!(await cookies()).get("access_token")?.value) redirect(Endpoint.LOGIN);
-  const result = await FetchCreatedCourses(q, p).catch((error: unknown) => {
-    if (axios.isAxiosError(error)) {
-      if (error.response?.status === 401) redirect(Endpoint.LOGIN);
-      if (error.response?.status === 403) return null;
-    }
-    throw error;
-  });
+  const result = await loadRestrictedPage(() => FetchCreatedCourses(q, p));
   if (!result)
     return (
       <div className="flex flex-col gap-3">
@@ -41,7 +34,7 @@ export default async function CreatedCoursePage({
           Раздел доступен преподавателям и администраторам.
         </Typography.Body>
         <Link
-          className="text-primary-hover underline"
+          className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
           href={Endpoint.ALL_COURSES}
         >
           В каталог курсов

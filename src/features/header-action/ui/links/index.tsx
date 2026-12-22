@@ -4,7 +4,7 @@ import { Menu } from "lucide-react";
 import Link from "next/link";
 import { RoleType } from "@/src/shared/api/exports";
 import { cn } from "@/src/shared/libs/utils";
-import { buttonVariants } from "@/src/shared/ui/button/variants";
+import { buttonVariants } from "@/src/shared/ui/button";
 import { RoleLinksMap } from "./models";
 
 export function HeaderNavigation({
@@ -14,6 +14,7 @@ export function HeaderNavigation({
   pathname: string;
   role?: RoleType;
 }) {
+  const desktopNav = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const desktop = matchMedia("(min-width: 1160px)");
@@ -57,9 +58,25 @@ export function HeaderNavigation({
     </Link>
   ));
   return (
-    <div className="min-w-0">
+    <div
+      className="min-w-0"
+      onBlurCapture={(event) => {
+        // When CSS hides the focused navigation, move focus to its visible equivalent.
+        if (event.relatedTarget || event.target.getClientRects().length) return;
+        const nav = desktopNav.current;
+        if (nav?.getClientRects().length) {
+          const href = event.target.getAttribute("href");
+          const links = Array.from(nav.querySelectorAll("a"));
+          (
+            links.find((link) => link.getAttribute("href") === href) ?? links[0]
+          )?.focus();
+        } else if (nav?.contains(event.target))
+          menu.current?.querySelector("summary")?.focus();
+      }}
+    >
       <nav
         aria-label="Основное меню"
+        ref={desktopNav}
         className="hidden min-[1160px]:flex gap-1"
       >
         {links}

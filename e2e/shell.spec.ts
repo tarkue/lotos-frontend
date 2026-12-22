@@ -113,10 +113,13 @@ test("Сбой профиля при открытии страницы можн�
   await expect(header.getByRole("link", { name: "Мой профиль" })).toHaveCount(
     0,
   );
+  await expect(
+    header.getByRole("button", { name: "Повторить проверку сессии" }),
+  ).toHaveAccessibleDescription("Сбой сессии");
   await header
     .getByRole("button", { name: "Повторить проверку сессии" })
-    .click();
-  await expect(header.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+    .press("Enter");
+  await expect(header.getByRole("link", { name: "Мой профиль" })).toBeFocused();
 });
 
 test("Прогресс преподавателя без курсов не запрашивает несуществующий курс", async ({
@@ -252,3 +255,148 @@ for (const role of [1, 2, 3]) {
     },
   );
 }
+
+test("Вход сохраняет данные, показывает ошибку и даёт крупные ссылки", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Почта").fill("anna@example.test");
+  await page.locator("#password").fill("password");
+  await page.locator("#password").press("Enter");
+  const error = page
+    .getByRole("alert")
+    .filter({ hasText: "Проверьте почту и пароль." });
+  await expect(error).toBeInViewport();
+  await expect(page.getByLabel("Почта")).toHaveValue("anna@example.test");
+  await expect(page.locator("#password")).toHaveValue("password");
+  for (const name of ["Забыли пароль?", "Нет аккаунта?"]) {
+    const rect = await page.getByRole("link", { name }).boundingBox();
+    expect(rect!.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test("Документы отмечены в навигации профиля при переходе и возврате", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  const nav = page.getByRole("navigation", { name: "Личный кабинет" });
+  await expect(nav.getByRole("link", { name: "Документы" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await nav.getByRole("link", { name: "Редактировать данные" }).press("Enter");
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.goBack();
+  await expect(nav.getByRole("link", { name: "Документы" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
+test("Управление открывает преподавателей, Назад возвращает в каталог", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "documents-admin");
+  await page.goto("/catalog/all");
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  const toggle = banner.getByLabel("Меню", { exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+  await banner.getByRole("link", { name: "Управление" }).click();
+  await expect(page).toHaveURL(/\/admin\/teachers$/);
+  const nav = page.getByRole("navigation", { name: "Управление" });
+  await expect(
+    nav.getByRole("link", { name: "Преподаватели" }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("main").getByText("Тут пока ничего нет"),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(
+    page.viewportSize()!.width,
+  );
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Каталог курсов" }),
+  ).toBeVisible();
+});
+
+test("Документы → каталог → Мои курсы администратора после отказа студенту", async ({
+  page,
+  browser,
+}) => {
+  const student = await browser.newPage({
+    baseURL: "http://127.0.0.1:" + (process.env.PORT || 3411),
+  });
+  try {
+    await mockSession(student, 1);
+    await student.goto("/catalog/created");
+    await expect(
+      student.getByText("Раздел доступен преподавателям и администраторам."),
+    ).toBeVisible();
+  } finally {
+    await student.close();
+  }
+  await page.goto("/api/documents-qa");
+  const header = page.getByRole("banner");
+  await header.getByRole("link", { name: "Лотос" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Каталог курсов" }),
+  ).toBeVisible();
+  const toggle = header.getByLabel("Меню", { exact: true });
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(header.getByRole("link", { name: "Управление" })).toBeVisible();
+  await header.getByRole("link", { name: "Мои курсы" }).click();
+  await expect(
+    page.getByRole("link", { name: "Создать черновик" }),
+  ).toBeVisible();
+});
+
+test("При смене режима меню фокус остаётся на навигации", async ({ page }) => {
+  await mockSession(page, 3, "documents-admin");
+  await page.setViewportSize({ width: 1159, height: 720 });
+  await page.goto("/catalog/all");
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  const toggle = header.getByLabel("Меню", { exact: true });
+  await toggle.press("Enter");
+  const link = header.getByRole("link", { name: "Мои курсы" });
+  await link.focus();
+  await page.setViewportSize({ width: 1160, height: 720 });
+  await expect(link).toBeFocused({ timeout: 2500 });
+  await page.setViewportSize({ width: 1159, height: 720 });
+  await expect(toggle).toBeFocused({ timeout: 2500 });
+  await expect(header.getByRole("navigation")).toBeHidden();
+});
+
+test("Прямой вход студента в управление преподавателями показывает отказ", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  await page.goto("/admin/teachers");
+  await expect(
+    page.getByText("Управление доступно только администраторам."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Управление" }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "В каталог курсов" }).click();
+  await expect(page).toHaveURL(/\/catalog\/all$/);
+});
+
+test("Студент открывает вторую страницу курсов и возвращается на первую", async ({
+  page,
+}) => {
+  await mockSession(page, 1, "student-pages");
+  await page.goto("/catalog/my");
+  await page
+    .getByRole("button", { name: "Страница 2" })
+    .press("Enter", { timeout: 10000 });
+  await expect(page).toHaveURL(/\/catalog\/my\?p=2$/);
+  await expect(
+    page.getByText("Семинар 21", { exact: true }).first(),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByText("Семинар 1", { exact: true }).first(),
+  ).toBeVisible();
+});

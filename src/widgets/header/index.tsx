@@ -2,7 +2,7 @@ import { HeaderAction } from "@/src/features/header-action";
 import { Logo } from "@/src/shared/ui/logo";
 import Link from "next/link";
 
-export const Header = () => {
+export const Header = ({ children }: { children?: React.ReactNode }) => {
   return (
     <header className="w-full gap-2 px-3 md:px-6 h-(--header-height) flex justify-between z-30 items-center border-b fixed border-b-base-border bg-white">
       <Link
@@ -11,7 +11,7 @@ export const Header = () => {
       >
         <Logo />
       </Link>
-      <HeaderAction />
+      {children ?? <HeaderAction />}
     </header>
   );
 };

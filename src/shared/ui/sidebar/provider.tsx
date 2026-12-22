@@ -14,12 +14,7 @@ export function SidebarProvider({ children }: { children?: ReactNode }) {
     <SidebarContext.Provider value={setContent}>
       <div className="flex w-full min-w-0 flex-col md:flex-row">
         {visible && <Sidebar>{content}</Sidebar>}
-        <div
-          className={cn(
-            "min-w-0 w-full",
-            visible && "px-2 md:px-4 max-md:[&>div:first-child]:pt-0",
-          )}
-        >
+        <div className={cn("min-w-0 w-full", visible && "px-2 md:px-4")}>
           {children}
         </div>
       </div>

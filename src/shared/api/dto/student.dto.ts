@@ -275,6 +275,6 @@ export interface LessonProgressResponseDTO {
   completed_at: string;
 }
 
-export interface MyCoursesResponseDTO {
+export interface MyCoursesResponseDTO extends Omit<PaginatedCoursesResponseDTO, "courses"> {
   courses: EnrolledCourseResponseDTO[];
 }

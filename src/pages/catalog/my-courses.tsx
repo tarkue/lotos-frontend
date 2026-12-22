@@ -1,3 +1,4 @@
+import { QueryPagination } from "@/src/features/pagination";
 import Link from "next/link";
 import { CourseAction } from "@/src/features/course-action";
 import { api } from "@/src/shared/api";
@@ -7,16 +8,25 @@ import { Typography } from "@/src/shared/ui/typography";
 import { CourseCatalog } from "@/src/widgets/course-catalog";
 import { redirect } from "next/navigation";
 
-export async function fetchMyCourses() {
+export async function fetchMyCourses(page = 1) {
   try {
-    return await sfwr(api.student.getMyCourses);
+    return await sfwr((options?: { accessToken?: string }) =>
+      api.student.getMyCourses({ ...options, page }),
+    );
   } catch {
     redirect(Endpoint.ALL_COURSES);
   }
 }
 
-export default async function MyCoursePage() {
-  const { courses } = await fetchMyCourses();
+export default async function MyCoursePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ p?: string }>;
+}) {
+  const page = Number((await searchParams).p);
+  const { courses, total_pages } = await fetchMyCourses(
+    Number.isSafeInteger(page) && page > 0 ? page : 1,
+  );
 
   return (
     <>
@@ -30,13 +40,14 @@ export default async function MyCoursePage() {
         <Typography.Body className="text-dark-gray">
           Здесь пока ничего нет.{" "}
           <Link
-            className="text-primary-hover underline"
+            className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
             href={Endpoint.ALL_COURSES}
           >
             В каталог курсов
           </Link>
         </Typography.Body>
       )}
+      <QueryPagination total={total_pages} />
     </>
   );
 }

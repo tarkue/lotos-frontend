@@ -1,12 +1,17 @@
 import { UserRound } from "lucide-react";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import Link from "next/link";
-
-import { usePathname } from "next/navigation";
-export const ProfileRedirect = () => {
-  const path = usePathname() ?? "";
+import type { Ref } from "react";
+export const ProfileRedirect = ({
+  ref,
+  path,
+}: {
+  ref?: Ref<HTMLAnchorElement>;
+  path: string;
+}) => {
   return (
     <Link
+      ref={ref}
       href={Endpoint.PROFILE}
       aria-current={
         path === Endpoint.PROFILE

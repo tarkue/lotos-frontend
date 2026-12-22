@@ -19,7 +19,7 @@ export default function LoginPage() {
           <LoginForm />
           <Link
             href={Endpoint.REGISTER}
-            className="text-dark-gray text-center w-full hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover"
+            className="flex min-h-11 items-center justify-center text-dark-gray text-center w-full hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover"
           >
             Нет аккаунта?
           </Link>

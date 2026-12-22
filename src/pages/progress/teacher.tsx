@@ -71,7 +71,7 @@ export default async function ProgressTeacherPage({
           <p>
             Пока нет курсов для просмотра прогресса.{" "}
             <Link
-              className="text-primary-hover underline"
+              className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
               href={Endpoint.CREATED_COURSES}
             >
               Мои курсы
