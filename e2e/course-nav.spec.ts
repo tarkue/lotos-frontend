@@ -210,7 +210,19 @@ for (const [token, status] of [
           await header.getByRole("link", { name: "Прогресс" }).click();
         }
         if (status === 401) {
-          await expect(page).toHaveURL(/\/login$/);
+          await expect(page).toHaveURL(/\/login\?reason=session$/);
+          await expect(
+            page.getByText(/Не удалось подтвердить сессию/),
+          ).toBeVisible();
+          const header = page.getByRole("banner");
+          await expect(
+            header.locator(
+              'a[href="/profile"], a[href="/progress"], a[href="/catalog/created"]',
+            ),
+          ).toHaveCount(0);
+          await expect(
+            header.locator('a[href="/catalog/all"]').first(),
+          ).toBeVisible();
           await expect(
             page.getByRole("heading", { name: "Вход в личный кабинет" }),
           ).toBeVisible();

@@ -5,7 +5,12 @@ import { Typography } from "@/src/shared/ui/typography";
 import { OrganizationGate } from "@/src/widgets/login-form/organization";
 import { LoginForm } from "@/src/widgets/login-form";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string }>;
+}) {
+  const { reason } = await searchParams;
   return (
     <Container
       component="main"
@@ -15,6 +20,11 @@ export default function LoginPage() {
         <Typography.Heading className="text-center text-black">
           Вход в личный кабинет
         </Typography.Heading>
+        {reason === "session" && (
+          <p role="status" className="text-center text-dark-gray">
+            Не удалось подтвердить сессию. Войдите снова, чтобы открыть раздел.
+          </p>
+        )}
         <OrganizationGate>
           <LoginForm />
           <Link

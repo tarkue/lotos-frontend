@@ -1,7 +1,8 @@
 "use client";
-import { useId, useRef } from "react";
+import { useId, useRef, Suspense, type ReactNode } from "react";
+import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { NoticeLink } from "./ui/notice-link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { Button } from "@/src/shared/ui/button";
 import { LoginRedirect } from "./ui/login-redirect";
@@ -89,13 +90,33 @@ const HeaderProfileLink = ({ path }: { path: string }) => {
 };
 
 export { HeaderNavigation, ProfileRedirect };
+function LoginHeader({ children }: { children: ReactNode }) {
+  const params = useSearchParams();
+  return params?.get("reason") === "session" ? (
+    <HeaderNavigation pathname={Endpoint.LOGIN} />
+  ) : (
+    children
+  );
+}
+
 export const HeaderAction = () => {
   const { role } = useAuth();
   const pathname = usePathname() ?? "";
-  return (
-    <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+  const actions = (
+    <>
       <HeaderNavigation pathname={pathname} role={role} />
       <HeaderProfileLink path={pathname} />
+    </>
+  );
+  return (
+    <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+      {pathname === Endpoint.LOGIN ? (
+        <Suspense fallback={<HeaderNavigation pathname={pathname} />}>
+          <LoginHeader>{actions}</LoginHeader>
+        </Suspense>
+      ) : (
+        actions
+      )}
     </div>
   );
 };

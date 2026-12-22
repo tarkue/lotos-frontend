@@ -26,7 +26,8 @@ export async function loadRestrictedPage<T>(
     return await load();
   } catch (error) {
     if (axios.isAxiosError(error)) {
-      if (error.response?.status === 401) redirect(Endpoint.LOGIN);
+      if (error.response?.status === 401)
+        redirect(Endpoint.LOGIN + "?reason=session");
       if (error.response?.status === 403) return null;
     }
     throw error;
