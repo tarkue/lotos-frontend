@@ -52,26 +52,29 @@ export function bankFixture(req, res, path, send) {
       },
     ],
   };
+  const material = {
+    ...mod.materials[0],
+    id: 123,
+    module_id: 21,
+    type: "text",
+    files: [],
+  };
+  const courseModule = { ...mod, course_id: 811, materials: [material] };
+  const modulePath = "/api/teacher/courses/811/modules/21";
+  const lessonPath = modulePath + "/materials/123";
   if (path === "/api/teacher/courses/811")
     return reply({
       id: 811,
       title: "География",
       created_at: "2026-01-01T00:00:00Z",
-      modules: [
-        {
-          ...mod,
-          course_id: 811,
-          materials: mod.materials.map((m) => ({
-            ...m,
-            id: 123,
-            module_id: 21,
-            type: "text",
-            files: [],
-          })),
-        },
-      ],
+      modules: [courseModule],
     });
-  if (path === "/api/teacher/courses/811/modules/21/tests")
+  if (path === modulePath) return reply(courseModule);
+  if (path === lessonPath) return reply(material);
+  if (path === lessonPath + "/comments")
+    return reply({ comments: [], total_pages: 1 });
+  if (path === lessonPath + "/homework") return reply([]);
+  if (path === modulePath + "/tests")
     return reply({ tests: [{ id: 31, title: "Гидросфера" }], total_pages: 1 });
   const draft = {
     course_id: 811,

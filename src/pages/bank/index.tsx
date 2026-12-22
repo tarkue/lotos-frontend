@@ -8,27 +8,37 @@ import {
   BankContext,
   Levels,
   Pending,
-  field,
+  levels,
   useRead,
   type Item,
 } from "./model";
+import { Container } from "@/src/shared/ui/container";
+import { Input } from "@/src/shared/ui/input";
+import { NativeSelect } from "@/src/shared/ui/native-select";
 import { Question } from "./question";
+export { DraftFields } from "./draft-fields";
 export { Editor, Question } from "./question";
-import { BankForm, type Mode } from "./form";
+import { BankForm, type BankResult, type Mode } from "./form";
 import { Analytics } from "./analytics";
-function Workspace() {
+function Workspace({ course }: { course: number }) {
   const [analytics, setAnalytics] = useState(false);
   const [filter, setFilter] = useState({ category: "", difficulty: "" });
+  const [inputs, setInputs] = useState(filter);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<Item[]>([]);
+  const [recent, setRecent] = useState<Item[]>([]);
+  const review = recent.length > 0;
   const [only, setOnly] = useState(false);
   const [mode, setMode] = useState<Mode>();
   const [edit, setEdit] = useState<Item>();
   const [notice, setNotice] = useState("");
   const feedback = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (notice) feedback.current?.focus();
+    if (notice) {
+      feedback.current?.focus();
+      feedback.current?.scrollIntoView({ block: "start" });
+    }
   }, [notice]);
   function open(next: Mode) {
     setNotice("");
@@ -38,39 +48,82 @@ function Workspace() {
   if (filter.category) params.set("category", filter.category);
   if (filter.difficulty) params.set("difficulty", filter.difficulty);
   const list = useRead<Item[]>("question-bank?" + params);
-  const rows = only ? selected : (list.data?.slice(0, 20) ?? []);
+  const courseInfo = useRead<{
+    title: string;
+    modules: { id: number; title: string }[];
+  }>(`/teacher/courses/${course}`, list.isSuccess || analytics);
+  if (offset && list.isSuccess && !list.data.length) setOffset(offset - 20);
+  const rows = only
+    ? selected
+    : review
+      ? recent
+      : (list.data?.slice(0, 20) ?? []);
   const hidden = selected.filter(
     (q) => !rows.some((r) => r.id === q.id),
   ).length;
-  function close(message?: string, id?: number, updated?: Item) {
+  const top = useRef<HTMLElement>(null);
+  function moveToList() {
+    top.current?.focus();
+    top.current?.scrollIntoView({ block: "start" });
+  }
+  function close(result?: BankResult) {
     setMode(undefined);
     setEdit(undefined);
-    if (!message) return;
-    setNotice(message);
-    if (mode === "build") {
+    if (!result) return;
+    setNotice(result.message);
+    if (result.kind === "build") {
       setSelected([]);
       setOnly(false);
       return;
     }
-    if (id)
-      setSelected(
-        updated
-          ? selected.map((q) => (q.id === id ? updated : q))
-          : selected.filter((q) => q.id !== id),
-      );
-    if (
-      id &&
-      !updated &&
-      offset &&
-      list.data?.length === 1 &&
-      list.data[0].id === id
-    )
-      setOffset(offset - 20);
-    else void list.refetch();
+    if (result.kind === "create") {
+      setRecent(result.items);
+      setOnly(false);
+    } else {
+      const { id, replacement } = result;
+      const update = (items: Item[]) =>
+        replacement
+          ? items.map((q) => (q.id === id ? replacement : q))
+          : items.filter((q) => q.id !== id);
+      setSelected(update);
+      setRecent(update);
+    }
+    void list.refetch();
   }
   return (
     <>
-      <h1 className="text-3xl font-semibold tracking-tight">Банк вопросов</h1>
+      <Link
+        href={"/catalog/courses/" + course}
+        prefetch={false}
+        className="flex min-h-11 items-center self-start text-primary hover:underline [overflow-wrap:anywhere]"
+      >
+        ← К курсу {courseInfo.data?.title || "№" + course}
+      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto scroll-mt-24 text-3xl font-semibold tracking-tight max-md:[aside+div_&]:sr-only">
+          Банк вопросов
+        </h1>
+        {!analytics && (
+          <>
+            <Button
+              size="none"
+              className="h-11 rounded-lg px-2 text-sm sm:px-3"
+              variant="secondary"
+              onClick={() => open("generate")}
+            >
+              Создать с ИИ
+            </Button>
+            <Button
+              size="none"
+              className="h-11 rounded-lg px-2 text-sm sm:px-3"
+              variant={selected.length ? "secondary" : "primary"}
+              onClick={() => open("create")}
+            >
+              Новый вопрос
+            </Button>
+          </>
+        )}
+      </div>
       <div className="flex flex-wrap gap-2">
         {["Вопросы", "Аналитика"].map((s, i) => (
           <Button
@@ -89,22 +142,23 @@ function Workspace() {
         ))}
       </div>
       {analytics ? (
-        <Analytics />
+        <Analytics query={courseInfo} />
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
-            <Button className="px-3" onClick={() => open("create")}>
-              Новый вопрос
-            </Button>
+          {review && !only && (
             <Button
-              className="px-3"
+              className="self-start"
               variant="secondary"
-              onClick={() => open("generate")}
+              onClick={() => {
+                setRecent([]);
+                setNotice("");
+                moveToList();
+              }}
             >
-              Создать с ИИ
+              Вернуться в банк
             </Button>
-          </div>
-          {!only && (
+          )}
+          {!only && !review && (
             <Button
               className="w-full sm-2:hidden"
               variant="secondary"
@@ -118,53 +172,59 @@ function Workspace() {
                   (filter.category || filter.difficulty ? " · активны" : "")}
             </Button>
           )}
-          {!only && (
+          {!only && !review && (
             <form
               id="bank-filters"
-              key={JSON.stringify(filter)}
               className={
                 (filtersOpen ? "grid" : "hidden") +
                 " items-end gap-2 sm-2:grid sm-2:grid-cols-[1fr_1fr_auto]"
               }
               onSubmit={(e) => {
                 e.preventDefault();
-                const f = new FormData(e.currentTarget);
+                setNotice("");
                 setOffset(0);
-                setFilter({
-                  category: String(f.get("category")).trim(),
-                  difficulty: String(f.get("difficulty")),
-                });
+                setFilter({ ...inputs, category: inputs.category.trim() });
               }}
             >
-              <label>
-                Категория
-                <input
-                  defaultValue={filter.category}
-                  className={field}
-                  name="category"
-                  maxLength={100}
-                  placeholder="Точное название"
-                />
-              </label>
-              <label>
-                Сложность
-                <select
-                  className={field}
-                  defaultValue={filter.difficulty}
-                  name="difficulty"
-                >
-                  <option value="">Любая</option>
-                  <Levels />
-                </select>
-              </label>
+              <Input
+                label="Категория"
+                list="bank-categories"
+                value={inputs.category}
+                onChange={(e) =>
+                  setInputs({ ...inputs, category: e.target.value })
+                }
+                name="category"
+                maxLength={100}
+                placeholder="Точное название"
+              />
+              <datalist id="bank-categories">
+                {Array.from(
+                  new Set(list.data?.map((item) => item.category)),
+                ).map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
+              <NativeSelect
+                aria-label="Сложность"
+                value={inputs.difficulty}
+                onChange={(e) =>
+                  setInputs({ ...inputs, difficulty: e.target.value })
+                }
+                name="difficulty"
+              >
+                <option value="">Любая сложность</option>
+                <Levels />
+              </NativeSelect>
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary">Применить</Button>
                 {(filter.category || filter.difficulty) && (
                   <Button
                     type="button"
                     variant="muted"
-                    onClick={() => {
+                    onClick={(event) => {
+                      event.currentTarget.form?.querySelector("input")?.focus();
                       setOffset(0);
+                      setInputs({ category: "", difficulty: "" });
                       setFilter({ category: "", difficulty: "" });
                     }}
                   >
@@ -174,21 +234,17 @@ function Workspace() {
               </div>
             </form>
           )}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-base-raised p-3">
-            <span role="status" className="mr-auto">
-              Выбрано · {selected.length}
-              {hidden > 0 && " · скрыто " + hidden}
-              {selected.length === 500 && " · достигнут лимит"}
-            </span>
-            {(only || selected.length > 0) && (
-              <Button variant="secondary" onClick={() => setOnly(!only)}>
-                {only ? "Все вопросы" : "Показать выбор"}
-              </Button>
-            )}
-            <Button disabled={!selected.length} onClick={() => open("build")}>
-              Собрать тест
-            </Button>
-          </div>
+          {!review && !only && (filter.category || filter.difficulty) && (
+            <p className="text-sm text-dark-gray [overflow-wrap:anywhere]">
+              Фильтры ·{" "}
+              {[
+                filter.category,
+                levels[filter.difficulty as keyof typeof levels],
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
           {notice && (
             <p
               role="status"
@@ -199,46 +255,57 @@ function Workspace() {
               {notice}
             </p>
           )}
-          {!only && (!list.data || list.isError) ? (
-            <Pending query={list} />
-          ) : rows.length ? (
-            rows.map((item) => {
-              const checked = selected.some((q) => q.id === item.id);
-              return (
-                <Question
-                  key={item.id}
-                  item={item}
-                  checked={checked}
-                  disabled={!checked && selected.length >= 500}
-                  toggle={() =>
-                    setSelected(
-                      checked
-                        ? selected.filter((q) => q.id !== item.id)
-                        : [...selected, item],
-                    )
-                  }
-                  edit={() => {
-                    setEdit(item);
-                    open("edit");
-                  }}
-                />
-              );
-            })
-          ) : (
-            <p role="status">
-              {only
-                ? "Выбор пуст."
-                : filter.category || filter.difficulty
-                  ? "По этим фильтрам вопросов нет."
-                  : "Вопросов пока нет."}
-            </p>
-          )}
-          {!only && (
-            <div className="flex flex-wrap gap-2">
+          <section
+            ref={top}
+            tabIndex={-1}
+            aria-label="Список вопросов"
+            className="min-w-0 scroll-mt-24 divide-y divide-base-border rounded-2xl"
+          >
+            {!only && !review && (!list.data || list.isError) ? (
+              <Pending query={list} />
+            ) : rows.length ? (
+              rows.map((item) => {
+                const checked = selected.some((q) => q.id === item.id);
+                return (
+                  <Question
+                    key={item.id}
+                    item={item}
+                    checked={checked}
+                    disabled={!checked && selected.length >= 500}
+                    toggle={() =>
+                      setSelected(
+                        checked
+                          ? selected.filter((q) => q.id !== item.id)
+                          : [...selected, item],
+                      )
+                    }
+                    edit={() => {
+                      setEdit(item);
+                      open("edit");
+                    }}
+                  />
+                );
+              })
+            ) : (
+              <p role="status">
+                {only
+                  ? "Выбор пуст."
+                  : filter.category || filter.difficulty
+                    ? "По этим фильтрам вопросов нет."
+                    : "Вопросов пока нет."}
+              </p>
+            )}
+          </section>
+          {!only && !review && (offset > 0 || list.data?.length === 21) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-auto">Страница {offset / 20 + 1}</span>
               {offset > 0 && (
                 <Button
                   variant="secondary"
-                  onClick={() => setOffset(offset - 20)}
+                  onClick={() => {
+                    setOffset(offset - 20);
+                    moveToList();
+                  }}
                 >
                   Назад
                 </Button>
@@ -246,11 +313,57 @@ function Workspace() {
               {list.data?.length === 21 && (
                 <Button
                   variant="secondary"
-                  onClick={() => setOffset(offset + 20)}
+                  onClick={() => {
+                    setOffset(offset + 20);
+                    moveToList();
+                  }}
                 >
                   Далее
                 </Button>
               )}
+            </div>
+          )}
+          {(only || selected.length > 0) && (
+            <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-1 rounded-2xl border border-base-border bg-white p-2 shadow-md">
+              <Button
+                size="none"
+                className="h-11 rounded-lg px-2 text-sm"
+                variant="secondary"
+                aria-label={
+                  only
+                    ? undefined
+                    : `Выбрано · ${selected.length}. Показать выбор`
+                }
+                onClick={() => {
+                  setNotice("");
+                  if (only) setRecent([]);
+                  setOnly(!only);
+                  moveToList();
+                }}
+              >
+                {only ? "Все вопросы" : "Выбрано · " + selected.length}
+              </Button>
+              <span
+                role="status"
+                className={
+                  hidden || selected.length === 500
+                    ? "order-last w-full text-center text-sm sm:order-none sm:w-auto"
+                    : "sr-only"
+                }
+              >
+                <span className="sr-only">Выбрано · {selected.length}. </span>
+                {hidden > 0 && "скрыто " + hidden}
+                {selected.length === 500 &&
+                  (hidden ? " · достигнут лимит" : "Достигнут лимит")}
+              </span>
+              <Button
+                size="none"
+                className="h-11 rounded-lg px-2 text-sm"
+                disabled={!selected.length}
+                onClick={() => open("build")}
+              >
+                Собрать тест
+              </Button>
             </div>
           )}
           {mode && (
@@ -272,7 +385,7 @@ function AuthorizedBank({ course, user }: { course: number; user: number }) {
   if (denied) return <h1 role="alert">Нет доступа к банку вопросов</h1>;
   return (
     <BankContext.Provider value={{ user, course, deny }}>
-      <Workspace />
+      <Workspace course={course} />
     </BankContext.Provider>
   );
 }
@@ -280,14 +393,10 @@ export default function Bank({ course }: { course: number }) {
   const { user, role, isLoading } = useAuth();
 
   return (
-    <main className="mx-auto min-h-[70dvh] w-full max-w-3xl space-y-4 px-3 py-6 text-black sm:px-6">
-      <Link
-        href={"/catalog/courses/" + course}
-        prefetch={false}
-        className="text-primary hover:underline"
-      >
-        ← К курсу №{course}
-      </Link>
+    <Container
+      component="main"
+      className="min-h-[70dvh] min-w-0 flex-col gap-3 py-3 text-black md:gap-4 md:py-9"
+    >
       {isLoading ? (
         <p role="status">Проверяем доступ…</p>
       ) : !user ? (
@@ -295,8 +404,12 @@ export default function Bank({ course }: { course: number }) {
       ) : !(role === RoleType.TEACHER || role === RoleType.ADMIN) ? (
         <h1 role="alert">Нет доступа к банку вопросов</h1>
       ) : (
-        <AuthorizedBank key={user.id} user={user.id} course={course} />
+        <AuthorizedBank
+          key={`${user.id}:${role}:${course}`}
+          user={user.id}
+          course={course}
+        />
       )}
-    </main>
+    </Container>
   );
 }

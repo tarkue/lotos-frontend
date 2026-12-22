@@ -90,10 +90,6 @@ export function Pending({
     <p role="status">Загрузка…</p>
   );
 }
-export const field =
-  "block scroll-mt-12 w-full min-w-0 min-h-11 rounded-lg border border-base-border bg-white px-3 py-2 text-base/6 text-black placeholder:text-dark-gray focus-visible:outline-2 focus-visible:outline-primary";
-export const card =
-  "min-w-0 space-y-3 rounded-2xl border border-base-border bg-white p-4 [overflow-wrap:anywhere] sm:p-5";
 export function Levels() {
   return Object.entries(levels).map(([id, label]) => (
     <option key={id} value={id}>

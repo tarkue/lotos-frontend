@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/src/shared/ui/button";
-import { card, field, levels, Levels, type Item } from "./model";
+import { Checkbox, CheckboxField } from "@/src/shared/ui/checkbox";
+import { RadioButton } from "@/src/shared/ui/radio";
+import { Input } from "@/src/shared/ui/input";
+import { TextArea } from "@/src/shared/ui/textarea";
+import { NativeSelect } from "@/src/shared/ui/native-select";
+import { levels, Levels, type Item } from "./model";
 export function Question({
   item,
   checked,
@@ -14,33 +19,51 @@ export function Question({
   edit: () => void;
   disabled?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <article
-      className={card + (checked ? " border-primary ring-1 ring-primary" : "")}
+      className={
+        "grid min-w-0 scroll-mt-24 scroll-mb-24 grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 first:rounded-t-2xl last:rounded-b-2xl sm-2:grid-cols-[minmax(0,1fr)_auto_auto] [overflow-wrap:anywhere] [&_input]:scroll-my-28 [&_button]:scroll-my-28 " +
+        (checked ? "bg-primary-subtitle" : "bg-white")
+      }
     >
-      <div className="flex flex-wrap items-center gap-2 text-sm text-dark-gray">
-        <span className="rounded-lg bg-base-raised px-2 py-1">
-          {item.category}
-        </span>
-        {levels[item.difficulty]} ·{" "}
-        {item.type === "single" ? "Один ответ" : "Несколько ответов"}
-        {item.generated_by_nn && " · ИИ"}
-      </div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 hover:text-primary-hover text-lg font-semibold">
-        <input
-          className="size-5 shrink-0 accent-primary"
-          type="checkbox"
+      <div className="col-span-2 min-w-0 sm-2:col-span-1">
+        <CheckboxField
           checked={checked}
           disabled={disabled}
-          onChange={toggle}
+          onChange={(event) => {
+            const row = event.currentTarget.closest("article");
+            if (event.currentTarget.checked)
+              requestAnimationFrame(() =>
+                row?.scrollIntoView({ block: "nearest" }),
+              );
+            toggle();
+          }}
+          field={
+            <span className="flex min-h-11 items-center py-2 font-semibold hover:text-primary-hover">
+              {item.text}
+            </span>
+          }
         />
-        {item.text}
-      </label>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <details className="min-w-0 flex-1">
-          <summary className="cursor-pointer py-3 text-primary hover:underline">
-            Ответы
-          </summary>
+        <p className="pl-8 text-sm text-dark-gray">
+          {item.category} · {levels[item.difficulty]} ·{" "}
+          {item.type === "single" ? "Один ответ" : "Несколько ответов"}
+          {item.generated_by_nn && " · ИИ"}
+        </p>
+      </div>
+      <Button
+        variant="ghost"
+        className="justify-self-start px-1 text-primary hover:underline"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        Ответы
+      </Button>
+      <Button variant="muted" className="px-3" onClick={edit}>
+        Изменить
+      </Button>
+      {expanded && (
+        <div className="col-span-full min-w-0 py-2 sm:pl-8">
           {item.options.map((o, i) => (
             <p key={i} className="py-1">
               {o.is_correct ? "✓ Верно · " : "— "}
@@ -48,37 +71,30 @@ export function Question({
             </p>
           ))}
           {item.hint_text && <p>Подсказка · {item.hint_text}</p>}
-        </details>
-        <Button variant="muted" onClick={edit}>
-          Изменить
-        </Button>
-      </div>
+        </div>
+      )}
     </article>
   );
 }
 export function Classification({ item }: { item?: Item }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <label>
-        Категория
-        <input
-          className={field}
-          name="category"
-          required
-          pattern=".*\S.*"
-          maxLength={100}
-          defaultValue={item?.category}
-        />
-      </label>
+      <Input
+        label="Категория"
+        name="category"
+        required
+        pattern=".*\S.*"
+        maxLength={100}
+        defaultValue={item?.category}
+      />
       <label>
         Сложность
-        <select
+        <NativeSelect
           name="difficulty"
-          className={field}
           defaultValue={item?.difficulty ?? "medium"}
         >
           <Levels />
-        </select>
+        </NativeSelect>
       </label>
     </div>
   );
@@ -91,6 +107,7 @@ export function Editor({
   onOptionsChange?: () => void;
 }) {
   const [multiple, setMultiple] = useState(item?.type === "multiple");
+  const CorrectChoice = multiple ? Checkbox : RadioButton;
   const [options, setOptions] = useState(
     item?.options ?? [
       { content: "", is_correct: true },
@@ -100,29 +117,22 @@ export function Editor({
   return (
     <>
       <Classification item={item} />
-      <label>
-        Вопрос
-        <textarea
-          required
-          className={field}
-          name="text"
-          maxLength={10000}
-          defaultValue={item?.text}
-        />
-      </label>
-      <label>
-        Подсказка (необязательно)
-        <textarea
-          name="hint_text"
-          className={field}
-          maxLength={4000}
-          defaultValue={item?.hint_text ?? ""}
-        />
-      </label>
+      <TextArea
+        label="Вопрос"
+        required
+        name="text"
+        maxLength={10000}
+        defaultValue={item?.text}
+      />
+      <TextArea
+        label="Подсказка (необязательно)"
+        name="hint_text"
+        maxLength={4000}
+        defaultValue={item?.hint_text ?? ""}
+      />
       <label>
         Тип вопроса
-        <select
-          className={field}
+        <NativeSelect
           name="type"
           value={multiple ? "multiple" : "single"}
           onChange={(e) => {
@@ -138,7 +148,7 @@ export function Editor({
         >
           <option value="single">Один ответ</option>
           <option value="multiple">Несколько ответов</option>
-        </select>
+        </NativeSelect>
       </label>
       <fieldset className="min-w-0 space-y-2">
         <legend>
@@ -149,12 +159,15 @@ export function Editor({
         </legend>
         {options.map((o, i) => (
           <div key={i} className="flex items-center gap-1">
-            <label className="grid size-11 shrink-0 place-items-center">
-              <input
-                className="size-5 accent-primary"
+            <div className="grid size-11 shrink-0 place-items-center">
+              <CorrectChoice
+                className={
+                  multiple
+                    ? "[&_label]:before:absolute [&_label]:before:-inset-3"
+                    : "relative before:absolute before:-inset-3"
+                }
                 aria-label={"Верный ответ " + (i + 1)}
                 name="correct"
-                type={multiple ? "checkbox" : "radio"}
                 value={i}
                 checked={o.is_correct}
                 onChange={(e) =>
@@ -167,9 +180,8 @@ export function Editor({
                   )
                 }
               />
-            </label>
-            <textarea
-              className={field}
+            </div>
+            <TextArea
               rows={1}
               name="option"
               placeholder={"Вариант " + (i + 1)}

@@ -1,5 +1,27 @@
 import { expect, test, mockSession } from "./fixtures";
 const url = "/catalog/bank/811";
+function bankItem(id: number, text: string, category: string) {
+  return {
+    id,
+    text,
+    category,
+    difficulty: "medium",
+    type: "single",
+    generated_by_nn: false,
+    options: [
+      { content: "Да", is_correct: true },
+      { content: "Нет", is_correct: false },
+    ],
+  };
+}
+function bankPage(rows: ReturnType<typeof bankItem>[], url: string) {
+  const params = new URL(url).searchParams;
+  const start = Number(params.get("offset"));
+  const category = params.get("category");
+  return rows
+    .filter((q) => !category || q.category === category)
+    .slice(start, start + Number(params.get("limit") ?? 50));
+}
 test("ученик не запрашивает банк", async ({ page }) => {
   await mockSession(page, 1);
   const hits: string[] = [];
@@ -77,7 +99,7 @@ test("администратор фильтрует, генерирует и с�
 }) => {
   await mockSession(page, 3);
   await page.goto(url);
-  await page.getByRole("checkbox").first().check();
+  await page.getByRole("checkbox").first().press("Space");
   const filters = page.getByRole("button", { name: "Фильтры" });
   if (await filters.isVisible()) await filters.click();
   await page.getByLabel("Сложность").selectOption("hard");
@@ -175,8 +197,8 @@ test("ручной вопрос, проверка вариантов, правк
   await save.click();
   await expect(page.getByText("Земля вращается?")).toBeVisible();
   await page.getByRole("button", { name: "Изменить" }).click();
-  page.once("dialog", (d) => d.accept());
   await modal.getByRole("button", { name: "Удалить вопрос" }).click();
+  await modal.getByRole("button", { name: "Да, удалить" }).click();
   await expect(page.getByText("Вопросов пока нет.")).toBeVisible();
   expect(writes).toEqual([
     "POST /api/courses/811/question-bank",
@@ -321,15 +343,18 @@ test("отмена удаления варианта и удаление пос�
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   await click("Далее");
-  await page.getByRole("checkbox", { name: "Задача 21" }).check();
-  await click("Показать выбор");
+  await page.getByRole("checkbox", { name: "Задача 21" }).press("Space");
+  await click("Выбрано · 1. Показать выбор");
   await click("Изменить");
   await click("Убрать вариант 3");
-  page.once("dialog", (d) => d.dismiss());
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeVisible();
-  page.once("dialog", (d) => d.accept());
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Отмена" })
+    .click();
   await click("Удалить вопрос");
+  await click("Да, удалить");
   await expect(page.getByText("Вопрос удалён.")).toBeVisible();
   await click("Все вопросы");
   await expect(
@@ -338,4 +363,262 @@ test("отмена удаления варианта и удаление пос�
   await expect(
     page.getByRole("button", { name: "Назад", exact: true }),
   ).toHaveCount(0);
+});
+
+test("длинный банк сохраняет выбор при смене страницы и фильтров", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  const rows = Array.from({ length: 42 }, (_, index) =>
+    bankItem(
+      index + 1,
+      "Задание №" + (index + 1) + ". " + "Океанология".repeat(12),
+      index % 2 ? "Климат" : "Гидросфера",
+    ),
+  );
+  await page.route("**/811/question-bank?*", (route) =>
+    route.fulfill({ json: bankPage(rows, route.request().url()) }),
+  );
+  await page.goto(url);
+  const choose = (n: number) =>
+    page.getByRole("checkbox", { name: rows[n - 1].text }).press("Space");
+  await choose(1);
+  await page.getByRole("button", { name: "Далее", exact: true }).click();
+  await choose(22);
+  const filters = page.getByRole("button", { name: /^Фильтры/ });
+  if (await filters.isVisible()) await filters.click();
+  await page.getByLabel("Категория", { exact: true }).fill("Климат");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(page.getByText(/скрыто 1/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Выбрано · 2. Показать выбор" })
+    .click();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Все вопросы" }).click();
+  await expect(page.getByLabel("Категория", { exact: true })).toHaveValue(
+    "Климат",
+  );
+  for (const width of [320, 390, 768, 1024, 1159, 1160, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+    const bounds = await page.getByRole("article").first().boundingBox();
+    if (width === 1440) expect(bounds!.width).toBeGreaterThan(1000);
+  }
+});
+
+test("повторная загрузка после ошибки и сохранение ввода при отмене закрытия", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/811/question-bank?*",
+    async (route) => {
+      await pending;
+      await route.fulfill({
+        status: 500,
+        json: { detail: "Ошибка загрузки банка" },
+      });
+    },
+    { times: 1 },
+  );
+  await page.goto(url);
+  await expect(page.getByText("Загрузка…", { exact: true })).toBeVisible();
+  release();
+  await page.getByRole("button", { name: "Повторить" }).click();
+  const question = page.getByRole("checkbox", {
+    name: "Какой океан самый большой?",
+  });
+  await expect(question).toBeVisible();
+  await page.getByText("Какой океан самый большой?", { exact: true }).click();
+  await expect(question).toBeChecked();
+  const create = page.getByRole("button", { name: "Новый вопрос" });
+  await create.click();
+  const modal = page.getByRole("dialog");
+  const category = modal.getByLabel("Категория");
+  await category.fill("Гидросфера");
+  await page.keyboard.press("Escape");
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(category).toHaveValue("Гидросфера");
+  await modal.getByRole("button", { name: "Отмена" }).click();
+  await confirm.getByRole("button", { name: "Не сохранять" }).click();
+  await expect(create).toBeFocused();
+  await expect(question).toBeChecked();
+});
+
+test("выбор касанием и клавиатурой оставляет доступ к ответам и сборке", async ({
+  page,
+}, info) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  const mobile = info.project.name === "mobile";
+  const rows = page.getByRole("article");
+  const build = page.getByRole("button", { name: "Собрать тест" });
+  await expect(rows).toHaveCount(2);
+  await expect(build).toHaveCount(0);
+  for (const row of [rows.first(), rows.last()]) {
+    const question = row.getByRole("checkbox");
+    if (mobile) await row.locator("label").filter({ hasText: /океан/i }).tap();
+    else await question.press("Space");
+    await expect(question).toBeChecked();
+    await expect(build).toBeInViewport({ ratio: 1 });
+    const answers = row.getByRole("button", { name: "Ответы" });
+    if (!mobile) {
+      await page.keyboard.press("Tab");
+      await expect(answers).toBeFocused();
+    }
+    await expect
+      .poll(async () => {
+        const bounds = await answers.boundingBox();
+        const bar = await build.boundingBox();
+        return bounds!.y + bounds!.height <= bar!.y - 8;
+      })
+      .toBe(true);
+    if (mobile) await answers.tap();
+    else await answers.press("Enter");
+    await expect(answers).toHaveAttribute("aria-expanded", "true");
+  }
+  await build.click();
+  await expect(page.getByText("Выбрано вопросов · 2")).toBeVisible();
+});
+
+test("возврат в курс после аналитики и повторный вход через меню", async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  await mockSession(page, 2);
+  await page.goto(url);
+  await page.getByRole("button", { name: "Аналитика", exact: true }).click();
+  await page.getByRole("combobox", { name: "Тест" }).selectOption("31");
+  await expect(page.getByText(/Завершено попыток/)).toBeVisible();
+  await page.getByRole("button", { name: "Вопросы", exact: true }).click();
+  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await page.getByText("Океаны Земли", { exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Вернуться к курсу" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Тихий океан — крупнейший на планете/),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await page.getByRole("link", { name: "Банк вопросов" }).click();
+  await expect(page.getByRole("checkbox").first()).toBeVisible();
+});
+
+test("две генерации сохраняют разные вопросы, из выбора можно вернуться к исходному списку", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  const items = [
+    bankItem(11, "Какой океан самый большой?", "География"),
+    bankItem(12, "Какие океаны омывают Африку?", "География"),
+  ];
+  await page.route("**/811/question-bank?*", (route) =>
+    route.fulfill({ json: bankPage(items, route.request().url()) }),
+  );
+  await page.route("**/811/question-bank/generate", async (route) => {
+    const { category, num_questions } = route.request().postDataJSON();
+    const start = items[items.length - 1].id + 1;
+    const batch = Array.from({ length: num_questions }, (_, i) => ({
+      ...bankItem(start + i, "Океан " + (start + i), category),
+      generated_by_nn: true,
+    }));
+    items.push(...batch);
+    await route.fulfill({ status: 201, json: batch });
+  });
+  await page.goto(url);
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  for (const id of [13, 18]) {
+    await click("Создать с ИИ");
+    const modal = page.getByRole("dialog");
+    await modal.getByLabel("Категория").fill("Вода");
+    await modal.getByLabel(/Материал черновика/).selectOption("2-3");
+    await click("Сгенерировать");
+    await page.getByRole("checkbox", { name: "Океан " + id }).press("Space");
+  }
+  await click("Выбрано · 2. Показать выбор");
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await click("Все вопросы");
+  await expect(page.getByText("Какой океан самый большой?")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(12);
+  for (const id of [13, 18])
+    await expect(
+      page.getByRole("checkbox", { name: "Океан " + id }),
+    ).toBeChecked();
+  const filters = page.getByRole("button", { name: "Фильтры" });
+  if (await filters.isVisible()) await filters.click();
+  await page.getByLabel("Категория", { exact: true }).fill("География");
+  await click("Применить");
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await expect(page.getByText(/скрыто 2/)).toBeVisible();
+});
+test("редактирование последнего совпадения возвращает на предыдущую страницу", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  const items = Array.from({ length: 21 }, (_, i) =>
+    bankItem(i + 1, "Река " + (i + 1), "Реки"),
+  );
+  await page.route("**/811/question-bank**", async (route) => {
+    const req = route.request();
+    if (req.method() === "PUT") {
+      Object.assign(items[20], req.postDataJSON());
+      return route.fulfill({ json: items[20] });
+    }
+    await route.fulfill({ json: bankPage(items, req.url()) });
+  });
+  await page.goto(url);
+  const filters = page.getByRole("button", { name: "Фильтры" });
+  await expect(page.getByText("Река 1", { exact: true })).toBeVisible();
+  if (await filters.isVisible()) await filters.click();
+  await page.getByLabel("Категория").fill("Реки");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await page.getByRole("button", { name: "Далее" }).click();
+  await page.getByRole("button", { name: "Изменить", exact: true }).click();
+  await page.getByRole("dialog").getByLabel("Категория").fill("Вода");
+  await page.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.getByText("Река 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(20);
+});
+
+test("фильтр сохраняет фокус, край зоны правильного ответа доступен", async ({
+  page,
+}, info) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  await expect(page.getByRole("article").first()).toBeVisible();
+  const filters = page.getByRole("button", { name: "Фильтры" });
+  if (await filters.isVisible()) await filters.click();
+  const category = page.getByLabel("Категория", { exact: true });
+  await category.fill("География");
+  await category.press("Enter");
+  await expect(category).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Сложность")).toBeFocused();
+  await page.getByRole("button", { name: "Сбросить" }).click();
+  await expect(category).toHaveValue("");
+  await page.getByRole("button", { name: "Новый вопрос" }).click();
+  const modal = page.getByRole("dialog");
+  for (const type of ["single", "multiple"]) {
+    await modal.getByLabel("Тип вопроса").selectOption(type);
+    const option = modal.getByLabel("Верный ответ 2");
+    const label = option.locator("..");
+    await label.scrollIntoViewIfNeeded();
+    const bounds = (await label.boundingBox())!;
+    const x = bounds.x + bounds.width / 2 + 15,
+      y = bounds.y + bounds.height / 2;
+    const checked = await option.isChecked();
+    if (info.project.name === "mobile") await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(option).toBeChecked({ checked: !checked });
+  }
 });
