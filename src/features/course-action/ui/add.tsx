@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { api } from "@/src/shared/api";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
@@ -12,7 +12,11 @@ import { useModalDraft, useModals } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
 import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
+import {
+  createFormHook,
+  createFormHookContexts,
+  useStore,
+} from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import z from "zod";
 
@@ -50,10 +54,10 @@ const CourseCreateForm = () => {
         const course = await api.teacher.createCourse(value);
         clear();
         router.push(formatEndpoint(Endpoint.COURSE, [course.id]));
-      } catch {
+      } catch (error) {
         toast({
-          title: "Некорректные данные",
-          description: "Попробуйте ввести данные заново.",
+          title: "Не удалось создать курс",
+          description: getApiErrorMessage(error),
           variant: "warning",
         });
       }
@@ -61,7 +65,10 @@ const CourseCreateForm = () => {
   });
 
   const [isUploading, setIsUploading] = useState(false);
-  useModalDraft(isUploading);
+  const hasChanges = useStore(form.store, ({ values }) =>
+    Boolean(values.img_url || values.title || values.description),
+  );
+  useModalDraft(isUploading || hasChanges);
 
   return (
     <form

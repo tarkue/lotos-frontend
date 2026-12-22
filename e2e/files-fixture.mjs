@@ -1,6 +1,7 @@
 // Local Next stand only. No file content is stored.
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 const sessions = new Map();
+const coursesById = new Map();
 export function filesFixture(req, res, path, send) {
   if (
     path === "/api/students/courses" &&
@@ -43,6 +44,61 @@ export function filesFixture(req, res, path, send) {
     return true;
   }
   if (req.headers.authorization !== "Bearer files-demo") return false;
+  const owner = req.headers.cookie?.match(/files_demo_id=([a-f0-9-]+)/)?.[1];
+  if (owner && req.method === "POST" && path === "/api/teacher/courses") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk;
+    });
+    req.on("end", () => {
+      try {
+        const { title, description, img_url } = JSON.parse(body);
+        if (
+          img_url &&
+          ![...sessions.values()].some(
+            (s) => s.owner === owner && s.file?.file_url === img_url,
+          )
+        )
+          return send(403, {});
+        const id = randomInt(100000, 1000000000);
+        const course = {
+          id,
+          title,
+          description,
+          img_url,
+          created_at: new Date().toISOString(),
+        };
+        coursesById.set(id, course);
+        send(201, course);
+      } catch {
+        send(422, {});
+      }
+    });
+    return true;
+  }
+  const match = path.match(
+    /^\/api\/teacher\/courses\/(\d+)(?:\/(editors|applications|students))?$/,
+  );
+  if (
+    req.method === "GET" &&
+    match &&
+    (match[1] === "41" || coursesById.has(Number(match[1])))
+  ) {
+    if (match[2]) {
+      send(200, {
+        [match[2]]: [],
+        page: 1,
+        page_size: 10,
+        total: 0,
+        total_pages: 0,
+      });
+      return true;
+    }
+    if (match[1] !== "41") {
+      send(200, { ...coursesById.get(Number(match[1])), modules: [] });
+      return true;
+    }
+  }
   if (req.method === "GET" && path === "/api/teacher/courses/41") {
     send(200, {
       id: 41,
@@ -54,7 +110,6 @@ export function filesFixture(req, res, path, send) {
     });
     return true;
   }
-  const owner = req.headers.cookie?.match(/files_demo_id=([a-f0-9-]+)/)?.[1];
   if (path === "/api/files/storage") {
     const mine = [...sessions.values()].filter((s) => s.owner === owner);
     const used = mine.reduce(

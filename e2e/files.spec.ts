@@ -130,7 +130,7 @@ test("Пауза, продолжение и освобождение резер�
     .click();
   await page.locator("input[type=file]").setInputFiles(file);
   await page.getByRole("button", { name: "Пауза" }).click();
-  await expect(page.getByText(/Доступно 9 МиБ/)).toBeVisible();
+  await expect(page.getByText(/Доступно 9,99 МиБ/)).toBeVisible();
   await page.getByRole("button", { name: "Продолжить" }).click();
   await expect(page.getByRole("progressbar")).not.toHaveAttribute(
     "aria-valuenow",
@@ -537,6 +537,46 @@ test("Длинная квота сохраняет числа и единицы 
   await expect(
     page.getByRole("button", { name: "Выбрать файл" }),
   ).toBeInViewport({ ratio: 1 });
+});
+
+test("Загруженная первой обложка защищена до сохранения и остаётся в настройках", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  await page
+    .getByRole("button", { name: "Создать", exact: true })
+    .first()
+    .click();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ ...file, buffer: Buffer.alloc(18786) });
+  await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
+  await expect(page.getByText(/Доступно 9,98 МиБ/)).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  for (const method of ["Escape", "close"]) {
+    if (method === "Escape") await page.keyboard.press("Escape");
+    else
+      await dialog
+        .getByRole("button", { name: "Закрыть", exact: true })
+        .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Отмена" })
+      .click();
+    await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
+  }
+  await dialog.getByPlaceholder("Название курса").fill("Новый курс с обложкой");
+  const request = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith("/api/teacher/courses"),
+  );
+  await dialog.getByRole("button", { name: "Создать", exact: true }).click();
+  expect((await request).postDataJSON().img_url).toBe("/api/files/42/download");
+  await expect(page).toHaveURL(/\/catalog\/courses\/\d+$/, { timeout: 45000 });
+  await page.goto(page.url() + "/settings/about");
+  await expect(page.getByText("Текущая обложка")).toBeVisible();
+  await expect(page.getByPlaceholder("Название курса")).toHaveValue(
+    "Новый курс с обложкой",
+  );
 });
 
 test("Форма обложки на границах сетки", async ({ page }, info) => {

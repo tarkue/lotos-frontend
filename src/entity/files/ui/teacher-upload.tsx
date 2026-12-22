@@ -24,7 +24,10 @@ function size(bytes: number) {
         : (["МиБ", 1048576] as const);
   return (
     <span className="whitespace-nowrap">
-      {Math.floor(bytes / divisor)} {unit}
+      {(Math.floor((bytes * 100) / divisor) / 100).toLocaleString("ru-RU", {
+        useGrouping: false,
+      })}{" "}
+      {unit}
     </span>
   );
 }
@@ -316,6 +319,11 @@ export function CoverUpload({
           <p role="status" className="break-all text-sm">
             {selected}
           </p>
+          {!initial && (
+            <p className="text-sm text-dark-gray">
+              Если закрыть форму без сохранения, файл останется в хранилище.
+            </p>
+          )}
           <Button
             disabled={busy}
             type="button"
