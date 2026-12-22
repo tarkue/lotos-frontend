@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type ReactNode } from "react";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -7,7 +8,9 @@ import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
-import { Report, selectStyle } from "./report";
+import { Container } from "@/src/shared/ui/container";
+import { DashboardFilter } from "./filter";
+import { Report } from "./report";
 import type {
   Bucket,
   StudentDashboard,
@@ -29,24 +32,37 @@ type View = keyof typeof labels;
 export type Dashboard =
   StudentDashboard | TeacherDashboard | OrganizationDashboard;
 
+export function DashboardLayout({ children }: { children: ReactNode }) {
+  return (
+    <Container
+      component="main"
+      className="flex-col pt-9 pb-8 text-black [overflow-wrap:anywhere]"
+    >
+      {children}
+    </Container>
+  );
+}
+
 export default function Dashboards() {
   const { user, isLoading, role } = useAuth();
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 text-dark-gray [overflow-wrap:anywhere]">
+    <DashboardLayout>
       {isLoading ? (
         <p role="status">Загрузка профиля…</p>
       ) : user && role && views[role] ? (
-        <DashboardPage
-          key={user.id + "-" + role}
-          userId={user.id}
-          view={views[role]}
-        />
+        <Suspense fallback={<p role="status">Загрузка аналитики…</p>}>
+          <DashboardPage
+            key={user.id + "-" + role}
+            userId={user.id}
+            view={views[role]}
+          />
+        </Suspense>
       ) : (
         <Link href={Endpoint.LOGIN} className="underline">
           Войдите, чтобы посмотреть аналитику
         </Link>
       )}
-    </main>
+    </DashboardLayout>
   );
 }
 
@@ -54,8 +70,29 @@ function hasFilters(course: string, bucket: Bucket) {
   return !!course || bucket !== "day";
 }
 function DashboardPage({ userId, view }: { userId: number; view: View }) {
-  const [course, setCourse] = useState("");
-  const [bucket, setBucket] = useState<Bucket>("day");
+  const params = useSearchParams();
+  const requested = params?.get("course_id") ?? "";
+  const course =
+    view !== "organization" &&
+    /^[1-9]\d*$/.test(requested) &&
+    Number(requested) <= 2147483647
+      ? requested
+      : "";
+  const step = params?.get("bucket");
+  const bucket =
+    view !== "organization" && (step === "week" || step === "month")
+      ? step
+      : "day";
+  function updateFilter(key: string, value: string) {
+    const next = new URL(window.location.href);
+    if (value) next.searchParams.set(key, value);
+    else next.searchParams.delete(key);
+    next.hash = "";
+    window.history.replaceState(null, "", next);
+  }
+  const setCourse = (value: string) => updateFilter("course_id", value);
+  const setBucket = (value: Bucket) =>
+    updateFilter("bucket", value === "day" ? "" : value);
   const url = "/dashboards/" + view;
   const overview = useQuery({
     queryKey: ["dashboards", userId, view],
@@ -121,34 +158,53 @@ export function DashboardContent({
   retry: () => Promise<unknown> | void;
   busy?: boolean;
 }) {
+  const options = [
+    { value: "", label: "Все курсы" },
+    ...courses.map((c) => ({ value: String(c.course_id), label: c.title })),
+  ];
   const [retrying, setRetrying] = useState(false);
   const filtered = hasFilters(course, bucket);
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-3xl font-semibold">Аналитика</h1>
-          <p className="mt-1 text-slate-600">{labels[view]}</p>
+          <p className="mt-1 text-base-dark-gray">
+            {labels[view]}
+            {!error && data && !("tenant_id" in data) && (
+              <>
+                {" "}
+                ·{" "}
+                <a
+                  href="#dashboard-tasks"
+                  className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-hover"
+                >
+                  {"students" in data
+                    ? `На проверке: ${data.pending_count}`
+                    : `Долги: ${data.debts.length}`}
+                </a>
+              </>
+            )}
+          </p>
         </div>
         {view !== "organization" && (
-          <label className="grid min-w-0 gap-1 text-sm sm:w-80">
-            Курс
-            <select
-              className={selectStyle}
-              value={course}
-              onChange={(e) => {
-                setRetrying(false);
-                setCourse(e.target.value);
+          <div className="grid min-w-0 gap-1 text-sm sm:w-96">
+            <label htmlFor="dashboard-course">Курс</label>
+            <DashboardFilter
+              inputId="dashboard-course"
+              instanceId="dashboard-course"
+              options={options}
+              value={options.find((o) => o.value === course) ?? null}
+              placeholder="Выберите курс"
+              noOptionsMessage={() => "Курс не найден"}
+              onChange={(option) => {
+                if (option) {
+                  setRetrying(false);
+                  setCourse(option.value);
+                }
               }}
-            >
-              <option value="">Все курсы</option>
-              {courses.map((c) => (
-                <option key={c.course_id} value={c.course_id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
         )}
       </header>
       {error || retrying ? (
@@ -170,8 +226,8 @@ export function DashboardContent({
             Повторить
           </Button>
           {filtered && (
-            <button
-              className="min-h-11 underline"
+            <Button
+              variant="ghost"
               onClick={() => {
                 setRetrying(false);
                 setCourse("");
@@ -179,7 +235,7 @@ export function DashboardContent({
               }}
             >
               Сбросить фильтры
-            </button>
+            </Button>
           )}
         </div>
       ) : data ? (

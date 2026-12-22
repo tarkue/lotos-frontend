@@ -1,0 +1,179 @@
+Running 52 tests using 2 workers
+
+(node:92945) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+(node:92944) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/52] [mobile] › e2e/dashboards.spec.ts:8:1 › ученик видит долги, меняет курс и шаг, открывает таблицу с клавиатуры
+[2/52] [desktop] › e2e/dashboards.spec.ts:8:1 › ученик видит долги, меняет курс и шаг, открывает таблицу с клавиатуры
+[3/52] [mobile] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 403
+[4/52] [desktop] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 403
+[5/52] [mobile] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 404
+[6/52] [desktop] › e2e/dashboards.spec.ts:48:3 › преподаватель видит итог очереди и сбрасывает фильтр после 404
+[7/52] [mobile] › e2e/dashboards.spec.ts:74:1 › организация без фильтров, повтор после сбоя
+[8/52] [desktop] › e2e/dashboards.spec.ts:74:1 › организация без фильтров, повтор после сбоя
+[9/52] [desktop] › e2e/dashboards.spec.ts:88:1 › гость не запрашивает отчёт
+[10/52] [mobile] › e2e/dashboards.spec.ts:88:1 › гость не запрашивает отчёт
+[11/52] [mobile] › e2e/dashboards.spec.ts:100:1 › пустая аналитика не подменяет пропуски нулями
+[12/52] [desktop] › e2e/dashboards.spec.ts:100:1 › пустая аналитика не подменяет пропуски нулями
+[13/52] [mobile] › e2e/dashboards.spec.ts:109:1 › организация видит превышение квоты и только свой отчёт
+[14/52] [desktop] › e2e/dashboards.spec.ts:109:1 › организация видит превышение квоты и только свой отчёт
+[15/52] [mobile] › e2e/dashboards.spec.ts:129:1 › преподаватель переходит к очереди и открывает курс
+[16/52] [desktop] › e2e/dashboards.spec.ts:129:1 › преподаватель переходит к очереди и открывает курс
+[17/52] [desktop] › e2e/dashboards.spec.ts:144:1 › после повторной ошибки фокус остаётся на кнопке
+[18/52] [mobile] › e2e/dashboards.spec.ts:144:1 › после повторной ошибки фокус остаётся на кнопке
+[19/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 320
+[20/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 320
+[21/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 390
+[22/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 768
+(node:96396) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[23/52] (retries) [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 320 (retry #1)
+(node:96465) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[24/52] (retries) [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 768 (retry #1)
+  1) [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 320 ────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('link', { name: 'Мой профиль' })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('link', { name: 'Мой профиль' }) with timeout 15000ms
+      - waiting for getByRole('link', { name: 'Мой профиль' })
+
+
+      164 |       await page.goto("/catalog/all");
+      165 |       const profile = page.getByRole("link", { name: "Мой профиль" });
+    > 166 |       await expect(profile).toBeVisible();
+          |                             ^
+      167 |       expect(
+      168 |         await profile.evaluate((el) => el.getBoundingClientRect().right),
+      169 |       ).toBeLessThanOrEqual(width);
+        at /Users/tarque/orca/workspaces/lotos-december/dec2-dashboards/e2e/dashboards.spec.ts:166:29
+
+    Error Context: ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-320-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-320-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-320-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[25/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 390
+[26/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 768
+  2) [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 768 ───
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('link', { name: 'Мой профиль' })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('link', { name: 'Мой профиль' }) with timeout 15000ms
+      - waiting for getByRole('link', { name: 'Мой профиль' })
+
+
+      164 |       await page.goto("/catalog/all");
+      165 |       const profile = page.getByRole("link", { name: "Мой профиль" });
+    > 166 |       await expect(profile).toBeVisible();
+          |                             ^
+      167 |       expect(
+      168 |         await profile.evaluate((el) => el.getBoundingClientRect().right),
+      169 |       ).toBeLessThanOrEqual(width);
+        at /Users/tarque/orca/workspaces/lotos-december/dec2-dashboards/e2e/dashboards.spec.ts:166:29
+
+    Error Context: ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-768-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-768-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../tmp/dash52lastout/dashboards-администратор-открывает-аналитику-при-ширине-768-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[27/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1024
+[28/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1024
+[29/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1159
+[30/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1159
+[31/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1160
+[32/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1160
+[33/52] [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1440
+[34/52] [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 1440
+[35/52] [desktop] › e2e/dashboards.spec.ts:182:1 › список сроков обозначает ограниченную выдачу
+[36/52] [mobile] › e2e/dashboards.spec.ts:182:1 › список сроков обозначает ограниченную выдачу
+[37/52] [desktop] › e2e/dashboards.spec.ts:201:3 › фильтры и фокус после возврата из курса, роль 1
+[38/52] [mobile] › e2e/dashboards.spec.ts:201:3 › фильтры и фокус после возврата из курса, роль 1
+[39/52] [desktop] › e2e/dashboards.spec.ts:201:3 › фильтры и фокус после возврата из курса, роль 2
+[40/52] [mobile] › e2e/dashboards.spec.ts:201:3 › фильтры и фокус после возврата из курса, роль 2
+[41/52] [desktop] › e2e/dashboards.spec.ts:220:1 › длинный курс, пропуски оценок и локальная прокрутка
+[42/52] [mobile] › e2e/dashboards.spec.ts:220:1 › длинный курс, пропуски оценок и локальная прокрутка
+[43/52] [mobile] › e2e/dashboards.spec.ts:254:1 › возврат из ближайших сроков не переносит фокус в долги
+[44/52] [desktop] › e2e/dashboards.spec.ts:254:1 › возврат из ближайших сроков не переносит фокус в долги
+[45/52] [desktop] › e2e/dashboards.spec.ts:274:1 › нулевая активность группы и прокрутка длинного списка с клавиатуры
+[46/52] [mobile] › e2e/dashboards.spec.ts:274:1 › нулевая активность группы и прокрутка длинного списка с клавиатуры
+[47/52] [mobile] › e2e/dashboards.spec.ts:307:1 › ученик без активности видит даты и отрицательный ответ в таблице
+[48/52] [desktop] › e2e/dashboards.spec.ts:307:1 › ученик без активности видит даты и отрицательный ответ в таблице
+[49/52] [mobile] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+[50/52] [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+[51/52] [mobile] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 390
+[52/52] [mobile] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 1440
+(node:3708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[53/52] (retries) [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 320 (retry #1)
+  3) [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('list', { name: 'Долги' }).getByText('Квадратные уравнения')
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('list', { name: 'Долги' }).getByText('Квадратные уравнения') with timeout 15000ms
+      - waiting for getByRole('list', { name: 'Долги' }).getByText('Квадратные уравнения')
+
+
+      333 |           .getByRole("list", { name: "Долги" })
+      334 |           .getByText("Квадратные уравнения"),
+    > 335 |       ).toBeVisible();
+          |         ^
+      336 |       await page.getByText("Данные по периодам").press("Enter");
+      337 |       const region = page.getByRole("region", {
+      338 |         name: "Показатели по периодам",
+        at /Users/tarque/orca/workspaces/lotos-december/dec2-dashboards/e2e/dashboards.spec.ts:335:9
+
+    Error Context: ../../../../../../tmp/dash52lastout/dashboards-недели-сохраняю-a2307--и-позицию-при-возврате-320-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../tmp/dash52lastout/dashboards-недели-сохраняю-a2307--и-позицию-при-возврате-320-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../tmp/dash52lastout/dashboards-недели-сохраняю-a2307--и-позицию-при-возврате-320-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+[54/52] [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 390
+[55/52] [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 1440
+  3 flaky
+    [desktop] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 768 ────
+    [desktop] › e2e/dashboards.spec.ts:325:3 › недели сохраняют даты, заголовки и позицию при возврате 320
+    [mobile] › e2e/dashboards.spec.ts:159:3 › администратор открывает аналитику при ширине 320 ─────
+  49 passed (3.5m)
