@@ -1,0 +1,4 @@
+320 { x: 240, y: 36, width: 44, height: 44 }
+focus restored 320
+1440 { x: 1006, y: 157, width: 44, height: 44 }
+focus restored 1440

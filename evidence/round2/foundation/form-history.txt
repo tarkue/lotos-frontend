@@ -1,0 +1,4 @@
+initial same header true original input connected true value "Теория графов"
+menu closed and resized same header true original input connected true value "Теория графов"
+browser Back without menu same header true original input connected false value null
+browser Forward without menu same header true original input connected false value ""
