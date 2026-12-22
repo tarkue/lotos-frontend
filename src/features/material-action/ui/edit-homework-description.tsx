@@ -5,7 +5,11 @@ import { api } from "@/src/shared/api";
 import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
 import { LumiEditor } from "@/src/shared/ui/rich-editor/lumi-editor";
 import { RichEditor } from "@/src/shared/ui/rich-editor";
-import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
 
@@ -18,9 +22,11 @@ export function EditHomeworkDescription({
   const [h5p, setH5p] = useState(homework.h5p_activity ?? undefined);
   const [saving, setSaving] = useState(false);
 
-  useModalDraft(description !== homework.description ||
-    h5p?.id !== homework.h5p_activity?.id ||
-    h5p?.title !== homework.h5p_activity?.title);
+  useModalDraft(
+    description !== homework.description ||
+      h5p?.id !== homework.h5p_activity?.id ||
+      h5p?.title !== homework.h5p_activity?.title,
+  );
   const { clear } = useModals();
   const router = useRouter();
   async function save() {
@@ -39,7 +45,7 @@ export function EditHomeworkDescription({
     <div className="min-w-0 space-y-3">
       <div>
         <p className="px-1 font-medium text-dark-gray">Тип домашнего задания</p>
-        <p>{h5p ? "H5P" : "Обычный"}</p>
+        <p>{homework.code_config ? "Код" : h5p ? "H5P" : "Обычный"}</p>
       </div>
       <RichEditor
         label="Описание задания"
@@ -50,10 +56,7 @@ export function EditHomeworkDescription({
         h5pCourseId={homework.course_id}
       />
       {h5p && (
-        <section
-          aria-label="Упражнение H5P"
-          className="min-w-0 space-y-2"
-        >
+        <section aria-label="Упражнение H5P" className="min-w-0 space-y-2">
           <p className="px-1 font-medium text-dark-gray">
             {h5p.title || "Упражнение H5P"}
           </p>
@@ -64,7 +67,10 @@ export function EditHomeworkDescription({
           />
         </section>
       )}
-      <ModalSaveButton disabled={saving || (!h5p && !description.trim())} onClick={save} />
+      <ModalSaveButton
+        disabled={saving || (!h5p && !description.trim())}
+        onClick={save}
+      />
     </div>
   );
 }

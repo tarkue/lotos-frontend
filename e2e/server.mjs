@@ -1,3 +1,4 @@
+import { homeworkFixture } from "./homework.mjs";
 import { mediaFixture } from "./media.mjs";
 import { documentFixture } from "./documents.mjs";
 import { versionsFixture } from "./versions-fixture.mjs";
@@ -9,6 +10,7 @@ import next from "next";
 const hostname = "127.0.0.1";
 const port = Number(process.env.PORT || 3411);
 process.env.LOTOS_E2E = "1";
+process.env.NEXT_PUBLIC_H5P_PLAYER_ORIGIN = "https://h5p.example.test";
 process.env.NEXT_PUBLIC_API = "/api";
 process.env.SERVER_API_URL = `http://${hostname}:${port}/api`;
 const app = next({ dev: true, hostname, port });
@@ -25,6 +27,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (homeworkFixture(req, res, pathname, send)) return;
   if (mediaFixture(req, res, pathname, send)) return;
   if (filesFixture(req, res, pathname, send)) return;
   if (pathname === "/api/organization") {

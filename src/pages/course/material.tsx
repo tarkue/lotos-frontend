@@ -1,3 +1,5 @@
+import { HomeworkSubmissionFormat } from "@/src/shared/api/enum/homework-submission-format.enum";
+import { CodeSolution } from "@/src/features/code-homework";
 import { MediaTools } from "@/src/features/media";
 import { Material } from "@/src/entity/material";
 import { MaterialContent } from "@/src/entity/material/ui/content";
@@ -192,16 +194,31 @@ export async function MaterialPage({
                 />
               );
             })}
-            {homework && !homework.h5p_activity && (
-              <Suspense fallback={<div>Загрузка...</div>}>
-                <HomeworkActionsBlock
-                  homework={homework}
-                  courseId={courseId}
-                  moduleId={moduleId}
-                  materialId={materialId}
-                />
-              </Suspense>
+            {homework?.code_config && role === RoleType.STUDENT && (
+              <CodeSolution
+                key={homework.id}
+                homework={homework}
+                executionEnabled={
+                  process.env.NODE_ENV === "development" &&
+                  process.env.LOTOS_E2E === "1"
+                }
+              />
             )}
+            {homework &&
+              !homework.allowed_formats.includes(
+                HomeworkSubmissionFormat.CODE,
+              ) &&
+              !homework.code_config &&
+              !homework.h5p_activity && (
+                <Suspense fallback={<div>Загрузка...</div>}>
+                  <HomeworkActionsBlock
+                    homework={homework}
+                    courseId={courseId}
+                    moduleId={moduleId}
+                    materialId={materialId}
+                  />
+                </Suspense>
+              )}
             <FooterContentMaterialAction
               homework={homework}
               material={material}

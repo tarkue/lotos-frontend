@@ -1,3 +1,4 @@
+import { CodeExamples } from "@/src/entity/homework/@x/material";
 import { H5pActivity } from "@/src/shared/ui/markdown-content/h5p";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { HomeworkStudentItemResponseDTO } from "@/src/shared/api/exports";
@@ -18,6 +19,7 @@ export const MaterialHomeWorkViewer = ({
         content={homework.description}
         taskScope={`homework:${homework.id}`}
       />
+      {homework.code_config && <CodeExamples config={homework.code_config} />}
       {homework.h5p_activity && (
         <H5pActivity
           activity={{ type: "lumi", ...homework.h5p_activity }}
