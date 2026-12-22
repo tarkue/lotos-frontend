@@ -1,4 +1,5 @@
 import { dashboardFixture } from "./dashboards.mjs";
+import { organizations } from "./organizations.mjs";
 import { themeFixture } from "./theme.mjs";
 import { bankFixture } from "./bank.mjs";
 import { examFixture } from "./exams.mjs";
@@ -32,6 +33,11 @@ createServer((req, res) => {
     res.end(JSON.stringify(data));
   };
   if (dashboardFixture(req, res, pathname, send)) return;
+  if (
+    pathname === "/api/organizations-qa" ||
+    pathname === "/api/organization/subscription" ||
+    pathname.startsWith("/api/admin/tenants")
+  ) return organizations(req, res, pathname, send);
   if (themeFixture(req, res, pathname, send)) return;
   if (bankFixture(req, res, pathname, send)) return;
   if (examFixture(req, res, pathname, send)) return;

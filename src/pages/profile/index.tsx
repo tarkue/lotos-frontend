@@ -1,3 +1,4 @@
+import { Organizations } from "@/src/features/organizations";
 import { getFullName } from "@/src/entity/user";
 import { api } from "@/src/shared/api";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
@@ -32,6 +33,7 @@ export default async function ProfilePage() {
           <section className="w-full p-6 rounded-2xl bg-white">
             <UserUpdateForm defaultValues={user} />
           </section>
+          <Organizations />
         </div>
       </Container>
     </>
