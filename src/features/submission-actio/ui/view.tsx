@@ -1,4 +1,5 @@
 "use client";
+import { CodeResults } from "@/src/entity/homework";
 import { downloadFile } from "@/src/shared/ui/private-file";
 import { HomeworkSubmissionResponseDTO } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
@@ -82,13 +83,22 @@ const ViewSubmissionContent: React.FC<{
         )}
       </div>
 
+      {submission.code_results && (
+        <CodeResults results={submission.code_results} />
+      )}
       {submission.text_answer && (
         <div className="flex flex-col gap-2">
           <Typography.Subtitle className="text-dark-gray">
-            Текстовый ответ
+            {submission.code_results ? "Код решения" : "Текстовый ответ"}
           </Typography.Subtitle>
           <div className="p-3 bg-gray-50 rounded-lg">
-            <Typography.Body className="text-dark-gray whitespace-pre-wrap">
+            <Typography.Body
+              className={
+                submission.code_results
+                  ? "font-mono whitespace-pre-wrap break-all"
+                  : "text-dark-gray whitespace-pre-wrap"
+              }
+            >
               {submission.text_answer}
             </Typography.Body>
           </div>

@@ -1,4 +1,7 @@
 "use client";
+import { codeError } from "@/src/entity/homework";
+import { CodeSettings, useCodeHomeworkDraft } from "./code/settings";
+import { HomeworkPractice } from "./homework-practice";
 import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import type { HomeworkH5pActivityDTO } from "@/src/shared/api/dto/teacher.dto";
@@ -8,7 +11,11 @@ import { Pair } from "@/src/shared/ui/select/pair";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { MultiSelect } from "@/src/shared/ui/select";
-import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 import { Label } from "@/src/shared/ui/label";
@@ -24,7 +31,8 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
   lessonTitle,
 }) => {
   const { clear } = useModals();
-  const [kind, setKind] = useState<"regular" | "h5p">("regular");
+  const [kind, setKind] = useState<"regular" | "h5p" | "code">("regular");
+  const code = useCodeHomeworkDraft(kind === "code");
   const [h5p, setH5p] = useState<HomeworkH5pActivityDTO>();
   const [description, setDescription] = useState<string>("");
   const [allowedFormats, setAllowedFormats] = useState<Pair<string, string>[]>(
@@ -35,10 +43,24 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
   const [saving, setSaving] = useState(false);
 
   useModalDraft(
-    Boolean(lessonTitle || description || h5p || deadline || allowedFormats.length),
+    Boolean(
+      code.dirty ||
+      lessonTitle ||
+      description ||
+      h5p ||
+      deadline ||
+      allowedFormats.length,
+    ),
   );
   const regularReady = description.trim() && allowedFormats.length > 0;
-  const ready = Boolean(deadline && (kind === "h5p" ? h5p : regularReady));
+  const ready = Boolean(
+    deadline &&
+    (kind === "h5p"
+      ? h5p
+      : kind === "code"
+        ? description.trim() && code.ready
+        : regularReady),
+  );
 
   const formatOptions: Pair<string, string>[] = [
     { label: "Файлы", value: HomeworkSubmissionFormat.FILES },
@@ -56,7 +78,16 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
 
       const deadlineISO = new Date(deadline + "Z").toISOString();
 
-      if (kind === "h5p" && h5p) {
+      if (kind === "code") {
+        await api.teacher.createCodeLesson(module.course_id, module.id, {
+          title: lessonTitle,
+          position,
+          description,
+          deadline: deadlineISO,
+          allowed_formats: [HomeworkSubmissionFormat.CODE],
+          code_config: code.value,
+        });
+      } else if (kind === "h5p" && h5p) {
         await api.h5p.createHomework(module.course_id, module.id, {
           title: lessonTitle,
           position,
@@ -99,10 +130,13 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
       });
 
       window.location.reload();
-    } catch {
+    } catch (error) {
       toast({
         title: "Ошибка",
-        description: "Не удалось создать урок и домашнее задание",
+        description:
+          kind === "code"
+            ? codeError(error)
+            : "Не удалось создать урок и домашнее задание",
         variant: "error",
       });
     } finally {
@@ -126,7 +160,10 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
           {(
             [
               ["regular", "Обычный"],
-              ["h5p", "H5P"],
+              ["code", "Код"],
+              ...(process.env.NEXT_PUBLIC_LUMI_HOMEWORK === "1"
+                ? [["h5p", "H5P"] as const]
+                : []),
             ] as const
           ).map(([value, text]) => (
             <Button
@@ -144,15 +181,18 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
       </fieldset>
       <RichEditor
         label="Описание задания"
+        showExistingH5p={kind !== "h5p"}
         value={description}
         onChange={setDescription}
         maxLength={5000}
       />
-      {kind === "h5p" ? (
-        <section
-          aria-label="Упражнение H5P"
-          className="min-w-0 space-y-2"
-        >
+      {kind !== "h5p" && process.env.NEXT_PUBLIC_H5P_PLAYER_ORIGIN && (
+        <HomeworkPractice description={description} onChange={setDescription} />
+      )}
+      {kind === "code" ? (
+        <CodeSettings {...code} />
+      ) : kind === "h5p" ? (
+        <section aria-label="Упражнение H5P" className="min-w-0 space-y-2">
           <p className="px-1 font-medium text-dark-gray">Упражнение H5P</p>
           {h5p && <p>{h5p.title || "Упражнение сохранено"}</p>}
           <LumiEditor
@@ -169,7 +209,9 @@ export const HomeworkForm: React.FC<HomeworkFormProps> = ({
             options={formatOptions}
             value={allowedFormats}
             onChange={(newValue) =>
-              setAllowedFormats((newValue as Pair<string, string>[] | null) || [])
+              setAllowedFormats(
+                (newValue as Pair<string, string>[] | null) || [],
+              )
             }
             placeholder="Выберите форматы..."
           />

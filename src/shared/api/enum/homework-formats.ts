@@ -1,6 +1,7 @@
 import { HomeworkSubmissionFormat } from "./homework-submission-format.enum";
 
 export const FORMAT_TO_EXTENSIONS: Record<HomeworkSubmissionFormat, readonly string[]> = {
+  [HomeworkSubmissionFormat.CODE]: [],
   [HomeworkSubmissionFormat.FILES]: [".pdf", ".doc", ".docx", ".txt", ".zip", ".rar"] as const,
   [HomeworkSubmissionFormat.TEXT]: [] as const,
   [HomeworkSubmissionFormat.VIDEO]: [".mp4", ".mov", ".avi", ".mkv", ".webm"] as const,
@@ -8,6 +9,7 @@ export const FORMAT_TO_EXTENSIONS: Record<HomeworkSubmissionFormat, readonly str
 } as const;
 
 export const FORMAT_ACCEPT_STRING: Record<HomeworkSubmissionFormat, string> = {
+  [HomeworkSubmissionFormat.CODE]: "",
   [HomeworkSubmissionFormat.FILES]: ".pdf,.doc,.docx,.txt,.zip,.rar",
   [HomeworkSubmissionFormat.TEXT]: "",
   [HomeworkSubmissionFormat.VIDEO]: ".mp4,.mov,.avi,.mkv,.webm",
