@@ -56,3 +56,5 @@ export const postsClient = {
     }
   },
 };
+
+export type FeedSource = typeof postsClient;

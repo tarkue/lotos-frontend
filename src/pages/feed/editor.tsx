@@ -5,32 +5,39 @@ import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
-import { postsClient, type Course } from "./api";
-import type { Action } from "./card";
+import { RoleType } from "@/src/shared/api/exports";
+import type { FeedSource, Course, Post } from "./api";
+import { type Action, canManagePost } from "./model";
 import { CoursePicker } from "./course-picker";
 
 export function Editor({
+  source,
   action,
   courses,
-  admin,
-  initialCourse,
+  role,
+  initialTarget,
   onClose,
   onSuccess,
 }: {
+  source: FeedSource;
   action: Action;
   courses: Course[];
-  admin: boolean;
-  initialCourse?: number;
+  role: RoleType;
+  initialTarget: string;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (created?: Post) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
   const post = action.mode === "create" ? undefined : action.post;
+  const admin = role === RoleType.ADMIN;
+  const revoked = post
+    ? !canManagePost(role, post, courses)
+    : !admin && !courses.length;
   const removing = action.mode === "delete";
   const [title, setTitle] = useState(post?.title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
-  const defaultTarget = initialCourse?.toString() ?? (admin ? "global" : "");
+  const [defaultTarget] = useState(initialTarget);
   const [target, setTarget] = useState(defaultTarget);
   const [confirm, setConfirm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -39,18 +46,22 @@ export function Editor({
     body !== (post?.body ?? "") ||
     target !== defaultTarget;
   const content = { title: title.trim(), body: body.trim() };
-  const valid = !!(content.title && content.body && (post || target));
+  const available =
+    target === "global"
+      ? admin
+      : courses.some((course) => String(course.id) === target);
+  const valid = !!(content.title && content.body && (post || available));
   const save = useMutation({
     mutationFn: async () => {
       if (action.mode === "delete") {
-        await postsClient.remove(action.post.id);
+        await source.remove(action.post.id);
         return;
       }
       if (action.mode === "edit") {
-        await postsClient.edit(action.post.id, content);
+        await source.edit(action.post.id, content);
         return;
       }
-      await postsClient.create(
+      return source.create(
         target === "global"
           ? { ...content, audience: "global" }
           : { ...content, audience: "course", course_id: Number(target) },
@@ -91,6 +102,11 @@ export function Editor({
         onKeyDown={(event) => {
           // Repeated native Escape can force-close a dialog without a cancellable event.
           if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+          if (
+            event.target instanceof HTMLElement &&
+            event.target.getAttribute("aria-expanded") === "true"
+          )
+            return;
           event.preventDefault();
           if (!event.repeat) close();
         }}
@@ -103,10 +119,20 @@ export function Editor({
           onSubmit={(event) => {
             event.preventDefault();
             setSubmitted(true);
-            if (!save.isPending && (removing || valid)) save.mutate();
+            if (!revoked && !save.isPending && (removing || valid))
+              save.mutate();
           }}
         >
           <h2 className="mb-5 text-xl font-semibold">{heading}</h2>
+          {post && (
+            <p className="mb-4 text-sm/5 text-dark-gray [overflow-wrap:anywhere]">
+              Кому показано:{" "}
+              {post.audience === "global"
+                ? "Всем в организации"
+                : (courses.find((course) => course.id === post.course_id)
+                    ?.title ?? "Курс №" + post.course_id)}
+            </p>
+          )}
           {removing ? (
             <p className="[overflow-wrap:anywhere]">
               «{post?.title}» исчезнет из ленты. Восстановить объявление нельзя.
@@ -115,10 +141,17 @@ export function Editor({
             <fieldset className="grid min-w-0 gap-4" disabled={save.isPending}>
               {!post && (
                 <CoursePicker
+                  disabled={save.isPending}
                   courses={courses}
                   global={admin}
                   value={target}
-                  invalid={submitted && !target}
+                  error={
+                    !revoked && target && !available
+                      ? "Курс недоступен. Выберите другой курс."
+                      : submitted && !target
+                        ? "Выберите курс"
+                        : undefined
+                  }
                   onChange={setTarget}
                 />
               )}
@@ -155,6 +188,11 @@ export function Editor({
               )}
             </fieldset>
           )}
+          {revoked && (
+            <p role="alert" className="mt-3 text-danger">
+              Курс недоступен. У вас больше нет прав на публикацию в этом курсе.
+            </p>
+          )}
           {save.isError && (
             <p
               role="alert"
@@ -182,6 +220,7 @@ export function Editor({
             <Button
               type="submit"
               variant={removing ? "danger" : "primary"}
+              disabled={revoked}
               loading={save.isPending}
             >
               {removing ? "Удалить" : post ? "Сохранить" : "Опубликовать"}
@@ -195,7 +234,7 @@ export function Editor({
           onCancel={() => setConfirm(false)}
           onDiscard={dismiss}
           onSave={
-            post
+            post && !revoked
               ? () => {
                   setConfirm(false);
                   save.mutate();
