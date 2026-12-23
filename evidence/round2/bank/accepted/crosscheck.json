@@ -1,0 +1,50 @@
+{
+  "a11y": {
+    "hover": "underline",
+    "colors": [
+      "rgb(37, 99, 235)",
+      "rgb(240, 242, 245)"
+    ],
+    "scale": 2,
+    "focus": "edit→confirmation→field; discard→same trigger; Enter→generator→Escape→trigger"
+  },
+  "ret": {
+    "before": "- main:\n  - link \"← К курсу География\":\n    - /url: /catalog/courses/811\n  - heading \"Банк вопросов\" [level=1]\n  - button \"Создать с ИИ\"\n  - button \"Новый вопрос\"\n  - button \"Вопросы\" [pressed]\n  - button \"Аналитика\"\n  - combobox \"Категория\": География\n  - text: Категория\n  - combobox \"Сложность\":\n    - option \"Любая сложность\"\n    - option \"Лёгкий\"\n    - option \"Средний\" [selected]\n    - option \"Сложный\"\n  - button \"Применить\"\n  - button \"Сбросить\"\n  - paragraph: Фильтры · География · Средний\n  - region \"Список вопросов\":\n    - article:\n      - group:\n        - checkbox \"Какие океаны омывают Африку?\" [checked]\n        - text: Какие океаны омывают Африку?\n      - paragraph: География · Средний · Несколько ответов · ИИ\n      - button \"Ответы\" [expanded]\n      - button \"Изменить\"\n      - paragraph: ✓ Верно · Атлантический\n      - paragraph: ✓ Верно · Индийский\n      - paragraph: — Тихий\n  - button \"Выбрано · 1. Показать выбор\": Выбрано · 1\n  - status: Выбрано · 1.\n  - button \"Собрать тест\"",
+    "cycles": [
+      "- main:\n  - link \"← К курсу География\":\n    - /url: /catalog/courses/811\n  - heading \"Банк вопросов\" [level=1]\n  - button \"Вопросы\"\n  - button \"Аналитика\" [pressed]\n  - text: Модуль\n  - combobox \"Модуль\":\n    - option \"Основы географии\" [selected]\n  - text: Тест\n  - combobox \"Тест\":\n    - option \"Выберите тест\"\n    - option \"Гидросфера · №31\" [selected]\n  - paragraph: Завершено попыток · 20\n  - paragraph: Средний балл · 78\n  - paragraph: Прошли тест · 75%\n  - heading \"Сначала самые сложные\" [level=2]\n  - article:\n    - heading \"Какой океан самый большой?\" [level=3]\n    - paragraph: Верно · 12 из 16 (75%)\n    - progressbar \"Доля верных ответов\"",
+      "- main:\n  - link \"← К курсу География\":\n    - /url: /catalog/courses/811\n  - heading \"Банк вопросов\" [level=1]\n  - button \"Вопросы\"\n  - button \"Аналитика\" [pressed]\n  - text: Модуль\n  - combobox \"Модуль\":\n    - option \"Основы географии\" [selected]\n  - text: Тест\n  - combobox \"Тест\":\n    - option \"Выберите тест\"\n    - option \"Гидросфера · №31\" [selected]\n  - paragraph: Завершено попыток · 20\n  - paragraph: Средний балл · 78\n  - paragraph: Прошли тест · 75%\n  - heading \"Сначала самые сложные\" [level=2]\n  - article:\n    - heading \"Какой океан самый большой?\" [level=3]\n    - paragraph: Верно · 12 из 16 (75%)\n    - progressbar \"Доля верных ответов\""
+    ],
+    "after": "- main:\n  - link \"← К курсу География\":\n    - /url: /catalog/courses/811\n  - heading \"Банк вопросов\" [level=1]\n  - button \"Создать с ИИ\"\n  - button \"Новый вопрос\"\n  - button \"Вопросы\" [pressed]\n  - button \"Аналитика\"\n  - combobox \"Категория\": География\n  - text: Категория\n  - combobox \"Сложность\":\n    - option \"Любая сложность\"\n    - option \"Лёгкий\"\n    - option \"Средний\" [selected]\n    - option \"Сложный\"\n  - button \"Применить\"\n  - button \"Сбросить\"\n  - paragraph: Фильтры · География · Средний\n  - region \"Список вопросов\":\n    - article:\n      - group:\n        - checkbox \"Какие океаны омывают Африку?\" [checked]\n        - text: Какие океаны омывают Африку?\n      - paragraph: География · Средний · Несколько ответов · ИИ\n      - button \"Ответы\"\n      - button \"Изменить\"\n  - button \"Выбрано · 1. Показать выбор\": Выбрано · 1\n  - status: Выбрано · 1.\n  - button \"Собрать тест\""
+  },
+  "errors": {
+    "retry": 4,
+    "revision": 8,
+    "tests": 1,
+    "denied": "- main:\n  - alert: Нет доступа к банку вопросов\n  - link \"← К курсу\":\n    - /url: /catalog/courses/811"
+  },
+  "story": "Собрать тест\n\nТест добавлен в черновик курса «2. Основы географии / 3. Океаны Земли» · версия 9. Для учеников он пока не опубликован.",
+  "bars": [
+    [
+      "0",
+      "0%"
+    ],
+    [
+      "75",
+      "75%"
+    ],
+    [
+      "100",
+      "100%"
+    ]
+  ],
+  "pagination": {
+    "selected": [
+      "1. Почему особенности циркуляции вод Северного Ледовитого океана влияют на климат северного побережья Евразии?\n\nГеография · Лёгкий · Один ответ\n\nОтветы\nИзменить",
+      "21. Почему особенности циркуляции вод Северного Ледовитого океана влияют на климат северного побережья Евразии?\n\n· · Несколько ответов\n\nОтветы\nИзменить"
+    ],
+    "width": [
+      320,
+      320
+    ]
+  }
+}

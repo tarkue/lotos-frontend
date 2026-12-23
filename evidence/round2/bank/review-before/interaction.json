@@ -1,0 +1,29 @@
+{
+  "mobileSuccessText": "Тест добавлен в черновик курса «2. Основы географии / 3. Океаны Земли» · версия 8. Для учеников он пока не опубликован.",
+  "mobileSelectedAfterBuild": 0,
+  "mobileSelectedAfterAnalytics": 0,
+  "answerOpenAfterStats": "false",
+  "testOnReopen": "0",
+  "filtersAfterCourse": [
+    "",
+    ""
+  ],
+  "selectedAfterCourse": 1,
+  "paging": "Выбрано · 2. скрыто 1",
+  "rowHover": {
+    "color": "rgb(37, 99, 235)",
+    "decoration": "underline"
+  },
+  "zoomEquivalentWidth": {
+    "inner": 720,
+    "doc": 720
+  },
+  "pinch": {
+    "scale": 2,
+    "width": 360
+  },
+  "linkColor": {
+    "color": "rgb(37, 99, 235)",
+    "background": "rgb(240, 242, 245)"
+  }
+}

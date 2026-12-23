@@ -2,16 +2,11 @@ import { useRef, useState, useLayoutEffect, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
+import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
+import { NativeSelect } from "@/src/shared/ui/native-select";
 import { DraftFields } from "./draft-fields";
 import { Editor } from "./question";
-import {
-  type Draft,
-  type Item,
-  field,
-  Pending,
-  useRead,
-  useBank,
-} from "./model";
+import { type Draft, type Item, Pending, useRead, useBank } from "./model";
 const titles = {
   edit: "Изменить вопрос",
   create: "Новый вопрос",
@@ -19,6 +14,11 @@ const titles = {
   build: "Собрать тест",
 };
 export type Mode = keyof typeof titles;
+export type BankResult = { message: string } & (
+  | { kind: "build" }
+  | { kind: "create"; items: Item[] }
+  | { kind: "change"; id: number; replacement?: Item }
+);
 export function BankForm({
   mode,
   item,
@@ -28,10 +28,13 @@ export function BankForm({
   mode: Mode;
   item?: Item;
   selected: Item[];
-  close: (message?: string, changedId?: number, updated?: Item) => void;
+  close: (result?: BankResult) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
+  const [discard, setDiscard] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const removeRef = useRef<HTMLButtonElement>(null);
   const dirty = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,14 +66,23 @@ export function BankForm({
     return () => dialog.close();
   }, []);
   useLayoutEffect(() => {
+    if (deleting)
+      ref.current
+        ?.querySelector<HTMLButtonElement>('[role="group"] button')
+        ?.focus();
+  }, [deleting]);
+  useLayoutEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
   function cancel() {
-    if (
-      !busy &&
-      (!dirty.current || confirm("Закрыть без сохранения изменений?"))
-    )
-      close();
+    if (busy) return;
+    if (deleting) {
+      setDeleting(false);
+      removeRef.current?.focus();
+      return;
+    }
+    if (dirty.current) setDiscard(true);
+    else close();
   }
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -106,7 +118,7 @@ export function BankForm({
       if (build) {
         if (!str("title")) return setError("Введите название теста.");
         return run(async () => {
-          await request(root + "/build-test", "POST", {
+          const saved = await request<Draft>(root + "/build-test", "POST", {
             ...origin,
             title: str("title"),
             question_ids: selected.map((q) => q.id),
@@ -118,9 +130,10 @@ export function BankForm({
               sample_size: +str("sample") || null,
             },
           });
-          close(
-            "Тест добавлен в черновик курса. Для учеников он пока не опубликован.",
-          );
+          close({
+            kind: "build",
+            message: `Тест добавлен в черновик курса «${target.label}» · версия ${saved.revision}. Для учеников он пока не опубликован.`,
+          });
         });
       }
       const type = str("types");
@@ -132,7 +145,12 @@ export function BankForm({
           num_questions: +str("count"),
           question_types: type === "both" ? ["single", "multiple"] : [type],
         });
-        close("Добавлено вопросов · " + rows.length + ". Проверьте ответы ИИ.");
+        close({
+          kind: "create",
+          message:
+            "Добавлено вопросов · " + rows.length + ". Проверьте ответы ИИ.",
+          items: rows,
+        });
       });
     }
     const correct = f.getAll("correct");
@@ -162,7 +180,12 @@ export function BankForm({
           options,
         },
       );
-      close("Вопрос сохранён.", item?.id, saved);
+      const message = "Вопрос сохранён.";
+      close(
+        item
+          ? { kind: "change", message, id: item.id, replacement: saved }
+          : { kind: "create", message, items: [saved] },
+      );
     });
   }
   return (
@@ -170,11 +193,19 @@ export function BankForm({
       ref={ref}
       aria-labelledby="bank-title"
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         cancel();
       }}
-      className="m-auto max-h-[92dvh] w-[calc(100%-1rem)] max-w-xl rounded-2xl bg-white p-4 text-black backdrop:bg-black/40 sm:p-6"
+      className="m-auto overscroll-contain max-h-[92dvh] w-[calc(100%-1rem)] max-w-xl rounded-2xl bg-white p-4 text-black backdrop:bg-black/40 sm:p-6"
     >
+      {discard && (
+        <UnsavedChangesDialog
+          canSave={false}
+          onCancel={() => setDiscard(false)}
+          onDiscard={() => close()}
+        />
+      )}
       <form onSubmit={submit} onChange={() => (dirty.current = true)}>
         <fieldset
           disabled={busy}
@@ -224,9 +255,8 @@ export function BankForm({
                 <>
                   <label>
                     Материал черновика · версия {draft.data.revision}
-                    <select
+                    <NativeSelect
                       required
-                      className={field}
                       value={source}
                       onChange={(e) => setSource(e.target.value)}
                     >
@@ -236,7 +266,7 @@ export function BankForm({
                           {m.label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </label>
                   {target && (
                     <p className="rounded-lg bg-base-raised p-3">
@@ -306,19 +336,48 @@ export function BankForm({
             Отмена
           </Button>
           {item && (
-            <Button
-              type="button"
-              variant="danger"
-              onClick={() => {
-                if (confirm("Удалить вопрос из банка?"))
-                  void run(async () => {
-                    await request("question-bank/" + item.id, "DELETE");
-                    close("Вопрос удалён.", item.id);
-                  });
-              }}
-            >
-              Удалить вопрос
-            </Button>
+            <>
+              <Button
+                ref={removeRef}
+                type="button"
+                variant="secondary"
+                className="text-danger"
+                aria-expanded={deleting}
+                onClick={() => setDeleting(!deleting)}
+              >
+                Удалить вопрос
+              </Button>
+              {deleting && (
+                <div
+                  className="grid gap-2 rounded-xl bg-base-raised p-3"
+                  role="group"
+                  aria-label="Подтверждение удаления"
+                >
+                  <p role="alert">
+                    Удалить вопрос из банка? Это действие нельзя отменить.
+                  </p>
+                  <Button type="button" variant="secondary" onClick={cancel}>
+                    Оставить вопрос
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="danger"
+                    onClick={() =>
+                      void run(async () => {
+                        await request("question-bank/" + item.id, "DELETE");
+                        close({
+                          kind: "change",
+                          message: "Вопрос удалён.",
+                          id: item.id,
+                        });
+                      })
+                    }
+                  >
+                    Да, удалить
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </fieldset>
       </form>
