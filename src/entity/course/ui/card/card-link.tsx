@@ -17,14 +17,15 @@ export const CourseCardLink = forwardRef<HTMLAnchorElement, Props>(
     useImperativeHandle(ref, () => link.current!, []);
 
     useEffect(() => {
-      const state = window.history.state;
-      const target = state?.courseCardFocus;
-      if (target?.href !== href || target.catalog !== window.location.href)
+      // Keep the entry for Forward → Back, but ignore it after a full reload.
+      const target = window.history.state?.courseCardFocus;
+      if (
+        target?.href !== href ||
+        target.catalog !== window.location.href ||
+        target.timeOrigin !== performance.timeOrigin
+      )
         return;
 
-      const next = { ...state };
-      delete next.courseCardFocus;
-      window.history.replaceState(next, "");
       if (document.activeElement === document.body) link.current?.focus();
     }, [href]);
 
@@ -38,7 +39,11 @@ export const CourseCardLink = forwardRef<HTMLAnchorElement, Props>(
           window.history.replaceState(
             {
               ...window.history.state,
-              courseCardFocus: { href, catalog: window.location.href },
+              courseCardFocus: {
+                href,
+                catalog: window.location.href,
+                timeOrigin: performance.timeOrigin,
+              },
             },
             "",
           );
