@@ -1,3 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { spyOn, userEvent, within, expect } from "storybook/test";
+import { api } from "@/src/shared/api";
+import { BankForm } from "@/src/pages/bank";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { Button } from "@/src/shared/ui/button";
@@ -95,3 +99,76 @@ export const Rows: Story = {
 };
 export const Generation: Story = { args: { mode: "generate" } };
 export const Build: Story = { args: { mode: "build" } };
+
+function AssemblyDemo() {
+  const [client] = useState(() => new QueryClient());
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  return (
+    <QueryClientProvider client={client}>
+      <Button onClick={() => setOpen(true)}>Собрать тест</Button>
+      {message && <p role="status">{message}</p>}
+      {open && (
+        <BankForm
+          mode="build"
+          selected={rows.slice(0, 2)}
+          close={(result) => {
+            setOpen(false);
+            setMessage(result?.message ?? "");
+          }}
+        />
+      )}
+    </QueryClientProvider>
+  );
+}
+export const AssemblyConflict: Story = {
+  args: { mode: "build" },
+  render: () => <AssemblyDemo />,
+  beforeEach: () => {
+    let revision = 7;
+    const mock = spyOn(api, "request").mockImplementation(
+      async ({ method }) => {
+        if (method === "POST" && revision === 7) {
+          revision++;
+          throw { isAxiosError: true, response: { status: 409 } };
+        }
+        if (method === "POST") revision++;
+        return {
+          revision,
+          content: {
+            modules: [
+              {
+                title: "Основы географии",
+                position: 2,
+                materials: [{ title: "Океаны Земли", position: 3 }],
+              },
+            ],
+          },
+        };
+      },
+    );
+    return () => mock.mockRestore();
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "Собрать тест" });
+    await userEvent.click(trigger);
+    await canvas.findByRole("dialog");
+    await userEvent.click(canvas.getByRole("button", { name: "Отмена" }));
+    await expect(trigger).toHaveFocus();
+    await userEvent.click(trigger);
+    const form = within(await canvas.findByRole("dialog"));
+    await userEvent.type(
+      await form.findByLabelText(/Название теста/),
+      "Океаны",
+    );
+    await userEvent.selectOptions(
+      await form.findByLabelText(/Материал черновика/),
+      "2-3",
+    );
+    await userEvent.click(
+      form.getByRole("button", { name: "Добавить в черновик" }),
+    );
+    await expect(await form.findByRole("alert")).toHaveFocus();
+  },
+};

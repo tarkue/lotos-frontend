@@ -629,12 +629,21 @@ test("возврат с курса восстанавливает выбор т�
   await mockSession(page, 2);
   await page.goto(url);
   const question = page.getByRole("checkbox").first();
+  await expect(question).toBeVisible();
+  const filters = page.getByRole("button", { name: /^Фильтры/ });
+  if (await filters.isVisible()) await filters.click();
+  await page.getByLabel("Категория").fill("География");
+  await page.getByLabel("Сложность").selectOption("medium");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
   await question.press("Space");
   const back = page.getByRole("link", { name: /К курсу/ });
   await back.click();
   await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(question).toBeChecked();
+  await expect(page.getByText("Фильтры · География · Средний")).toBeVisible();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
   const build = page.getByRole("button", { name: "Собрать тест" });
   await build.click();
   await expect(page.getByText("Выбрано вопросов · 1")).toBeVisible();
@@ -654,4 +663,52 @@ test("возврат с курса восстанавливает выбор т�
   await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(question).not.toBeChecked();
+});
+
+test("состав черновика, выбор и сравнение с аналитикой сохраняются до очистки", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  const boxes = page.getByRole("checkbox");
+  await boxes.nth(1).press("Space");
+  await boxes.first().press("Space");
+  await page.getByRole("button", { name: "Собрать тест" }).click();
+  await page.getByLabel("Название теста").fill("Океаны");
+  await page.getByLabel(/Материал черновика/).selectOption("2-3");
+  const saved = page.waitForResponse("**/question-bank/build-test");
+  await page.getByRole("button", { name: "Добавить в черновик" }).click();
+  expect(
+    (await (await saved).json()).content.modules[0].materials[0].tests,
+  ).toMatchObject([
+    {
+      title: "Океаны",
+      num_questions: 2,
+      questions: [
+        { position: 1, text: "Какие океаны омывают Африку?" },
+        { position: 2, text: "Какой океан самый большой?" },
+      ],
+    },
+  ]);
+  await expect(page.getByText(/Тест добавлен/)).toBeFocused();
+  const answers = page.getByRole("button", { name: "Ответы" }).first();
+  await answers.click();
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Аналитика", exact: true }).click();
+    const report = page.getByRole("combobox", { name: "Тест" });
+    if (!i) await report.selectOption("31");
+    await expect(report).toHaveValue("31");
+    await expect(
+      page.getByRole("progressbar", { name: "Доля верных ответов" }),
+    ).toHaveAttribute("aria-valuenow", "75");
+    await page.getByRole("button", { name: "Вопросы", exact: true }).click();
+    await expect(answers).toHaveAttribute("aria-expanded", "true");
+    await expect(boxes.first()).toBeChecked();
+    await expect(boxes.nth(1)).toBeChecked();
+  }
+  await page.getByRole("button", { name: "Очистить выбор" }).click();
+  await expect(boxes.first()).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Собрать тест" })).toHaveCount(
+    0,
+  );
 });

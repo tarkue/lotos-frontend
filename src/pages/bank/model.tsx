@@ -62,6 +62,21 @@ export function useBank() {
   }
   return { course, user, request };
 }
+export function useBankFilter() {
+  const { user, course } = useContext(BankContext);
+  const client = useQueryClient();
+  const queryKey = ["bank-selection", user, course, "filters"];
+  const { data = { category: "", difficulty: "" } } = useQuery({
+    queryKey,
+    queryFn: skipToken,
+    initialData: { category: "", difficulty: "" },
+    gcTime: 30 * 60 * 1000,
+  });
+  return [
+    data,
+    (next: typeof data) => client.setQueryData(queryKey, next),
+  ] as const;
+}
 export function useBankSelection(allowed: boolean) {
   const { user, course } = useContext(BankContext);
   const client = useQueryClient();

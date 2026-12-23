@@ -1,3 +1,4 @@
+import { ProgressBar } from "@/src/shared/ui/progress-bar";
 import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
 import { useState } from "react";
@@ -72,11 +73,9 @@ function Results({ id }: { id: number }) {
           <p>
             Верно · {q.correct} из {q.shown} ({q.success_percent}%)
           </p>
-          <progress
-            className="h-2 w-full overflow-hidden rounded-full accent-primary [&::-webkit-progress-bar]:bg-base-sunken [&::-webkit-progress-value]:bg-primary"
-            aria-label="Доля верных ответов"
-            value={q.success_percent}
-            max={100}
+          <ProgressBar
+            label="Доля верных ответов"
+            percent={q.success_percent}
           />
         </article>
       ))}
