@@ -1,7 +1,7 @@
 import { cn } from "@/src/shared/libs/utils";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Typography } from "@/src/shared/ui/typography";
-import Link from "next/link";
+import { CourseCardLink } from "./card-link";
 import { forwardRef, Suspense } from "react";
 import { CourseCardProps } from "./props";
 import { CourseCardVariant } from "./variant";
@@ -11,7 +11,7 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
   ({ className, course, action, ...props }, ref) => {
     const Act = action;
     return (
-      <Link
+      <CourseCardLink
         href={`${Endpoint.COURSES}/${course.id}`}
         className={cn(CourseCardVariant(), className)}
         ref={ref}
@@ -49,7 +49,7 @@ export const CourseCard = forwardRef<HTMLAnchorElement, CourseCardProps>(
             </Suspense>
           </div>
         )}
-      </Link>
+      </CourseCardLink>
     );
   },
 );
