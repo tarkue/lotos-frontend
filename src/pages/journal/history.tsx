@@ -16,7 +16,23 @@ function format(key: string, value: unknown) {
   if (key.endsWith("_at")) return when(String(value));
   return String(value);
 }
-export function HistoryCard({ change: c }: { change: Change }) {
+export function HistoryCard({
+  change: c,
+  names,
+  topics,
+}: {
+  change: Change;
+  names?: Map<number, string>;
+  topics?: Map<number, string>;
+}) {
+  function describe(key: string, value: unknown) {
+    if (typeof value === "number") {
+      if (key === "student_id") return names?.get(value) ?? "Ученик №" + value;
+      if (key === "session_id")
+        return topics?.get(value) ?? "Занятие №" + value;
+    }
+    return format(key, value);
+  }
   return (
     <article className={panel}>
       <p className="text-sm text-dark-gray">
@@ -36,6 +52,12 @@ export function HistoryCard({ change: c }: { change: Change }) {
           ]
         }
       </h2>
+      {(["student_id", "session_id"] as const).map((key) => {
+        const value = c.after?.[key];
+        return value != null && value === c.before?.[key] ? (
+          <p key={key}>{describe(key, value)}</p>
+        ) : null;
+      })}
       {Object.entries(fields)
         .filter(
           ([k]) =>
@@ -48,8 +70,8 @@ export function HistoryCard({ change: c }: { change: Change }) {
             className="grid gap-1 border-t border-base-border pt-2 sm-2:grid-cols-2"
           >
             <h3 className="font-semibold sm-2:col-span-2">{label}</h3>
-            <p>Было · {format(k, c.before?.[k])}</p>
-            <p>Стало · {format(k, c.after?.[k])}</p>
+            <p>Было · {describe(k, c.before?.[k])}</p>
+            <p>Стало · {describe(k, c.after?.[k])}</p>
           </div>
         ))}
     </article>

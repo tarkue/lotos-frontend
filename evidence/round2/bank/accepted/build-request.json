@@ -1,0 +1,20 @@
+{
+  "path": "/api/courses/811/question-bank/build-test",
+  "body": {
+    "module_position": 2,
+    "material_position": 3,
+    "expected_revision": 7,
+    "title": "Океаны мира · независимая приёмка",
+    "question_ids": [
+      12,
+      13
+    ],
+    "pass_threshold": 70,
+    "time_limit_seconds": null,
+    "rules": {
+      "shuffle_questions": false,
+      "shuffle_options": false,
+      "sample_size": null
+    }
+  }
+}

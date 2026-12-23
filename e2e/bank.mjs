@@ -1,9 +1,11 @@
 // A new demo login resets the manual QA dataset. Automated sessions stay stateless.
 let demoQuestions;
 let revision = 7;
+let demoTests = [];
 export function bankFixture(req, res, path, send) {
   if (path === "/api/bank-demo") {
     demoQuestions = undefined;
+    demoTests = [];
     revision = 7;
     res.writeHead(302, {
       "Set-Cookie": [
@@ -52,31 +54,41 @@ export function bankFixture(req, res, path, send) {
       },
     ],
   };
+  const material = {
+    ...mod.materials[0],
+    id: 123,
+    module_id: 21,
+    type: "text",
+    files: [],
+  };
+  const courseModule = { ...mod, course_id: 811, materials: [material] };
+  const modulePath = "/api/teacher/courses/811/modules/21";
+  const lessonPath = modulePath + "/materials/123";
   if (path === "/api/teacher/courses/811")
     return reply({
       id: 811,
       title: "География",
       created_at: "2026-01-01T00:00:00Z",
-      modules: [
-        {
-          ...mod,
-          course_id: 811,
-          materials: mod.materials.map((m) => ({
-            ...m,
-            id: 123,
-            module_id: 21,
-            type: "text",
-            files: [],
-          })),
-        },
-      ],
+      modules: [courseModule],
     });
-  if (path === "/api/teacher/courses/811/modules/21/tests")
+  if (path === modulePath) return reply(courseModule);
+  if (path === lessonPath) return reply(material);
+  if (path === lessonPath + "/comments")
+    return reply({ comments: [], total_pages: 1 });
+  if (path === lessonPath + "/homework") return reply([]);
+  if (path === modulePath + "/tests")
     return reply({ tests: [{ id: 31, title: "Гидросфера" }], total_pages: 1 });
   const draft = {
     course_id: 811,
     revision: demo ? revision : 7,
-    content: { modules: [mod] },
+    content: {
+      modules: [
+        {
+          ...mod,
+          materials: [{ ...mod.materials[0], tests: demo ? demoTests : [] }],
+        },
+      ],
+    },
   };
   if (path === root + "/draft") return reply(draft);
   const question = {
@@ -157,11 +169,44 @@ export function bankFixture(req, res, path, send) {
     } catch {
       return reply({}, 400);
     }
-    if (path.endsWith("/build-test"))
+    if (path.endsWith("/build-test")) {
+      if (demo && data.expected_revision !== revision)
+        return reply({ detail: "Черновик изменился" }, 409);
+      const items = data.question_ids.map((id) =>
+        rows.find((q) => q.id === id),
+      );
+      if (items.some((item) => !item))
+        return reply({ detail: "Вопрос не найден" }, 404);
+      const { title, pass_threshold, time_limit_seconds, rules } = data;
+      const target = draft.content.modules[0];
+      if (
+        demo &&
+        (target.position !== data.module_position ||
+          target.materials[0].position !== data.material_position)
+      )
+        return reply({ detail: "Материал не найден" }, 404);
+      target.position = data.module_position;
+      target.materials[0].position = data.material_position;
+      target.materials[0].tests.push({
+        title,
+        pass_threshold,
+        time_limit_seconds,
+        rules,
+        num_questions: items.length,
+        generated_by_nn: items.some((q) => q.generated_by_nn),
+        questions: items.map(({ text, type, options, hint_text }, i) => ({
+          position: i + 1,
+          text,
+          type,
+          options,
+          hint_text,
+        })),
+      });
       return reply({
         ...draft,
         revision: demo ? ++revision : data.expected_revision + 1,
       });
+    }
     const next = (rows.at(-1)?.id ?? 12) + 1;
     if (path.endsWith("/generate")) {
       const batch = Array.from(

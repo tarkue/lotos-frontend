@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { ChevronDown, Ellipsis } from "lucide-react";
+import { RadioField } from "@/src/shared/ui/radio";
+import { useRef, useState } from "react";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Action, Results } from "./controls";
 import {
   marks,
+  dialogStyle,
   field,
   panel,
   useList,
-  when,
+  lessonTime,
+  studentLabel,
   type Attendance,
   type Lesson,
 } from "./model";
@@ -17,9 +21,19 @@ function localTime(date: Date) {
     .toISOString()
     .slice(0, 16);
 }
-export function LessonEditor({ lesson }: { lesson?: Lesson }) {
+export function LessonEditor({
+  lesson,
+  date,
+}: {
+  lesson?: Lesson;
+  date?: string;
+}) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const initial = lesson ? localTime(new Date(lesson.starts_at)) : "";
+  const initial = lesson
+    ? localTime(new Date(lesson.starts_at))
+    : date
+      ? date + "T09:00"
+      : "";
   return (
     <Action
       title={lesson ? "Изменить занятие" : "Новое занятие"}
@@ -70,6 +84,7 @@ export function LessonEditor({ lesson }: { lesson?: Lesson }) {
   );
 }
 function Roster({ lesson }: { lesson: Lesson }) {
+  const summary = useRef<HTMLParagraphElement>(null);
   const { id } = lesson;
   const subject = lesson.topic + " №" + id;
   const [page, go] = useState(1);
@@ -81,36 +96,45 @@ function Roster({ lesson }: { lesson: Lesson }) {
         const blank = rows.filter((r) => r.is_enrolled && !r.status);
         return (
           <div className="space-y-3 border-t border-base-border pt-4">
-            <p className="text-sm">
-              Отмечено на странице · {rows.filter((r) => r.status).length} из{" "}
-              {rows.length}
-            </p>
-            {blank.length > 0 && (
-              <Action
-                title="Отметить оставшихся"
-                subject={subject}
-                method="PUT"
-                path={path}
-                payload={() => ({
-                  entries: blank.map(({ student_id }) => ({
-                    student_id,
-                    status: "present",
-                  })),
-                })}
+            <div className="flex flex-wrap items-center gap-2">
+              <p
+                role="status"
+                aria-atomic="true"
+                tabIndex={-1}
+                ref={summary}
+                className="text-sm rounded focus-visible:outline-2 focus-visible:outline-primary-hover"
               >
-                <p>
-                  Отметить присутствующими всех без отметки на этой странице?
-                  Учеников — {blank.length}.
-                </p>
-              </Action>
-            )}
+                Отмечено на странице · {rows.filter((r) => r.status).length} из{" "}
+                {rows.length}
+              </p>
+              {blank.length > 0 && (
+                <Action
+                  onSaved={() => summary.current?.focus()}
+                  title={`Отметить оставшихся (${blank.length})`}
+                  subject={subject}
+                  method="PUT"
+                  path={path}
+                  payload={() => ({
+                    entries: blank.map(({ student_id }) => ({
+                      student_id,
+                      status: "present",
+                    })),
+                  })}
+                >
+                  <p>
+                    Отметить присутствующими всех без отметки на этой странице?
+                    Учеников — {blank.length}.
+                  </p>
+                </Action>
+              )}
+            </div>
             {rows.map((r) => (
               <div
                 key={r.student_id}
-                className="flex flex-wrap items-center gap-2 rounded-xl bg-base-raised p-3"
+                className="flex flex-wrap items-center gap-2 border-t border-base-border py-2"
               >
-                <div className="mr-auto">
-                  <p className="font-semibold">{r.student_name}</p>
+                <div className="mr-auto min-w-0 leading-tight">
+                  <p className="font-semibold">{studentLabel(r)}</p>
                   <p className="text-sm text-dark-gray">
                     {r.status ? marks[r.status] : "Без отметки"}
                     {!r.is_enrolled && " · Выбыл"}
@@ -131,21 +155,19 @@ function Roster({ lesson }: { lesson: Lesson }) {
                       ],
                     })}
                   >
-                    <p>{r.student_name}</p>
-                    <label className="block">
-                      Статус
-                      <select
-                        className={field}
-                        name="mark"
-                        defaultValue={r.status ?? "present"}
-                      >
-                        {Object.entries(marks).map(([k, v]) => (
-                          <option key={k} value={k}>
-                            {v}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <p>{studentLabel(r)}</p>
+                    <fieldset className="[&>label]:min-h-11">
+                      <legend>Статус</legend>
+                      {Object.entries(marks).map(([value, label]) => (
+                        <RadioField
+                          field={label}
+                          name="mark"
+                          key={value}
+                          value={value}
+                          defaultChecked={value === (r.status ?? "present")}
+                        />
+                      ))}
+                    </fieldset>
                   </Action>
                 )}
                 {r.status && (
@@ -160,7 +182,7 @@ function Roster({ lesson }: { lesson: Lesson }) {
                     method="DELETE"
                   >
                     <p>
-                      {r.student_name} · {marks[r.status]}
+                      {studentLabel(r)} · {marks[r.status]}
                     </p>
                   </Action>
                 )}
@@ -173,14 +195,13 @@ function Roster({ lesson }: { lesson: Lesson }) {
   );
 }
 export function LessonCard({ lesson }: { lesson: Lesson }) {
+  const actions = useRef<HTMLDialogElement>(null);
   const [show, toggle] = useState(false);
   return (
     <article className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-dark-gray">
-            {when(lesson.starts_at, lesson.timezone)} · {lesson.timezone}
-          </p>
+          <p className="text-sm text-dark-gray">{lessonTime(lesson)}</p>
           <h2 className="text-lg font-semibold">{lesson.topic}</h2>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -191,19 +212,49 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
             variant="secondary"
             onClick={() => toggle(!show)}
           >
-            Посещаемость
+            Посещаемость{" "}
+            <ChevronDown
+              size={18}
+              className={show ? "rotate-180" : ""}
+              aria-hidden
+            />
           </Button>
-          <LessonEditor lesson={lesson} />
-          <Action
-            title="Удалить занятие?"
-            label="Удалить"
-            subject={lesson.topic + " №" + lesson.id}
-            path={"sessions/" + lesson.id}
-            method="DELETE"
-            danger
+          <Button
+            aria-label={"Действия занятия · " + lesson.topic + " №" + lesson.id}
+            size="small"
+            className="min-w-11"
+            variant="secondary"
+            onClick={() => actions.current?.showModal()}
           >
-            <p>{lesson.topic} · Отметки останутся в истории.</p>
-          </Action>
+            <Ellipsis size={18} />
+          </Button>
+          <dialog
+            ref={actions}
+            aria-label="Действия занятия"
+            className={dialogStyle + " max-w-sm space-y-3"}
+          >
+            <h3 className="text-lg font-semibold">{lesson.topic}</h3>
+            <p>{lessonTime(lesson)}</p>
+            <div className="flex flex-wrap gap-2">
+              <LessonEditor lesson={lesson} />
+              <Action
+                title="Удалить занятие?"
+                label="Удалить"
+                subject={lesson.topic + " №" + lesson.id}
+                path={"sessions/" + lesson.id}
+                method="DELETE"
+                danger
+              >
+                <p>{lesson.topic} · Отметки останутся в истории.</p>
+              </Action>
+              <Button
+                variant="secondary"
+                onClick={() => actions.current?.close()}
+              >
+                Закрыть
+              </Button>
+            </div>
+          </dialog>
         </div>
       </div>
       <div id={"roster-" + lesson.id} hidden={!show}>

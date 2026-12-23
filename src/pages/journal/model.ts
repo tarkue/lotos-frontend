@@ -87,13 +87,13 @@ export function useJournal() {
   }
   return { key, request, course };
 }
-export function useList<T>(path: string, page: number) {
+export function useList<T>(path: string, page: number, date = "") {
   const { key, request } = useJournal();
   return useQuery({
-    queryKey: [...key, path, page],
+    queryKey: [...key, path, page, date],
     queryFn: ({ signal }) =>
       request<List<T>>(
-        `${path}?page=${page}&page_size=20`,
+        `${path}?page=${page}&page_size=20${dayRange(date)}`,
         "GET",
         undefined,
         signal,
@@ -140,3 +140,31 @@ export const field =
   "block w-full min-w-0 max-w-full rounded-lg border border-base-border bg-base px-3 py-2 min-h-11 focus:outline-2 focus:outline-primary-hover disabled:text-dark-gray";
 export const panel =
   "rounded-2xl bg-base p-4 sm:p-5 space-y-3 [overflow-wrap:anywhere]";
+
+function dayRange(date: string) {
+  if (!date) return "";
+  const start = new Date(date + "T00:00:00");
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return (
+    "&" +
+    new URLSearchParams({
+      starts_from: start.toISOString(),
+      starts_before: end.toISOString(),
+    })
+  );
+}
+export function lessonTime(lesson: Lesson) {
+  return (
+    when(lesson.starts_at) +
+    " · " +
+    Intl.DateTimeFormat().resolvedOptions().timeZone
+  );
+}
+
+export function studentLabel(student: Student) {
+  return student.student_name + " · №" + student.student_id;
+}
+
+export const dialogStyle =
+  "m-auto w-[calc(100%-2rem)] rounded-2xl p-5 text-black backdrop:bg-black/35";

@@ -3,13 +3,14 @@ import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import {
+  createContext,
   useLayoutEffect,
   useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { panel, useJournal, type List } from "./model";
+import { panel, dialogStyle, useJournal, type List } from "./model";
 
 export function Results<T>({
   query,
@@ -96,6 +97,7 @@ type ActionProps = {
   method: "POST" | "PATCH" | "PUT" | "DELETE";
   payload?: (data: FormData) => unknown;
   disabled?: boolean;
+  onSaved?: () => void;
 };
 export function Action({
   title,
@@ -108,6 +110,7 @@ export function Action({
   method,
   payload,
   disabled,
+  onSaved,
 }: ActionProps) {
   // Keep uncontrolled fields and their PATCH comparison on the same revision.
   const [draft, setDraft] = useState<Pick<
@@ -119,6 +122,7 @@ export function Action({
     <>
       <Button
         aria-label={subject ? (label ?? title) + " · " + subject : undefined}
+        className="max-w-full px-3 h-auto min-h-11 whitespace-normal"
         variant={primary ? "primary" : danger ? "secondary" : "muted"}
         onClick={() => {
           setNotice("");
@@ -130,7 +134,7 @@ export function Action({
       </Button>
       {draft && (
         <Editor
-          {...{ title, danger, path, method }}
+          {...{ title, danger, path, method, onSaved }}
           payload={method === "PATCH" ? draft.payload : payload}
           close={(saved) => {
             setDraft(null);
@@ -148,6 +152,7 @@ export function Action({
     </>
   );
 }
+export const MarkDirty = createContext<() => void>(() => {});
 function Editor({
   title,
   danger,
@@ -156,6 +161,7 @@ function Editor({
   method,
   payload,
   close,
+  onSaved,
 }: ActionProps & { close: (saved: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null),
     form = useRef<HTMLFormElement>(null);
@@ -201,6 +207,7 @@ function Editor({
         ? path.split("/").slice(0, 3).join("/")
         : path.split("/")[0];
       await cache.invalidateQueries({ queryKey: [...key, resource] });
+      onSaved?.();
     } catch (e) {
       setError(getApiErrorMessage(e, "Не удалось сохранить изменения"));
       setBusy(false);
@@ -215,12 +222,24 @@ function Editor({
         e.preventDefault();
         cancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl p-5 text-black backdrop:bg-black/35"
+      className={dialogStyle + " max-w-lg [overflow-wrap:anywhere]"}
     >
       <form
         ref={form}
         className="space-y-5"
         onChange={() => setDirty(true)}
+        onKeyDownCapture={(event) => {
+          // react-select consumes Escape even when its menu is closed.
+          if (
+            event.key === "Escape" &&
+            !event.nativeEvent.isComposing &&
+            event.target instanceof HTMLInputElement &&
+            event.target.matches('[role="combobox"][aria-expanded="false"]')
+          ) {
+            event.preventDefault();
+            cancel();
+          }
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           void save(new FormData(e.currentTarget));
@@ -228,7 +247,9 @@ function Editor({
       >
         <h2 className="text-lg font-semibold">{title}</h2>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
-          {children}
+          <MarkDirty.Provider value={() => setDirty(true)}>
+            {children}
+          </MarkDirty.Provider>
         </fieldset>
         {error && (
           <p className="text-red" role="alert">

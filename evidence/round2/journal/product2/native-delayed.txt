@@ -1,0 +1,10 @@
+AXFocusedUIElementChanged on AXButton AXDescription='Start recording for Лотос' AXTitle='Start recording for Лотос'
+AXFocusedUIElementChanged on AXGroup AXTitle='Лотос - Google Chrome'
+AXFocusedUIElementChanged on AXButton AXDescription='Отметить оставшихся (2) · Океаны Земли №1' AXTitle='Отметить оставшихся (2) · Океаны Земли №1'
+AXFocusedUIElementChanged on AXButton AXTitle='Отмена'
+AXFocusedUIElementChanged on AXButton AXTitle='Подтвердить'
+AXFocusedUIElementChanged on AXButton AXDescription='Отметить оставшихся (2) · Океаны Земли №1' AXTitle='Отметить оставшихся (2) · Океаны Земли №1'
+AXLiveRegionChanged on AXGroup AXSubrole=AXApplicationAlert
+AXFocusedUIElementChanged on AXGroup AXSubrole=AXApplicationStatus
+AXLiveRegionChanged on AXGroup AXSubrole=AXApplicationStatus
+AXFocusedUIElementChanged on AXGroup AXTitle='Accessibility Internals - Google Chrome'

@@ -1,0 +1,51 @@
+{
+  "empty": {
+    "initial": "← К курсу География\nЖурнал курса\nЗанятия\nОценки\nИстория\nДата занятия (местная)\nНовое занятие\n\nЗанятий пока нет. Добавьте первое занятие.",
+    "grades": "← К курсу География\nЖурнал курса\nЗанятия\nОценки\nИстория\nНовая оценка\n\nОценок пока нет",
+    "history": "← К курсу География\nЖурнал курса\nЗанятия\nОценки\nИстория\n\nИзменений пока нет",
+    "network": [
+      [
+        200,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=20"
+      ],
+      [
+        200,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=100"
+      ]
+    ]
+  },
+  "error": {
+    "initial": "← К курсу №814\nЖурнал курса\n\nСервис временно недоступен. Попробуйте позже.\n\nПовторить",
+    "retry": "← К курсу География\nЖурнал курса\nЗанятия\nОценки\nИстория\nДата занятия (местная)\nНовое занятие\n\n22 дек. 2026 г., 15:00 · Asia/Yekaterinburg\n\nОкеаны Земли\nПосещаемость\n\n21 дек. 2026 г., 15:00 · Asia/Yekaterinburg\n\nКлимат и природные зоны\nПосещаемость",
+    "network": [
+      [
+        500,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=20"
+      ],
+      [
+        200,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=20"
+      ]
+    ]
+  },
+  "denied": {
+    "initial": "← К курсу №814\nНет доступа к журналу",
+    "returned": "http://127.0.0.1:3614/catalog/courses/814",
+    "network": [
+      [
+        403,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=20"
+      ]
+    ]
+  },
+  "loading": {
+    "initial": "← К курсу №814\nЖурнал курса\n\nЗагрузка…",
+    "resolved": true,
+    "network": [
+      [
+        200,
+        "http://127.0.0.1:3614/api/courses/814/journal/sessions?page=1&page_size=20"
+      ]
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect, mockSession } from "./fixtures";
 const path = "/catalog/journal/42";
 const lesson = {
@@ -31,20 +32,26 @@ test("Два списка посещаемости различимы, паги�
     });
   });
   await page.goto(path);
+  await page.getByRole("button", { name: "Экспорт CSV" }).click();
   await page.getByLabel("Данные для экспорта").selectOption("grades");
+  await page.keyboard.press("Escape");
   for (const id of [7, 8]) {
+    await expect(
+      page.getByRole("button", { name: "Действия занятия · Геометрия №" + id }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Посещаемость · Геометрия №" + id })
       .click();
     await expect(
       page.getByRole("button", {
-        name: "Отметить оставшихся · Геометрия №" + id,
+        name: "Отметить оставшихся (1) · Геометрия №" + id,
       }),
     ).toBeVisible();
   }
   await page.getByRole("button", { name: "Далее" }).click();
-  await expect(page.getByText("Алгебра")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Алгебра" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Страница 2" })).toBeFocused();
+  await page.getByRole("button", { name: "Экспорт CSV" }).click();
   await expect(page.getByLabel("Данные для экспорта")).toHaveValue("grades");
 });
 test("Доступное имя, история изменения оценки и экспорт CSV", async ({
@@ -80,12 +87,15 @@ test("Доступное имя, история изменения оценки 
     });
   });
   await page.goto(path);
+  await page.getByRole("button", { name: /Действия занятия/ }).click();
   await expect(
     page.getByRole("button", { name: /Удалить.*Геометрия/ }),
   ).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "История" }).click();
   await expect(page.getByText("Было · 0")).toBeVisible();
   await expect(page.getByText("Стало · 85")).toBeVisible();
+  await page.getByRole("button", { name: "Экспорт CSV" }).click();
   await page.getByLabel("Данные для экспорта").selectOption("attendance");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Скачать CSV" }).click();
@@ -153,6 +163,10 @@ test("Ученик не запрашивает журнал", async ({ page }) =
   });
   await page.goto(path);
   await expect(page.getByText("Нет доступа к журналу")).toBeVisible();
+  await expect(page.getByRole("link", { name: /К курсу/ })).toHaveAttribute(
+    "href",
+    "/catalog/courses/42",
+  );
   expect(calls).toBe(0);
 });
 test("Ошибка, повтор и отказ в доступе", async ({ page }) => {
@@ -217,7 +231,8 @@ test("Преподаватель отмечает пустые строки и �
     .toEqual({ entries: [{ student_id: 9, status: "present" }] });
   await page.getByRole("button", { name: "Оценки", exact: true }).click();
   await page.getByText("Новая оценка").click();
-  await page.getByRole("combobox", { name: "Ученик" }).selectOption("9");
+  await page.getByRole("combobox", { name: "Ученик" }).fill("Ирина");
+  await page.getByRole("option", { name: /Ирина Ли/ }).click();
   await page.getByLabel("Баллы").fill("0");
   await page.getByRole("button", { name: "Сохранить" }).click();
   await expect
@@ -317,4 +332,296 @@ test("Снять старую отметку выбывшего ученика �
     .getByRole("button", { name: "Удалить" })
     .click();
   await expect(page.getByText("На занятии пока нет учеников")).toBeVisible();
+});
+
+test("Локальные границы дня, пустой результат и сброс", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.route("**/journal/sessions**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    return route.fulfill({
+      json: list(params.has("starts_from") ? [] : [lesson]),
+    });
+  });
+  await page.goto(path);
+  const date = page.getByLabel(/Дата занятия/);
+  const req = page.waitForRequest((r) => r.url().includes("starts_from"));
+  await date.fill("2026-12-22");
+  const params = new URL((await req).url()).searchParams;
+  expect([params.get("starts_from"), params.get("starts_before")]).toEqual(
+    await page.evaluate(() =>
+      [22, 23].map((day) => new Date(2026, 11, day).toISOString()),
+    ),
+  );
+  await expect(page.getByText("На эту дату занятий нет")).toBeVisible();
+  await page.getByRole("button", { name: "Сбросить дату" }).click();
+  await expect(page.getByRole("heading", { name: "Геометрия" })).toBeVisible();
+});
+
+test("Из курса в журнал и обратно, фильтр и таблица на границах сетки", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo?course");
+  await page.getByRole("link", { name: "Журнал курса" }).first().click();
+  await expect(page).toHaveURL(/journal\/814$/);
+  await page.getByRole("button", { name: "Оценки", exact: true }).click();
+  const table = page.getByRole("table", { name: "Оценки учеников" });
+  await expect(table.getByRole("heading", { name: /Александр/ })).toBeVisible();
+  for (const width of [320, 390, 768, 984, 985, 1024, 1159, 1160, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(width);
+    await expect(table.getByText("92 из 100")).toBeInViewport();
+  }
+  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await expect(page).toHaveURL(/courses\/814$/);
+});
+test("Выбор тёзки с клавиатуры, защита черновика и оценка за конкретное занятие", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  let saved: unknown;
+  await page.route("**/journal/**", (route) => {
+    const req = route.request();
+    if (!req.url().includes("/api/")) return route.continue();
+    if (req.method() === "POST") {
+      saved = req.postDataJSON();
+      return route.fulfill({ json: { id: 3 } });
+    }
+    const part = new URL(req.url()).pathname.split("/").pop();
+    return route.fulfill({
+      json: list(
+        part === "students"
+          ? [student, { ...student, student_id: 10 }]
+          : part === "sessions"
+            ? [lesson]
+            : [],
+      ),
+    });
+  });
+  await page.goto(path);
+  await page.getByRole("button", { name: "Оценки", exact: true }).click();
+  await page.getByRole("button", { name: "Новая оценка" }).click();
+  const pupil = page.getByRole("combobox", { name: "Ученик" });
+  await pupil.press("ArrowDown");
+  const option = page.getByRole("option").first();
+  await expect(option).toBeVisible();
+  expect((await option.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await pupil.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await pupil.press("ArrowDown");
+  await pupil.press("ArrowDown");
+  await pupil.press("Enter");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Отмена" })
+    .click();
+  const lessonField = page.getByRole("combobox", { name: "Занятие" });
+  await lessonField.fill("Геометрия");
+  await lessonField.press("Enter");
+  await page.getByLabel("Баллы").fill("85");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect
+    .poll(() => saved)
+    .toEqual({ student_id: 10, value: 85, session_id: 7, comment: null });
+});
+test("Ошибка выгрузки сохраняет выбор и возвращает фокус", async ({ page }) => {
+  await mockSession(page, 3);
+  await page.route("**/journal/sessions**", (r) =>
+    r.fulfill({ json: list([]) }),
+  );
+  await page.route("**/journal/export**", (r) =>
+    r.fulfill({ status: 413, json: {} }),
+  );
+  await page.goto(path);
+  const trigger = page.getByRole("button", { name: "Экспорт CSV" });
+  await trigger.click();
+  await page.getByLabel("Данные для экспорта").selectOption("grades");
+  await page.getByRole("button", { name: "Скачать CSV" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "10 000" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("Индивидуальная отметка мышью и содержимое выгруженного CSV", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  await page
+    .getByRole("button", { name: /Посещаемость · Океаны Земли/ })
+    .click();
+  await page.getByRole("button", { name: /Отметить · Ирина Ли/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Отсутствует", { exact: true }).click();
+  await expect(
+    dialog.getByRole("radio", { name: "Отсутствует" }),
+  ).toBeChecked();
+  await dialog.getByRole("button", { name: "Подтвердить" }).click();
+  await expect(page.getByText("Отсутствует", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Экспорт CSV" }).click();
+  await page.getByLabel("Данные для экспорта").selectOption("attendance");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Скачать CSV" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("journal-814-attendance.csv");
+  expect(await readFile(await download.path(), "utf8")).toContain("absent");
+});
+
+test.describe("Местная дата", () => {
+  test.use({ timezoneId: "UTC" });
+  test("Вечер в UTC не переносится на следующий день занятия", async ({
+    page,
+  }) => {
+    await mockSession(page, 2);
+    const late = {
+      ...lesson,
+      starts_at: "2026-12-21T20:00:00Z",
+      local_starts_at: "2026-12-22T01:00:00+05:00",
+    };
+    await page.route("**/journal/sessions**", (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const inside =
+        !params.has("starts_from") ||
+        (Date.parse(params.get("starts_from")!) <= Date.parse(late.starts_at) &&
+          Date.parse(params.get("starts_before")!) >
+            Date.parse(late.starts_at));
+      return route.fulfill({ json: list(inside ? [late] : []) });
+    });
+    await page.goto(path);
+    await expect(page.getByRole("article")).toContainText(/21 дек.*20:00.*UTC/);
+    await page.getByLabel(/Дата занятия/).fill("2026-12-21");
+    await expect(
+      page.getByRole("heading", { name: lesson.topic }),
+    ).toBeVisible();
+    await page.getByLabel(/Дата занятия/).fill("2026-12-22");
+    await expect(page.getByText("На эту дату занятий нет")).toBeVisible();
+  });
+});
+test("Тёзки видны в посещаемости, оценках и подтверждении удаления", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  const pupils = [student, { ...student, student_id: 10 }];
+  await page.route("**/api/courses/42/journal/**", (route) => {
+    const part = new URL(route.request().url()).pathname.split("/").pop();
+    const rows =
+      part === "sessions"
+        ? [lesson]
+        : part === "grades"
+          ? pupils.map((s) => ({
+              student_id: s.student_id,
+              id: s.student_id,
+              value: 85,
+              session_id: 7,
+              comment: null,
+            }))
+          : pupils;
+    return route.fulfill({ json: list(rows) });
+  });
+  await page.goto(path);
+  await page.getByRole("button", { name: /Посещаемость/ }).click();
+  for (const id of [9, 10])
+    await expect(
+      page.getByText("Ирина Ли · №" + id, { exact: true }),
+    ).toBeVisible();
+  await page.getByRole("button", { name: "Оценки", exact: true }).click();
+  const row = page.getByRole("row").filter({ hasText: "Ирина Ли · №10" });
+  await row.getByRole("button", { name: /Удалить/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Ирина Ли · №10");
+});
+test("Фикстура сохраняет архив и экранирует ячейки CSV", async ({
+  request,
+}) => {
+  const login = await request.get("/api/journal-demo", { maxRedirects: 0 });
+  const token = login
+    .headers()
+    ["set-cookie"].match(/access_token=([^;]+)/)?.[1];
+  const headers = { Authorization: "Bearer " + token };
+  const root = "/api/courses/814/journal/";
+  const url = root + "sessions/1";
+  await request.patch(url, { headers, data: { topic: "=1+1" } });
+  const csv = await (
+    await request.get(root + "export?kind=sessions", { headers })
+  ).body();
+  expect(csv.toString()).toMatch(/^\uFEFF"id","course_id","topic"/);
+  expect(csv.toString()).toContain('"\'=1+1"');
+  expect(
+    (await (await request.delete(url, { headers })).json()).deleted_at,
+  ).toBeTruthy();
+  expect(
+    (await (await request.get(root + "sessions", { headers })).json()).total,
+  ).toBe(1);
+  expect(
+    (
+      await (
+        await request.get(root + "sessions?include_deleted=true", { headers })
+      ).json()
+    ).total,
+  ).toBe(2);
+  expect(
+    (
+      await request.put(url + "/attendance", {
+        headers,
+        data: { entries: [{ student_id: 9, status: "late" }] },
+      })
+    ).status(),
+  ).toBe(404);
+  expect(
+    (await request.patch(url, { headers, data: { topic: "Архив" } })).status(),
+  ).toBe(404);
+  expect(
+    (await request.delete(url + "/attendance/10", { headers })).status(),
+  ).toBe(404);
+});
+test("Пустой журнал выгружает только заголовок посещаемости", async ({
+  request,
+}) => {
+  const login = await request.get("/api/journal-demo?state=empty", {
+    maxRedirects: 0,
+  });
+  const token = login
+    .headers()
+    ["set-cookie"].match(/access_token=([^;]+)/)?.[1];
+  const csv = await request.get(
+    "/api/courses/814/journal/export?kind=attendance",
+    { headers: { Authorization: "Bearer " + token } },
+  );
+  expect((await csv.text()).trim().split("\n")).toHaveLength(1);
+});
+test("История называет ученика и занятие, возврат сохраняет раздел и дату", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  await page.getByLabel(/Дата занятия/).fill("2026-12-22");
+  await page.getByRole("button", { name: "История" }).click();
+  const card = page.getByRole("article").filter({ hasText: "Стало · 92" });
+  await expect(card).toContainText("Александр Константинопольский");
+  await expect(card).toContainText("Океаны Земли");
+  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await page.waitForURL("**/catalog/courses/814");
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "История" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Занятия", exact: true }).click();
+  await expect(page.getByLabel(/Дата занятия/)).toHaveValue("2026-12-22");
+});
+test("После массовой отметки фокус на обновлённом счётчике", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  await page.getByRole("button", { name: /Посещаемость · Океаны/ }).click();
+  await page
+    .getByRole("button", { name: /Отметить оставшихся/ })
+    .press("Enter");
+  await page.getByRole("button", { name: "Подтвердить" }).press("Enter");
+  const status = page
+    .getByRole("status")
+    .filter({ hasText: /Отмечено.*3 из 3/ });
+  await expect(status).toBeFocused();
 });

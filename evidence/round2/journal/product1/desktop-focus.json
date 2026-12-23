@@ -1,0 +1,48 @@
+{
+  "idle": {
+    "focus": false,
+    "outline": "3px none rgb(255, 255, 255)",
+    "outlineoffset": "0px",
+    "shadow": "none",
+    "bg": "rgb(37, 99, 235)",
+    "color": "rgb(255, 255, 255)",
+    "size": [
+      167.25,
+      44
+    ]
+  },
+  "hover": {
+    "focus": false,
+    "outline": "3px none rgb(255, 255, 255)",
+    "outlineoffset": "0px",
+    "shadow": "none",
+    "bg": "rgb(29, 78, 216)",
+    "color": "rgb(255, 255, 255)",
+    "size": [
+      167.25,
+      44
+    ]
+  },
+  "confirm": {
+    "focus": true,
+    "outline": "2px solid rgb(29, 78, 216)",
+    "outlineoffset": "2px",
+    "shadow": "none",
+    "bg": "rgb(37, 99, 235)",
+    "color": "rgb(255, 255, 255)",
+    "size": [
+      153.3125,
+      44
+    ]
+  },
+  "afterBulk": {
+    "focus": "BODY",
+    "activeText": null,
+    "live": []
+  },
+  "filterBeforeCourse": "2026-12-22",
+  "afterBack": {
+    "tab": "Занятия",
+    "date": ""
+  }
+}

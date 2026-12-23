@@ -1,0 +1,60 @@
+{
+  "request": {
+    "module_position": 2,
+    "material_position": 3,
+    "expected_revision": 7,
+    "title": "Повторная сборка — Океаны",
+    "question_ids": [
+      11,
+      12
+    ],
+    "pass_threshold": 70,
+    "time_limit_seconds": null,
+    "rules": {
+      "shuffle_questions": false,
+      "shuffle_options": false,
+      "sample_size": null
+    }
+  },
+  "status": 200,
+  "response": {
+    "course_id": 811,
+    "revision": 8,
+    "content": {
+      "modules": [
+        {
+          "id": 21,
+          "title": "Основы географии",
+          "position": 2,
+          "materials": [
+            {
+              "position": 3,
+              "title": "Океаны Земли",
+              "text_content": "Тихий океан — крупнейший на планете."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "readBack": {
+    "course_id": 811,
+    "revision": 8,
+    "content": {
+      "modules": [
+        {
+          "id": 21,
+          "title": "Основы географии",
+          "position": 2,
+          "materials": [
+            {
+              "position": 3,
+              "title": "Океаны Земли",
+              "text_content": "Тихий океан — крупнейший на планете."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

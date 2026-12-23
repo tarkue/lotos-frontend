@@ -1,19 +1,43 @@
+import { Select } from "@/src/shared/ui/select";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+} from "@/src/shared/ui/table";
+import { useContext, useId, type ComponentProps } from "react";
 import { Input } from "@/src/shared/ui/input";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { Button } from "@/src/shared/ui/button";
-import { Action, Results } from "./controls";
+import { Action, Results, MarkDirty } from "./controls";
 import {
   useList,
   useOptions,
-  field,
   panel,
-  when,
+  lessonTime,
+  studentLabel,
   type Grade,
   type Student,
   type Lesson,
 } from "./model";
 
-function GradeFields({
+const selection = {
+  className:
+    "[&_[role=option]]:min-h-11 [&_[role=option]]:flex [&_[role=option]]:items-center",
+  screenReaderStatus: ({ count }) => "Найдено вариантов — " + count,
+  ariaLiveMessages: {
+    guidance: ({ context }) =>
+      context === "menu"
+        ? "Стрелками выберите вариант, Enter для подтверждения, Escape для закрытия."
+        : "Введите текст для поиска или нажмите стрелку вниз.",
+    onChange: ({ label }) => (label ? "Выбрано — " + label : ""),
+    onFocus: ({ label, isSelected }) => label + (isSelected ? ", выбран" : ""),
+    onFilter: ({ resultsMessage }) => resultsMessage,
+  },
+} satisfies ComponentProps<typeof Select>;
+export function GradeFields({
   grade,
   students,
   lessons,
@@ -22,49 +46,54 @@ function GradeFields({
   students: Student[];
   lessons: Lesson[];
 }) {
+  const id = useId();
+  const markDirty = useContext(MarkDirty);
+  const pupil = students.find((s) => s.student_id === grade?.student_id);
+  const lessonsList = lessons.map((l) => ({
+    value: String(l.id),
+    label: lessonTime(l) + " · " + l.topic,
+  }));
+  const none = { value: "", label: "Без занятия" };
+  const selected = grade?.session_id
+    ? (lessonsList.find((o) => o.value === String(grade.session_id)) ?? {
+        value: String(grade.session_id),
+        label: "Архив · №" + grade.session_id,
+      })
+    : none;
   return (
     <>
       {grade ? (
-        <p>
-          {students.find((s) => s.student_id === grade.student_id)
-            ?.student_name ?? "Ученик №" + grade.student_id}
-        </p>
+        <p>{pupil ? studentLabel(pupil) : "Ученик №" + grade.student_id}</p>
       ) : (
-        <label className="block">
-          Ученик
-          <select required name="student" defaultValue="" className={field}>
-            <option value="" disabled>
-              Выберите ученика
-            </option>
-            {students.map((s) => (
-              <option key={s.student_id} value={s.student_id}>
-                {s.student_name} · №{s.student_id}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div>
+          <label htmlFor={id + "student"}>Ученик</label>
+          <Select
+            {...selection}
+            onChange={markDirty}
+            inputId={id + "student"}
+            name="student"
+            required
+            placeholder="Выберите ученика"
+            noOptionsMessage={() => "Ученик не найден"}
+            options={students.map((s) => ({
+              value: String(s.student_id),
+              label: studentLabel(s),
+            }))}
+          />
+        </div>
       )}
-      <label className="block">
-        Занятие
-        <select
+      <div>
+        <label htmlFor={id + "lesson"}>Занятие</label>
+        <Select
+          {...selection}
+          onChange={markDirty}
+          inputId={id + "lesson"}
           name="lesson"
-          className={field}
-          defaultValue={grade?.session_id ?? ""}
-        >
-          <option value="">Без занятия</option>
-          {grade?.session_id &&
-            !lessons.some((l) => l.id === grade.session_id) && (
-              <option value={grade.session_id}>
-                Архив · №{grade.session_id}
-              </option>
-            )}
-          {lessons.map((l) => (
-            <option value={l.id} key={l.id}>
-              {when(l.starts_at, l.timezone)} · {l.topic}
-            </option>
-          ))}
-        </select>
-      </label>
+          noOptionsMessage={() => "Занятие не найдено"}
+          defaultValue={selected}
+          options={[none, ...lessonsList]}
+        />
+      </div>
       <Input
         name="score"
         type="number"
@@ -136,9 +165,11 @@ export function Grades({
   if (!students.data || !lessons.data) return <p role="status">Загрузка…</p>;
   const options = { students: students.data, lessons: lessons.data };
   const names = new Map(
-    students.data.map((s) => [s.student_id, s.student_name]),
+    students.data.map((s) => [s.student_id, studentLabel(s)]),
   );
-  const topics = new Map(lessons.data.map((l) => [l.id, l.topic]));
+  const topics = new Map(
+    lessons.data.map((l) => [l.id, l.topic + " · " + lessonTime(l)]),
+  );
   return (
     <>
       {(students.isRefetchError || lessons.isRefetchError) && (
@@ -146,47 +177,84 @@ export function Grades({
       )}
       {query.data &&
         (students.data.length ? (
-          <GradeEditor {...options} />
+          <div>
+            <GradeEditor {...options} />
+          </div>
         ) : (
           <p>В курсе нет учеников.</p>
         ))}
       <Results query={query} go={go} empty="Оценок пока нет">
-        {(rows) =>
-          rows.map((g) => (
-            <article key={g.id} className={panel}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">
-                  {names.get(g.student_id) ?? "Ученик №" + g.student_id}
-                </h2>
-                <strong className="rounded-lg bg-primary-subtitle px-3 py-2 text-primary-hover">
-                  {g.value} из 100
-                </strong>
-              </div>
-              <p className="text-sm text-dark-gray">
-                {g.session_id
-                  ? (topics.get(g.session_id) ?? "Занятие №" + g.session_id)
-                  : "Без занятия"}
-              </p>
-              {g.comment && <p className="whitespace-pre-wrap">{g.comment}</p>}
-              <div className="flex flex-wrap gap-2">
-                <GradeEditor grade={g} {...options} />
-                <Action
-                  title="Удалить оценку?"
-                  label="Удалить"
-                  subject={"оценка №" + g.id}
-                  method="DELETE"
-                  path={"grades/" + g.id}
-                  danger
-                >
-                  <p>
-                    {names.get(g.student_id) ?? "Ученик №" + g.student_id} ·{" "}
-                    {g.value} из 100
-                  </p>
-                </Action>
-              </div>
-            </article>
-          ))
-        }
+        {(rows) => (
+          <Table
+            aria-label="Оценки учеников"
+            className="table-fixed [&_td]:text-black [&_td]:text-base [&_td]:leading-6 [overflow-wrap:anywhere]"
+          >
+            <TableHeader className="max-md:sr-only">
+              <TableRow>
+                {["Ученик", "Баллы", "Занятие и комментарий", "Действия"].map(
+                  (h) => (
+                    <TableHead
+                      key={h}
+                      scope="col"
+                      className="text-left whitespace-normal text-black text-base leading-6"
+                    >
+                      {h}
+                    </TableHead>
+                  ),
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((g) => {
+                const studentName =
+                  names.get(g.student_id) ?? "Ученик №" + g.student_id;
+                return (
+                  <TableRow
+                    key={g.id}
+                    className="max-md:grid max-md:p-3 [&>td]:whitespace-normal [&>td]:text-left [&>td]:py-1 md:[&>td]:p-3"
+                  >
+                    <TableCell>
+                      <h2 className="font-semibold">{studentName}</h2>
+                    </TableCell>
+                    <TableCell>
+                      <strong className="rounded-lg bg-primary-subtitle px-3 py-2 text-primary-hover">
+                        {g.value} из 100
+                      </strong>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-sm text-dark-gray">
+                        {g.session_id
+                          ? (topics.get(g.session_id) ??
+                            "Занятие №" + g.session_id)
+                          : "Без занятия"}
+                      </p>
+                      {g.comment && (
+                        <p className="whitespace-pre-wrap">{g.comment}</p>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2">
+                        <GradeEditor grade={g} {...options} />
+                        <Action
+                          title="Удалить оценку?"
+                          label="Удалить"
+                          subject={"оценка №" + g.id}
+                          method="DELETE"
+                          path={"grades/" + g.id}
+                          danger
+                        >
+                          <p>
+                            {studentName} · {g.value} из 100
+                          </p>
+                        </Action>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </Results>
     </>
   );

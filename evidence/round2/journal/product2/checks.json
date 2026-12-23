@@ -1,0 +1,186 @@
+{
+  "320": {
+    "bulkTrigger": {
+      "tag": "BUTTON",
+      "text": "Отметить оставшихся (2) · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(247, 247, 247)"
+    },
+    "openFocus": {
+      "tag": "BUTTON",
+      "text": "Отмена",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "escapeFocus": {
+      "tag": "BUTTON",
+      "text": "Отметить оставшихся (2) · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(247, 247, 247)"
+    },
+    "confirmFocus": {
+      "tag": "BUTTON",
+      "text": "Подтвердить",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(255, 255, 255)",
+      "offset": "2px",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(37, 99, 235)"
+    },
+    "resultFocus": {
+      "tag": "P",
+      "text": "Отмечено на странице · 3 из 3",
+      "role": "status",
+      "atomic": "true",
+      "visible": true,
+      "outline": "2px solid rgb(29, 78, 216)",
+      "offset": "0px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "AX": {
+      "role": "status",
+      "properties": {
+        "live": "polite",
+        "atomic": true,
+        "relevant": "additions text",
+        "focusable": true,
+        "focused": true
+      }
+    },
+    "nextFocus": {
+      "tag": "BUTTON",
+      "text": "Изменить · Ирина Ли №9 · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(247, 247, 247)"
+    },
+    "history": "23 дек. 2026 г., 23:30 · Автор №1\n\nОценка №10 · Создание\nУченик\n\nБыло · —\n\nСтало · Ирина Ли · №9\n\nЗанятие\n\nБыло · —\n\nСтало · Океаны Земли · 22 дек. 2026 г., 15:00 · Asia/Yekaterinburg\n\nБаллы\n\nБыло · —\n\nСтало · 85",
+    "back": {
+      "url": "http://127.0.0.1:3614/catalog/journal/814?date=2026-12-22&section=history",
+      "section": "История",
+      "date": "2026-12-22",
+      "lessons": [
+        "Океаны Земли"
+      ]
+    },
+    "menu": "О курсе\nЖурнал курса\nБанк вопросов\nВерсии курса\nНастройки курса",
+    "zoom": {
+      "scale": 2,
+      "layout": 320,
+      "page": 320
+    }
+  },
+  "1440": {
+    "hover": {
+      "idle": "rgb(247, 247, 247)",
+      "hover": "rgb(240, 240, 240)"
+    },
+    "bulkTrigger": {
+      "tag": "BUTTON",
+      "text": "Отметить оставшихся (2) · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(240, 240, 240)"
+    },
+    "openFocus": {
+      "tag": "BUTTON",
+      "text": "Отмена",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(255, 255, 255)"
+    },
+    "escapeFocus": {
+      "tag": "BUTTON",
+      "text": "Отметить оставшихся (2) · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(240, 240, 240)"
+    },
+    "confirmFocus": {
+      "tag": "BUTTON",
+      "text": "Подтвердить",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(255, 255, 255)",
+      "offset": "2px",
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgb(37, 99, 235)"
+    },
+    "resultFocus": {
+      "tag": "P",
+      "text": "Отмечено на странице · 3 из 3",
+      "role": "status",
+      "atomic": "true",
+      "visible": true,
+      "outline": "2px solid rgb(29, 78, 216)",
+      "offset": "0px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgba(0, 0, 0, 0)"
+    },
+    "AX": {
+      "role": "status",
+      "properties": {
+        "live": "polite",
+        "atomic": true,
+        "relevant": "additions text",
+        "focusable": true,
+        "focused": true
+      }
+    },
+    "nextFocus": {
+      "tag": "BUTTON",
+      "text": "Изменить · Ирина Ли №9 · Океаны Земли №1",
+      "role": null,
+      "atomic": null,
+      "visible": true,
+      "outline": "2px solid rgb(42, 42, 42)",
+      "offset": "2px",
+      "color": "rgb(42, 42, 42)",
+      "bg": "rgb(247, 247, 247)"
+    },
+    "history": "23 дек. 2026 г., 23:30 · Автор №1\n\nОценка №10 · Создание\nУченик\n\nБыло · —\n\nСтало · Ирина Ли · №9\n\nЗанятие\n\nБыло · —\n\nСтало · Океаны Земли · 22 дек. 2026 г., 15:00 · Asia/Yekaterinburg\n\nБаллы\n\nБыло · —\n\nСтало · 85",
+    "back": {
+      "url": "http://127.0.0.1:3614/catalog/journal/814?date=2026-12-22&section=history",
+      "section": "История",
+      "date": "2026-12-22",
+      "lessons": [
+        "Океаны Земли"
+      ]
+    }
+  }
+}
