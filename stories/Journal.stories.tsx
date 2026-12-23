@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { HistoryCard } from "@/src/pages/journal/history";
+import { HistoryCard } from "@/src/pages/journal";
 const meta = {
   title: "Паттерны/Журнал курса",
   component: HistoryCard,

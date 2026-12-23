@@ -1,3 +1,4 @@
+import { journalFixture } from "./journal.mjs";
 import { dashboardFixture } from "./dashboards.mjs";
 import { organizations } from "./organizations.mjs";
 import { themeFixture } from "./theme.mjs";
@@ -32,6 +33,7 @@ createServer((req, res) => {
     });
     res.end(JSON.stringify(data));
   };
+  if (journalFixture(req, res, pathname, send)) return;
   if (dashboardFixture(req, res, pathname, send)) return;
   if (
     pathname === "/api/organizations-qa" ||

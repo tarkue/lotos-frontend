@@ -1,16 +1,20 @@
 "use client";
 import { isAxiosError } from "axios";
 import Link from "next/link";
-import { useState } from "react";
-import { getApiErrorMessage } from "@/src/shared/api";
+import { Download } from "lucide-react";
+import { Container } from "@/src/shared/ui/container";
+import { NativeSelect } from "@/src/shared/ui/native-select";
+import { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { Button } from "@/src/shared/ui/button";
 import {
   JournalContext,
   exportsCsv,
-  field,
   sections,
+  dialogStyle,
   useJournal,
   useList,
   type Lesson,
@@ -23,6 +27,7 @@ import { HistoryCard } from "./history";
 
 function ExportCsv() {
   const { course, request } = useJournal();
+  const dialog = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState("sessions"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -47,27 +52,50 @@ function ExportCsv() {
     }
   }
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <select
-          className={field + " sm:w-auto"}
-          aria-label="Данные для экспорта"
-          disabled={busy}
-          value={kind}
-          onChange={(e) => setKind(e.target.value)}
-        >
-          {Object.entries(exportsCsv).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <Button variant="secondary" loading={busy} onClick={download}>
-          Скачать CSV
-        </Button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-    </div>
+    <>
+      <Button
+        size="small"
+        className="min-h-11 min-w-11"
+        variant="secondary"
+        aria-label="Экспорт CSV"
+        onClick={() => {
+          setError("");
+          dialog.current?.showModal();
+        }}
+      >
+        <Download size={18} aria-hidden />
+        <span className="hidden sm:inline">Экспорт CSV</span>
+      </Button>
+      <dialog
+        ref={dialog}
+        aria-label="Экспорт CSV"
+        className={dialogStyle + " max-w-md space-y-4"}
+      >
+        <h2 className="text-lg font-semibold">Экспорт CSV</h2>
+        <p>Все записи курса без фильтров</p>
+        <div className="flex flex-wrap gap-2">
+          <NativeSelect
+            aria-label="Данные для экспорта"
+            disabled={busy}
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+          >
+            {Object.entries(exportsCsv).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </NativeSelect>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
+            Закрыть
+          </Button>
+          <Button variant="primary" loading={busy} onClick={download}>
+            Скачать CSV
+          </Button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </dialog>
+    </>
   );
 }
 function History({ page, go }: { page: number; go: (page: number) => void }) {
@@ -78,30 +106,56 @@ function History({ page, go }: { page: number; go: (page: number) => void }) {
     </Results>
   );
 }
-function Workspace() {
+function CourseLink({ course, title }: { course: number; title?: string }) {
+  return (
+    <Link
+      className="inline-flex min-h-11 items-center text-primary-hover hover:underline self-start max-w-full [overflow-wrap:anywhere]"
+      href={"/catalog/courses/" + course}
+      prefetch={false}
+    >
+      ← К курсу {title || "№" + course}
+    </Link>
+  );
+}
+export function Workspace() {
+  const { course, key } = useJournal();
+  const [date, setDate] = useState("");
   const [section, setSection] = useState("sessions"),
     [page, go] = useState(1);
   const lessons = useList<Lesson>(
     "sessions",
     section === "sessions" ? page : 1,
+    date,
   );
+  const info = useQuery({
+    queryKey: [...key, "course"],
+    queryFn: () => api.teacher.getCourse(course),
+    enabled: lessons.isSuccess,
+    retry: false,
+    gcTime: 0,
+  });
   return (
     <>
+      <CourseLink course={course} title={info.data?.title} />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Журнал курса</h1>
-        <div hidden={!lessons.data && page === 1 && section === "sessions"}>
+        <h1 className="text-2xl md:text-3xl font-semibold">Журнал курса</h1>
+        <div
+          hidden={
+            !lessons.data && !date && page === 1 && section === "sessions"
+          }
+        >
           <ExportCsv />
         </div>
       </div>
-      {(lessons.data || page > 1 || section !== "sessions") && (
+      {(lessons.data || date || page > 1 || section !== "sessions") && (
         <nav
           aria-label="Разделы журнала"
-          className="flex flex-wrap gap-1 rounded-xl bg-base p-1"
+          className="grid grid-cols-3 rounded-xl bg-base p-1"
         >
           {Object.entries(sections).map(([k, v]) => (
             <Button
               size="small"
-              className="min-h-11 flex-1 text-sm"
+              className="min-h-11 px-1 text-sm"
               variant={section === k ? "primary" : "ghost"}
               aria-pressed={section === k}
               key={k}
@@ -117,11 +171,44 @@ function Workspace() {
       )}
       {section === "sessions" ? (
         <>
-          {lessons.data && <LessonEditor />}
+          {(lessons.data || date) && (
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="flex flex-wrap gap-2 items-end">
+                <label className="grid gap-1 text-sm">
+                  Дата занятия (местная)
+                  <input
+                    type="date"
+                    className="text-field h-11 rounded-lg border w-36 px-2"
+                    value={date}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      go(1);
+                    }}
+                  />
+                </label>
+                {date && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDate("");
+                      go(1);
+                    }}
+                  >
+                    Сбросить дату
+                  </Button>
+                )}
+              </div>
+              <LessonEditor date={date} />
+            </div>
+          )}
           <Results
             query={lessons}
             go={go}
-            empty="Занятий пока нет. Добавьте первое занятие."
+            empty={
+              date
+                ? "На эту дату занятий нет"
+                : "Занятий пока нет. Добавьте первое занятие."
+            }
           >
             {(rows) => rows.map((l) => <LessonCard key={l.id} lesson={l} />)}
           </Results>
@@ -138,14 +225,10 @@ export default function Journal({ course }: { course: number }) {
   const { role, user, isLoading } = useAuth();
   const [denied, deny] = useState(0);
   return (
-    <main className="mx-auto min-h-[70dvh] w-full max-w-5xl space-y-4 px-3 py-6 text-black sm:px-6">
-      <Link
-        className="text-primary hover:underline"
-        href={"/catalog/courses/" + course}
-        prefetch={false}
-      >
-        ← К курсу №{course}
-      </Link>
+    <Container
+      component="main"
+      className="min-w-0 flex-col gap-3 min-h-[70dvh] py-3 md:py-9 md:gap-4 text-black"
+    >
       {isLoading ? (
         <p role="status">Проверяем доступ…</p>
       ) : !user || denied === 401 ? (
@@ -153,12 +236,18 @@ export default function Journal({ course }: { course: number }) {
           Войти в аккаунт
         </Link>
       ) : denied || !(role === RoleType.TEACHER || role === RoleType.ADMIN) ? (
-        <h1 role="alert">Нет доступа к журналу</h1>
+        <>
+          <CourseLink course={course} />
+          <h1 role="alert">Нет доступа к журналу</h1>
+        </>
       ) : (
         <JournalContext.Provider value={{ course, user: user.id, deny }}>
-          <Workspace key={user.id} />
+          <Workspace key={`${user.id}:${role}:${course}`} />
         </JournalContext.Provider>
       )}
-    </main>
+    </Container>
   );
 }
+
+export { JournalContext, HistoryCard };
+export { GradeFields } from "./grades";
