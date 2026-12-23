@@ -7,7 +7,7 @@ import { Button } from "@/src/shared/ui/button";
 import { useModals } from "@/src/shared/ui/modal";
 
 import { DownloadPdf } from "@/src/features/document-requests/file";
-import { FetchError, Pages, statusLabel } from "./common";
+import { FetchError, Pages, statusLabel, useDocumentView } from "./common";
 import { Publish } from "./publish";
 
 type AdminClient = Pick<
@@ -15,8 +15,17 @@ type AdminClient = Pick<
   "groups" | "publish" | "published" | "recipients" | "response"
 >;
 
-function Recipients({ id, documents }: { id: number; documents: AdminClient }) {
-  const [page, setPage] = useState(1);
+function Recipients({
+  id,
+  documents,
+  page,
+  onPage,
+}: {
+  id: number;
+  documents: AdminClient;
+  page: number;
+  onPage: (page: number) => void;
+}) {
   const list = useQuery({
     queryKey: ["document-recipients", id, page],
     queryFn: () => documents.recipients(id, page),
@@ -57,7 +66,7 @@ function Recipients({ id, documents }: { id: number; documents: AdminClient }) {
           </li>
         ))}
       </ul>
-      <Pages page={page} total={list.data.total} onPage={setPage} />
+      <Pages page={page} total={list.data.total} onPage={onPage} />
     </section>
   );
 }
@@ -67,21 +76,16 @@ export function AdminDocuments({
 }: {
   documents?: AdminClient;
 }) {
-  const [{ page, open }, setView] = useState<{
-    page: number;
-    open: number | null;
-  }>(
-    () =>
-      (typeof window !== "undefined" &&
-        window.history.state?.documentRequests) || { page: 1, open: null },
+  const [{ page, open, recipientsPage }, setView] = useDocumentView(
+    "documentRequests",
+    {
+      page: 1,
+      open: null as number | null,
+      recipientsPage: 1,
+    },
   );
-  function showRequests(page: number, open: number | null) {
-    const view = { page, open };
-    window.history.replaceState(
-      { ...window.history.state, documentRequests: view },
-      "",
-    );
-    setView(view);
+  function showRequests(page: number, open: number | null, recipientsPage = 1) {
+    setView({ page, open, recipientsPage });
   }
   const [message, setMessage] = useState("");
   const client = useQueryClient();
@@ -155,7 +159,12 @@ export function AdminDocuments({
                   : "Показать получателей"}
               </Button>
               {open === item.id && (
-                <Recipients documents={documents} id={item.id} />
+                <Recipients
+                  documents={documents}
+                  id={item.id}
+                  page={recipientsPage}
+                  onPage={(p) => showRequests(page, item.id, p)}
+                />
               )}
             </article>
           ))}

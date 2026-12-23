@@ -1,4 +1,5 @@
 "use client";
+import { cycleDialogFocus } from "./cycle-focus";
 
 import { cn } from "@/src/shared/libs/utils";
 import { useLayoutEffect, useRef } from "react";
@@ -43,6 +44,7 @@ export const ModalContainer = ({
     <dialog
       ref={dialogRef}
       aria-label={title || "Диалог"}
+      onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         close();

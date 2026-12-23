@@ -546,10 +546,29 @@ test("Назад из организаций возвращает страниц
       },
     });
   });
+  await page.route("**" + root + "/admin/7/recipients?*", (r) => {
+    const second = new URL(r.request().url()).searchParams.get("page") === "2";
+    return r.fulfill({
+      json: {
+        total: 11,
+        items: Array.from({ length: second ? 1 : 10 }, (_, i) => ({
+          student_id: second ? 11 : i + 1,
+          first_name: "Александр",
+          last_name: second ? "Волков" : "Иванов",
+          group_name: second ? "РИ-33, вечерняя" : "РИ-32",
+          submitted_at: null,
+        })),
+      },
+    });
+  });
   await page.goto("/admin/documents");
   await page.getByRole("button", { name: "Страница 2" }).click();
   await expect(page.getByText("Запрос 7")).toBeVisible();
   await page.getByText("Показать получателей").click();
+  await page
+    .locator("article section")
+    .getByRole("button", { name: "Страница 2" })
+    .click();
   await expect(page.getByText("РИ-33, вечерняя")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Управление", exact: true })
@@ -559,8 +578,8 @@ test("Назад из организаций возвращает страниц
   await page.goBack();
   await expect(page.getByText("РИ-33, вечерняя")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Страница 2" }),
-  ).toHaveAttribute("aria-current", "page");
+    page.locator('button[aria-current="page"][aria-label="Страница 2"]'),
+  ).toHaveCount(2);
 });
 
 for (const leave of [false, true])
@@ -570,7 +589,9 @@ for (const leave of [false, true])
       await page.goto("/api/documents-qa");
       if (leave) {
         await page.goto("/profile");
-        await page.getByRole("link", { name: "Документы", exact: true }).click();
+        await page
+          .getByRole("link", { name: "Документы", exact: true })
+          .click();
       }
       let puts = 0;
       await page.route("**" + root + "/mine/7/response", async (r) => {
@@ -619,4 +640,73 @@ test("Фон сохраняет прежний фокус, подтвержде�
   await expect(cancel).toBeFocused();
   await cancel.click();
   await expect(title).toBeFocused();
+});
+
+test("Назад из профиля возвращает отправленный ответ на второй странице", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  let submitted_at: string | null = null;
+  await page.route("**" + root + "/mine?*", (r) => {
+    const second = new URL(r.request().url()).searchParams.get("page") === "2";
+    return r.fulfill({
+      json: {
+        total: 11,
+        items: Array.from({ length: second ? 1 : 10 }, (_, i) => ({
+          id: second ? 11 : i + 1,
+          title: second ? "Вечерняя практика" : "Запрос " + (i + 1),
+          description: "Подпишите",
+          submitted_at: second ? submitted_at : null,
+        })),
+      },
+    });
+  });
+  await page.route("**" + root + "/mine/11/response", async (r) => {
+    await multipart(r.request());
+    submitted_at = "2026-12-15T11:30:00Z";
+    await r.fulfill({ status: 204 });
+  });
+  await page.goto("/profile/documents");
+  await page.getByRole("button", { name: "Страница 2" }).click();
+  const card = page.locator("article").filter({ hasText: "Вечерняя практика" });
+  await card.locator("input[type=file]").setInputFiles(pdf);
+  await card.getByText("Отправить ответ").click();
+  await expect(card.getByText(/Отправлено/)).toBeVisible();
+  await page.getByText("Редактировать данные").click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.goBack();
+  await expect(card.getByText(/Отправлено/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Страница 2" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+test("В основной форме Tab и Shift+Tab обходят все поля без выхода из окна", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  await page.getByText("Создать запрос").click();
+  const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Закрыть" });
+  const upload = dialog.getByRole("button", { name: "Выбрать файл" });
+  await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+  await expect(close).toBeFocused();
+  const controls = [
+    dialog.getByPlaceholder("Название запроса"),
+    dialog.getByPlaceholder(/Что нужно/),
+    dialog.getByRole("radio", { name: "По группам" }),
+    dialog.getByRole("checkbox").first(),
+    dialog.getByRole("checkbox").last(),
+    upload,
+    close,
+  ];
+  for (const control of controls) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused({ timeout: 1500 });
+  }
+  for (const control of [...controls.slice(0, -1).reverse(), close]) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(control).toBeFocused({ timeout: 1500 });
+  }
 });

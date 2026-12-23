@@ -14,7 +14,7 @@ import {
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
-import { FetchError, Pages, statusLabel } from "./common";
+import { FetchError, Pages, statusLabel, useDocumentView } from "./common";
 
 type InboxClient = Pick<typeof api.documents, "mine" | "template" | "submit">;
 
@@ -191,7 +191,7 @@ export function AssignedDocuments({
   userId: number;
   documents?: InboxClient;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useDocumentView("documentInbox-" + userId, 1);
   const list = useQuery({
     queryKey: ["assigned-documents", userId, page],
     queryFn: () => documents.mine(page),

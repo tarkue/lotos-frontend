@@ -1,4 +1,5 @@
 "use client";
+import { cycleDialogFocus } from "./cycle-focus";
 
 import { useEffect, useRef } from "react";
 import { Button } from "../../button";
@@ -34,18 +35,7 @@ export function UnsavedChangesDialog({
       role="alertdialog"
       aria-label="Несохранённые изменения"
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-base p-5 text-black shadow-xl backdrop:bg-black/35 sm:p-6"
-      onKeyDown={(event) => {
-        if (event.key !== "Tab") return;
-        const buttons =
-          event.currentTarget.querySelectorAll<HTMLButtonElement>(
-            "button:enabled",
-          );
-        const first = buttons[0];
-        const last = buttons[buttons.length - 1];
-        if (event.target !== (event.shiftKey ? first : last)) return;
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      }}
+      onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         finish(onCancel);
