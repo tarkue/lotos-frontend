@@ -144,11 +144,13 @@ export const GroupsSelection: Story = { args: { scenario: "groups" } };
 function AdminStory({ creation = false }: { creation?: boolean }) {
   const [{ client, documents }] = useState(() => {
     const allGroups = [
-          "РИ-32",
-          "РИ-33, вечерняя",
-          ...Array.from(
-            { length: 15 },
-            (_, i;
+      "РИ-32",
+      "РИ-33, вечерняя",
+      ...Array.from(
+        { length: 15 },
+        (_, i) => "Программная инженерия " + (i + 1),
+      ),
+    ];
     const audiences = new Map<number, string[]>([[1, ["РИ-32"]]]);
     const items: DocumentRequest[] = [assignment];
     return {
@@ -163,10 +165,7 @@ function AdminStory({ creation = false }: { creation?: boolean }) {
           groups: string[];
         }) => {
           const created = { title, description, id: items.length + 1 };
-          audiences.set(
-            created.id,
-            groups.length ? groups : allGroups,
-          );
+          audiences.set(created.id, groups.length ? groups : allGroups);
           items.unshift(created);
           return created;
         },
