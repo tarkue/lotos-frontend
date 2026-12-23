@@ -1,0 +1,88 @@
+{
+  "status": 200,
+  "body": {
+    "course_id": 811,
+    "revision": 8,
+    "content": {
+      "modules": [
+        {
+          "id": 21,
+          "title": "Основы географии",
+          "position": 2,
+          "materials": [
+            {
+              "position": 3,
+              "title": "Океаны Земли",
+              "text_content": "Тихий океан — крупнейший на планете.",
+              "tests": [
+                {
+                  "title": "Океаны мира · приёмка 3522",
+                  "pass_threshold": 70,
+                  "time_limit_seconds": 720,
+                  "rules": {
+                    "shuffle_questions": false,
+                    "shuffle_options": false,
+                    "sample_size": null
+                  },
+                  "num_questions": 3,
+                  "generated_by_nn": true,
+                  "questions": [
+                    {
+                      "position": 1,
+                      "text": "Какой океан самый большой?",
+                      "type": "single",
+                      "options": [
+                        {
+                          "content": "Тихий",
+                          "is_correct": true
+                        },
+                        {
+                          "content": "Индийский",
+                          "is_correct": false
+                        }
+                      ]
+                    },
+                    {
+                      "position": 2,
+                      "text": "Какие океаны омывают Африку?",
+                      "type": "multiple",
+                      "options": [
+                        {
+                          "content": "Атлантический",
+                          "is_correct": true
+                        },
+                        {
+                          "content": "Индийский",
+                          "is_correct": true
+                        },
+                        {
+                          "content": "Тихий",
+                          "is_correct": false
+                        }
+                      ]
+                    },
+                    {
+                      "position": 3,
+                      "text": "Какой океан самый большой? · 1",
+                      "type": "single",
+                      "options": [
+                        {
+                          "content": "Тихий",
+                          "is_correct": true
+                        },
+                        {
+                          "content": "Индийский",
+                          "is_correct": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

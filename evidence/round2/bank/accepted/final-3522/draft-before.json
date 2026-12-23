@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "body": {
+    "course_id": 811,
+    "revision": 7,
+    "content": {
+      "modules": [
+        {
+          "id": 21,
+          "title": "Основы географии",
+          "position": 2,
+          "materials": [
+            {
+              "position": 3,
+              "title": "Океаны Земли",
+              "text_content": "Тихий океан — крупнейший на планете.",
+              "tests": []
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
