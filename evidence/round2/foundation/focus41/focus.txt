@@ -1,0 +1,39 @@
+Orca Browser 34d7678b-dc83-469c-a6c0-794e92f6d266
+До исправления, Tab, Enter и Back
+[780,822,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[780,822,"/catalog/courses/41","BODY",null,"Мой профиль\nКУРС\nЗакрытая обложка\nО курсе\nЖурнал к"]
+[780,822,"/catalog/all?q=files-demo","BODY",null,"Мой профиль\nКаталог курсов\n\nПолный список курсов, "]
+eec026d, Tab, Enter, popstate + 600 ms, повторный замер, Forward, popstate + 600 ms после второго Back, повторный замер
+[1440,900,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[1440,900,"/catalog/courses/41","BODY",null,"Каталог курсов\nМои курсы\nОбъявления\nАналитика\nПрог"]
+[1440,900,"/catalog/all?q=files-demo","A","/catalog/courses/41"]
+[1440,900,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[1440,900,"/catalog/courses/41","BODY",null,"Каталог курсов\nМои курсы\nОбъявления\nАналитика\nПрог"]
+[1440,900,"/catalog/all?q=files-demo","A","/catalog/courses/41"]
+[1440,900,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[320,640,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[320,640,"/catalog/courses/41","BODY",null,"КУРС\nЗакрытая обложка\nО курсе\nЖурнал курса\nБанк во"]
+[320,640,"/catalog/all?q=files-demo","A","/catalog/courses/41"]
+[320,640,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+[320,640,"/catalog/courses/41","BODY",null,"КУРС\nЗакрытая обложка\nО курсе\nЖурнал курса\nБанк во"]
+[320,640,"/catalog/all?q=files-demo","A","/catalog/courses/41"]
+[320,640,"/catalog/all?q=files-demo","A","/catalog/courses/41","Закрытая обложка"]
+Playwright, активная вкладка, 600 ms после Back
+320 [
+  'A',
+  true,
+  true,
+  '2px solid rgb(37, 99, 235)',
+  '2px',
+  true,
+  '/catalog/courses/41'
+]
+1440 [
+  'A',
+  true,
+  true,
+  '2px solid rgb(37, 99, 235)',
+  '2px',
+  true,
+  '/catalog/courses/41'
+]
