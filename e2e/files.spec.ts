@@ -547,15 +547,13 @@ test("Загруженная первой обложка защищена до �
     .getByRole("button", { name: "Создать", exact: true })
     .first()
     .click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      ...file,
-      buffer: Buffer.concat([
-        await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: 8 } }),
-        Buffer.alloc(18786),
-      ]),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    ...file,
+    buffer: Buffer.concat([
+      await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: 8 } }),
+      Buffer.alloc(18786),
+    ]),
+  });
   await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
   await expect(page.getByText(/Доступно 9,98 МиБ/)).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -571,11 +569,37 @@ test("Загруженная первой обложка защищена до �
       .click();
     await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
   }
-  await dialog.getByPlaceholder("Название курса").fill("Новый курс с обложкой");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      ...file,
+      name: "не-обложка.pdf",
+      mimeType: "application/pdf",
+    });
+  await expect(
+    dialog.getByText("Проверьте формат и размер файлов."),
+  ).toBeVisible();
+  await expect(dialog.getByText("Загружено · " + file.name)).toBeVisible();
+  const title = dialog.getByRole("textbox", { name: "Название курса" });
+  const description = dialog.getByRole("textbox", { name: "Описание курса" });
+  await description.fill("Описание с обложкой");
+  for (const invalid of ["", "   "]) {
+    await title.fill(invalid);
+    await dialog.getByRole("button", { name: "Создать", exact: true }).click();
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAccessibleDescription("Введите название курса");
+    await expect(description).toHaveValue("Описание с обложкой");
+    await expect(dialog.getByText("Загружено · " + file.name)).toBeVisible();
+  }
+  await title.fill("Новый курс с обложкой");
   const request = page.waitForRequest(
     (r) => r.method() === "POST" && r.url().endsWith("/api/teacher/courses"),
   );
-  await dialog.getByRole("button", { name: "Создать", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Сохранить", exact: true })
+    .click();
   expect((await request).postDataJSON().img_url).toBe("/api/files/42/download");
   await expect(page).toHaveURL(/\/catalog\/courses\/\d+$/, { timeout: 45000 });
   await page.goto(page.url() + "/settings/about");

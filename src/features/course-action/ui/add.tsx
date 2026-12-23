@@ -8,7 +8,11 @@ import { createFieldProps } from "@/src/shared/libs/form-utils";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
-import { useModalDraft, useModals } from "@/src/shared/ui/modal";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
 import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
@@ -26,9 +30,7 @@ const { useAppForm } = createFormHook({
   fieldComponents: {
     Input,
   },
-  formComponents: {
-    Button,
-  },
+  formComponents: {},
   fieldContext,
   formContext,
 });
@@ -43,15 +45,18 @@ const CourseCreateForm = () => {
       img_url: "",
     },
     validators: {
-      onChange: z.object({
+      onSubmit: z.object({
         img_url: z.string(),
-        title: z.string({ error: "Курс не может быть без названия" }),
+        title: z.string().trim().min(1, "Введите название курса"),
         description: z.string(),
       }),
     },
     onSubmit: async ({ value }) => {
       try {
-        const course = await api.teacher.createCourse(value);
+        const course = await api.teacher.createCourse({
+          ...value,
+          title: value.title.trim(),
+        });
         clear();
         router.push(formatEndpoint(Endpoint.COURSE, [course.id]));
       } catch (error) {
@@ -76,7 +81,11 @@ const CourseCreateForm = () => {
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!isUploading) await form.handleSubmit();
+        if (isUploading) return;
+        const element = e.currentTarget;
+        await form.handleSubmit();
+        if (!form.state.values.title.trim())
+          element.querySelector<HTMLInputElement>("input#title")?.focus();
       }}
     >
       <div className="flex flex-col gap-3 w-full">
@@ -108,11 +117,9 @@ const CourseCreateForm = () => {
         />
       </div>
 
-      <form.AppForm>
-        <form.Button disabled={isUploading} type="submit" className="w-min">
-          Создать
-        </form.Button>
-      </form.AppForm>
+      <ModalSaveButton disabled={isUploading} type="submit">
+        Создать
+      </ModalSaveButton>
     </form>
   );
 };
