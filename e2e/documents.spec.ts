@@ -121,7 +121,7 @@ test("Администратор выбирает группу и скачива
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("Название запроса").fill("Анкета");
   await dialog.getByPlaceholder(/Что нужно сделать/).fill("Заполните");
-  await dialog.getByLabel("РИ-33, вечерняя").check();
+  await dialog.getByText("РИ-33, вечерняя", { exact: true }).click();
   await dialog.locator("input[type=file]").setInputFiles(pdf);
   const created = { id: 8, title: "Анкета", description: "Заполните" };
   await page.route("**" + root + "/admin**", async (r) => {
@@ -174,6 +174,13 @@ test("Публикация для всех после ошибки справо�
     "Анкета",
   );
   await page.keyboard.press("Escape");
+  const warning = page.getByRole("alertdialog");
+  await warning.getByText("Отмена").click();
+  await expect(dialog.getByPlaceholder("Название запроса")).toHaveValue(
+    "Анкета",
+  );
+  await page.keyboard.press("Escape");
+  await warning.getByText("Не сохранять").click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -195,4 +202,253 @@ test("Ошибки скачивания и замены сохраняют ст�
   ).toBeVisible();
   await expect(sent.getByText("signed.pdf")).toBeVisible();
   await expect(sent.getByText(/Отправлено/)).toBeVisible();
+});
+
+test("Разделы документов сохраняют меню, активную ссылку и возврат", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  for (const [path, section, current, back, home] of [
+    [
+      "/profile/documents",
+      "Личный кабинет",
+      "Документы",
+      "Редактировать данные",
+      "/profile",
+    ],
+    [
+      "/admin/documents",
+      "Управление",
+      "Запросы документов",
+      "Организации",
+      "/admin/organizations",
+    ],
+  ]) {
+    await page.goto(home);
+    const menu = page.getByRole("navigation", { name: section, exact: true });
+    const link = menu.getByRole("link", { name: current });
+    await link.press("Enter");
+    await expect(page).toHaveURL(path);
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("heading", { level: 1, name: current }),
+    ).toBeVisible();
+    for (const width of [320, 390, 768, 1024, 1159, 1160, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(link).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+    }
+    await menu.getByRole("link", { name: back }).click();
+    await expect(page).toHaveURL(home);
+  }
+});
+
+test("Поиск группы сохраняет выбор, сброс и закрытие возвращают фокус", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.route("**" + root + "/admin/groups", (route) =>
+    route.fulfill({
+      json: Array.from({ length: 30 }, (_, i) => "Группа " + (i + 1)),
+    }),
+  );
+  await page.goto("/admin/documents");
+  const trigger = page.getByRole("button", { name: "Создать запрос" });
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const search = dialog.getByRole("searchbox", { name: "Найти группу" });
+  await search.fill("группа 29");
+  await dialog.getByText("Группа 29", { exact: true }).click();
+  await search.fill("неизвестная");
+  await expect(dialog.getByText("Группы не найдены")).toBeVisible();
+  await expect(dialog.getByText(/Выбрано: 1/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Сбросить поиск" }).click();
+  await expect(search).toBeFocused();
+  await expect(
+    dialog.getByRole("checkbox", { name: "Группа 29" }),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByText("Не сохранять").click();
+  await expect(trigger).toBeFocused();
+});
+
+test("Загрузка, пустой список и длинный запрос без переполнения", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**" + root + "/mine?*", async (route) => {
+    await waiting;
+    await route.fulfill({ json: { items: [], total: 0 } });
+  });
+  await page.goto("/profile/documents");
+  await expect(page.getByText("Загрузка документов…")).toBeVisible();
+  release();
+  await expect(
+    page.getByText("Вам пока не назначили запросы документов"),
+  ).toBeVisible();
+  const title = "З".repeat(160);
+  await page.route("**" + root + "/mine?*", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          { id: 7, title, description: "Д".repeat(4000), submitted_at: null },
+        ],
+        total: 1,
+      },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByText(title)).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    )
+    .toBeLessThanOrEqual(0);
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ ...pdf, buffer: Buffer.alloc(0) });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Выберите непустой PDF" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Отправить ответ" }),
+  ).toBeDisabled();
+});
+
+test("Касания открывают форму и переключают группу по подписи", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, "Сенсорный экран");
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  await page.getByRole("button", { name: "Создать запрос" }).tap();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("РИ-32", { exact: true }).tap();
+  await expect(dialog.getByRole("checkbox", { name: "РИ-32" })).toBeChecked();
+  await dialog.getByRole("button", { name: "Закрыть" }).tap();
+  await page.getByRole("alertdialog").getByText("Не сохранять").tap();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("Повторный Escape и отказ возвращают фокус на создание", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  const create = page.getByRole("button", { name: "Создать запрос" });
+  // Некоторые браузеры не фокусируют кнопку при нажатии мышью.
+  await create.evaluate((button) =>
+    button.addEventListener("mousedown", (event) => event.preventDefault(), {
+      once: true,
+    }),
+  );
+  await create.click();
+  const dialog = page.getByRole("dialog");
+  for (const group of ["РИ-32", "РИ-33, вечерняя"])
+    await dialog.getByText(group, { exact: true }).click();
+  const warning = page.getByRole("alertdialog");
+  await page.keyboard.press("Escape");
+  await expect(warning).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(warning).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(warning).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(warning.getByText("Не сохранять")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(create).toBeFocused({ timeout: 3000 });
+});
+
+test("Виден отказ публикации для группы без ручной прокрутки", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  await page.getByText("Создать запрос").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Название запроса").fill("Анкета");
+  await dialog.getByPlaceholder(/Что нужно сделать/).fill("Заполните");
+  await dialog.getByText("РИ-32", { exact: true }).click();
+  await dialog.locator("input[type=file]").setInputFiles(pdf);
+  let posts = 0;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**" + root + "/admin", async (route) => {
+    posts++;
+    await pending;
+    await route.continue();
+  });
+  await dialog.getByText("Опубликовать").focus();
+  await dialog.getByText("Опубликовать").click();
+  await expect(dialog.getByText("Публикация…")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Закрыть" })).toBeDisabled();
+  await dialog
+    .locator("form")
+    .evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  release();
+  await expect(
+    dialog.getByText("Действие недоступно в режиме просмотра"),
+  ).toBeInViewport({ ratio: 1, timeout: 3000 });
+  await expect(dialog.getByRole("checkbox", { name: "РИ-32" })).toBeChecked();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await page.keyboard.press("Escape");
+    const warning = page.getByRole("alertdialog");
+    await expect(warning).toBeVisible();
+    await expect(
+      warning.getByRole("button", { name: "Сохранить", exact: true }),
+    ).toHaveCount(0);
+    await warning.getByText("Отмена").click();
+    expect(posts).toBe(1);
+    await expect(dialog.locator(":focus")).toHaveCount(1, { timeout: 2000 });
+  }
+});
+
+test("После 422 и сокращения справочника можно выбрать группу заново", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  let count = 6;
+  await page.route("**" + root + "/admin/groups", (r) =>
+    r.fulfill({
+      json: Array.from({ length: count }, (_, i) => "Группа " + (i + 1)),
+    }),
+  );
+  await page.goto("/admin/documents");
+  await page.getByText("Создать запрос").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Название запроса").fill("Анкета");
+  await dialog.getByPlaceholder(/Что нужно сделать/).fill("Заполните");
+  await dialog.getByRole("searchbox").fill("6");
+  await dialog.getByText("Группа 6", { exact: true }).click();
+  await dialog.locator("input[type=file]").setInputFiles(pdf);
+  count = 5;
+  await page.route("**" + root + "/admin", (r) =>
+    r.fulfill({ status: 422, json: { detail: "Группа удалена" } }),
+  );
+  await dialog.getByText("Опубликовать").click();
+  await dialog.getByText("Выбрать заново").click();
+  await expect(dialog.getByRole("searchbox")).toHaveCount(0);
+  await expect(dialog.getByRole("checkbox")).toHaveCount(5);
+  await dialog.getByText("Группа 1", { exact: true }).click();
+  await expect(dialog.getByText("Опубликовать")).toBeEnabled();
+});
+
+test("Преподавателю недоступны административные запросы", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.goto("/admin/documents");
+  await expect(page).toHaveURL(/\/profile$/);
 });

@@ -31,10 +31,10 @@ export function PdfPicker({
       <UploadFile
         disabled={disabled}
         accept=".pdf,application/pdf"
-        formatHint="PDF до 10 МиБ"
+        formatHint="Один PDF до 10 МиБ"
         multiple={false}
         onFilesChange={onChange}
-        className="text-center px-3"
+        className="text-center px-3 min-h-32 gap-1"
       />
       {error && (
         <p role="alert" className="text-red">

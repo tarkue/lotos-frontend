@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
@@ -10,11 +10,16 @@ import { DownloadPdf } from "@/src/features/document-requests/file";
 import { FetchError, Pages, statusLabel } from "./common";
 import { Publish } from "./publish";
 
-function Recipients({ id }: { id: number }) {
+type AdminClient = Pick<
+  typeof api.documents,
+  "groups" | "publish" | "published" | "recipients" | "response"
+>;
+
+function Recipients({ id, documents }: { id: number; documents: AdminClient }) {
   const [page, setPage] = useState(1);
   const list = useQuery({
     queryKey: ["document-recipients", id, page],
-    queryFn: () => api.documents.recipients(id, page),
+    queryFn: () => documents.recipients(id, page),
   });
   if (list.isError)
     return <FetchError error={list.error} retry={() => list.refetch()} />;
@@ -40,7 +45,7 @@ function Recipients({ id }: { id: number }) {
                 <>
                   Получен {statusLabel(row.submitted_at)}
                   <DownloadPdf
-                    load={() => api.documents.response(id, row.student_id)}
+                    load={() => documents.response(id, row.student_id)}
                     name={`response-${id}-${row.student_id}.pdf`}
                     iconOnly
                   >{`Скачать ответ: ${row.last_name} ${row.first_name}`}</DownloadPdf>
@@ -57,7 +62,11 @@ function Recipients({ id }: { id: number }) {
   );
 }
 
-export function AdminDocuments() {
+export function AdminDocuments({
+  documents = api.documents,
+}: {
+  documents?: AdminClient;
+}) {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<number | null>(null);
   const [message, setMessage] = useState("");
@@ -65,9 +74,11 @@ export function AdminDocuments() {
   const { addModal, removeModal } = useModals();
   const list = useQuery({
     queryKey: ["published-documents", page],
-    queryFn: () => api.documents.published(page),
+    queryFn: () => documents.published(page),
   });
-  const createRequest = () => {
+  const createRequest = (event: MouseEvent<HTMLButtonElement>) => {
+    // showModal возвращает фокус элементу, активному до открытия.
+    event.currentTarget.focus({ preventScroll: true });
     setMessage("");
     const modalId = addModal({
       title: "Новый запрос",
@@ -76,6 +87,7 @@ export function AdminDocuments() {
       fields: (
         <div className="min-h-0 overflow-y-auto overscroll-contain px-1 py-1">
           <Publish
+            documents={documents}
             onPublished={() => {
               removeModal(modalId);
               setPage(1);
@@ -112,7 +124,9 @@ export function AdminDocuments() {
               key={item.id}
               className="space-y-3 rounded-2xl bg-white p-4 sm:p-6"
             >
-              <h2 className="text-xl font-medium break-words">{item.title}</h2>
+              <h2 className="text-lg font-semibold wrap-anywhere">
+                {item.title}
+              </h2>
               <p className="whitespace-pre-wrap break-words">
                 {item.description}
               </p>
@@ -125,7 +139,9 @@ export function AdminDocuments() {
                   ? "Скрыть получателей"
                   : "Показать получателей"}
               </Button>
-              {open === item.id && <Recipients id={item.id} />}
+              {open === item.id && (
+                <Recipients documents={documents} id={item.id} />
+              )}
             </article>
           ))}
           <Pages

@@ -1,11 +1,13 @@
 "use client";
 
-import { useId } from "react";
-import { useForm } from "@tanstack/react-form";
+import { useId, useState } from "react";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
+import { useModalDraft } from "@/src/shared/ui/modal";
+import { Checkbox } from "@/src/shared/ui/checkbox";
 import { Input } from "@/src/shared/ui/input";
 import { Label } from "@/src/shared/ui/label";
 import { RadioButton, RadioGroup } from "@/src/shared/ui/radio";
@@ -42,31 +44,78 @@ export function GroupPicker({
   onChange: (next: string[]) => void;
 }) {
   const id = useId();
+  const [search, setSearch] = useState("");
+  const searchable = groups.length > 5;
+  const query = searchable ? search.trim().toLowerCase() : "";
+  const visible = groups.filter((name) => name.toLowerCase().includes(query));
   if (!currentGroups(value, groups))
     return (
       <div role="alert">
         Список групп изменился.{" "}
-        <Button type="button" variant="secondary" onClick={() => onChange([])}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            setSearch("");
+            onChange([]);
+          }}
+        >
           Выбрать заново
         </Button>
       </div>
     );
   if (!groups.length) return <p role="status">Нет доступных групп</p>;
   return (
-    <fieldset aria-describedby={id} className="min-w-0">
+    <fieldset aria-describedby={id} className="min-w-0 space-y-2">
       <legend>Группы</legend>
       <p id={id} className="text-sm text-dark-gray">
-        Выберите от 1 до 200 групп. Выбрано: {value.length}
+        Выберите от 1 до 200 групп
       </p>
+      <p role="status" className="text-sm font-semibold wrap-anywhere">
+        Выбрано: {value.length}
+        {value.length > 0 && (
+          <span className="block font-normal">
+            {value.slice(0, 3).join(" · ")}
+            {value.length > 3 && " …"}
+          </span>
+        )}
+      </p>
+      {searchable && (
+        <>
+          <Input
+            id={id + "-search"}
+            type="search"
+            placeholder="Найти группу"
+            aria-label="Найти группу"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+          {search && (
+            <Button
+              type="button"
+              variant="muted"
+              onClick={() => {
+                setSearch("");
+                document.getElementById(id + "-search")?.focus();
+              }}
+            >
+              Сбросить поиск
+            </Button>
+          )}
+        </>
+      )}
       <div className="max-h-48 overflow-auto rounded-lg bg-base p-2">
-        {groups.map((name) => (
-          <label
+        {!visible.length && <p role="status">Группы не найдены</p>}
+        {visible.map((name, index) => (
+          <div
             key={name}
-            className="flex min-h-11 items-center gap-3 px-2 wrap-anywhere cursor-pointer hover:bg-white"
+            className="flex items-center gap-3 px-2 hover:bg-white"
           >
-            <input
-              type="checkbox"
-              className="size-5 shrink-0"
+            <Checkbox
+              id={id + "-group-" + index}
               checked={value.includes(name)}
               disabled={value.length >= 200 && !value.includes(name)}
               onChange={(e) =>
@@ -77,8 +126,13 @@ export function GroupPicker({
                 )
               }
             />
-            {name}
-          </label>
+            <label
+              htmlFor={id + "-group-" + index}
+              className="flex min-h-11 flex-1 min-w-0 items-center cursor-pointer wrap-anywhere"
+            >
+              {name.replace(/ (\d+)$/, " $1")}
+            </label>
+          </div>
         ))}
       </div>
     </fieldset>
@@ -106,11 +160,22 @@ const details = z
 
 type Values = z.infer<typeof details>;
 
-export function Publish({ onPublished }: { onPublished: () => void }) {
+function revealError(node: HTMLParagraphElement | null) {
+  node?.focus({ preventScroll: true });
+  node?.scrollIntoView({ block: "nearest" });
+}
+
+export function Publish({
+  onPublished,
+  documents = api.documents,
+}: {
+  onPublished: () => void;
+  documents?: Pick<typeof api.documents, "groups" | "publish">;
+}) {
   const id = useId();
   const groups = useQuery({
     queryKey: ["document-groups"],
-    queryFn: () => api.documents.groups(),
+    queryFn: () => documents.groups(),
     retry: false,
     gcTime: 0,
   });
@@ -119,7 +184,7 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
     (groups.isSuccess && currentGroups(groupNames, groups.data));
   const publish = useMutation({
     mutationFn: ({ files, groupNames, audience, title, description }: Values) =>
-      api.documents.publish(
+      documents.publish(
         {
           title: title.trim(),
           description: description.trim(),
@@ -149,13 +214,23 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
     },
   });
 
+  const dirty = useStore(form.store, ({ values }) =>
+    Boolean(
+      values.title ||
+      values.description ||
+      values.files.length ||
+      values.groupNames.length ||
+      values.audience === "all",
+    ),
+  );
+  useModalDraft(dirty, publish.isPending);
   return (
     <form
       className="min-w-0 space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        void form.handleSubmit();
+        if (!publish.isPending) void form.handleSubmit();
       }}
     >
       <fieldset
@@ -228,7 +303,10 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
                         checked={field.state.value === value}
                         onChange={() => field.handleChange(value)}
                       />
-                      <Label htmlFor={optionId} className="cursor-pointer">
+                      <Label
+                        htmlFor={optionId}
+                        className="cursor-pointer min-h-11 flex items-center"
+                      >
                         {label}
                       </Label>
                     </div>
@@ -290,7 +368,7 @@ export function Publish({ onPublished }: { onPublished: () => void }) {
         </form.Subscribe>
       </fieldset>
       {publish.isError && (
-        <p role="alert" className="text-red">
+        <p ref={revealError} tabIndex={-1} role="alert" className="text-red">
           {errorMessage(publish.error)}
         </p>
       )}

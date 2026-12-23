@@ -1,9 +1,10 @@
 import { Button } from "../../button";
 import { Icon } from "../../icon";
 
-export const CloseModal = ({ close }: { close: () => void }) => {
+export const CloseModal = ({ close, disabled }: { close: () => void; disabled?: boolean }) => {
   return (
     <Button
+      disabled={disabled}
       type="button"
       aria-label="Закрыть"
       variant="ghost"
