@@ -1,4 +1,5 @@
 "use client";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { useState, useRef, useLayoutEffect } from "react";
 import Link from "next/link";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -16,7 +17,7 @@ import { Question } from "./question";
 export { Editor, Question } from "./question";
 import { BankForm, type Mode } from "./form";
 import { Analytics } from "./analytics";
-function Workspace() {
+function Workspace({ course }: { course: number }) {
   const [analytics, setAnalytics] = useState(false);
   const [filter, setFilter] = useState({ category: "", difficulty: "" });
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -70,6 +71,7 @@ function Workspace() {
   }
   return (
     <>
+      <TeacherCourseSidebar courseId={course} ready={list.isSuccess} />
       <h1 className="text-3xl font-semibold tracking-tight">Банк вопросов</h1>
       <div className="flex flex-wrap gap-2">
         {["Вопросы", "Аналитика"].map((s, i) => (
@@ -272,7 +274,7 @@ function AuthorizedBank({ course, user }: { course: number; user: number }) {
   if (denied) return <h1 role="alert">Нет доступа к банку вопросов</h1>;
   return (
     <BankContext.Provider value={{ user, course, deny }}>
-      <Workspace />
+      <Workspace course={course} />
     </BankContext.Provider>
   );
 }
@@ -295,7 +297,11 @@ export default function Bank({ course }: { course: number }) {
       ) : !(role === RoleType.TEACHER || role === RoleType.ADMIN) ? (
         <h1 role="alert">Нет доступа к банку вопросов</h1>
       ) : (
-        <AuthorizedBank key={user.id} user={user.id} course={course} />
+        <AuthorizedBank
+          key={`${user.id}:${role}:${course}`}
+          user={user.id}
+          course={course}
+        />
       )}
     </main>
   );

@@ -1,0 +1,21 @@
+320 menu 44 question y 666 bottom 722 scrollWidth 320
+390 menu 44 question y 554 bottom 610 scrollWidth 390
+768 menu 44 question y 582 bottom 626 scrollWidth 768
+984 menu 44 question y 582 bottom 626 scrollWidth 984
+985 menu sidebar question y 522 bottom 566 scrollWidth 985
+1024 menu sidebar question y 522 bottom 566 scrollWidth 1024
+1159 menu sidebar question y 522 bottom 566 scrollWidth 1159
+1160 menu sidebar question y 522 bottom 566 scrollWidth 1160
+1440 menu sidebar question y 522 bottom 566 scrollWidth 1440
+access_token-test /api/teacher/courses/42 403
+access_token-test /api/teacher/courses/43 403
+access_token-test /api/teacher/courses 403
+documents-teacher /api/teacher/courses/42 200 Алгебра и начала математического анализа
+documents-teacher /api/teacher/courses/43 403
+documents-teacher /api/teacher/courses 200
+documents-admin /api/teacher/courses/42 200 Алгебра и начала математического анализа
+documents-admin /api/teacher/courses/43 200 Алгебра и начала математического анализа
+documents-admin /api/teacher/courses 200
+bank-demo /api/teacher/courses/42 401
+bank-demo /api/teacher/courses/43 401
+bank-demo /api/teacher/courses 401

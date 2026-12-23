@@ -1,40 +1,29 @@
 "use client";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { Sidebar } from "./sidebar";
+import { cn } from "../../libs/utils";
 
-export interface SidebarContextProps {
-  setOpened: (opened: boolean) => void;
-  setContent: (children: React.ReactNode) => void;
-}
+const SidebarContext = createContext<((content: ReactNode) => void) | null>(
+  null,
+);
 
-export const SidebarContext = createContext({} as SidebarContextProps);
-
-export interface SidebarProviderProps {
-  children?: React.ReactNode;
-}
-
-export const SidebarProvider = ({ children }: SidebarProviderProps) => {
-  const [sidebarOpened, setOpened] = useState(false);
-  const [content, setContent] = useState<React.ReactNode>(undefined);
-
-  if (!sidebarOpened || content === undefined) {
-    return (
-      <SidebarContext.Provider value={{ setOpened, setContent }}>
-        {children}
-      </SidebarContext.Provider>
-    );
-  }
-
+export function SidebarProvider({ children }: { children?: ReactNode }) {
+  const [content, setContent] = useState<ReactNode>(null);
+  const visible = content != null && content !== false;
   return (
-    <SidebarContext.Provider value={{ setOpened, setContent }}>
-      <div className="w-full h-max flex flex-col md:flex-row">
-        <Sidebar>{content}</Sidebar>
-        <div className="min-w-0 w-full h-max px-2 md:px-4 max-md:[&>div:first-child]:pt-0">
+    <SidebarContext.Provider value={setContent}>
+      <div className="flex w-full min-w-0 flex-col md:flex-row">
+        {visible && <Sidebar>{content}</Sidebar>}
+        <div className={cn("min-w-0 w-full", visible && "px-2 md:px-4")}>
           {children}
         </div>
       </div>
     </SidebarContext.Provider>
   );
-};
+}
 
-export const useSidebar = () => useContext(SidebarContext);
+export function useSidebar() {
+  const setContent = useContext(SidebarContext);
+  if (!setContent) throw new Error("SidebarPortal требует SidebarProvider");
+  return setContent;
+}

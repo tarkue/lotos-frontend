@@ -35,6 +35,11 @@ export async function fetchCourse(slug: string) {
   const courseId = Number.parseInt(slug);
   const role = cookieStore.get("role")?.value;
 
+  const managed = (managementRole: RoleType.TEACHER | RoleType.ADMIN) =>
+    defaultFunc(role, courseId, async () => ({
+      ...(await sfwr(api.teacher.getCourse, courseId)),
+      managementRole,
+    }));
   try {
     return await roleSwitcher(role, {
       student: async () =>
@@ -44,18 +49,8 @@ export async function fetchCourse(slug: string) {
 
           return course;
         }),
-      teacher: async () =>
-        await defaultFunc(
-          role,
-          courseId,
-          async () => await sfwr(api.teacher.getCourse, courseId),
-        ),
-      admin: async () =>
-        defaultFunc(
-          role,
-          courseId,
-          async () => await sfwr(api.teacher.getCourse, courseId),
-        ),
+      teacher: () => managed(RoleType.TEACHER),
+      admin: () => managed(RoleType.ADMIN),
       unauthorized: async () => {
         const course = await api.course.getCoursePublicInfo(courseId);
         course.is_enrolled = false;

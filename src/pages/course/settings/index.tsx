@@ -7,7 +7,7 @@ import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
-import { TeacherCourseActions } from "@/src/widgets/course/teacher-actions";
+import { TeacherCourseActions } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
 import { Course } from "@/src/entity/course";
 import { CourseTeacherList } from "@/src/widgets/course-editor-list";

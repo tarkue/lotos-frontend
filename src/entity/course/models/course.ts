@@ -1,7 +1,10 @@
+import type { RoleType } from "@/src/shared/api/exports";
 import { ApplicationStatus } from "@/src/shared/api/enum/application-status.enum";
 import { Module } from "../../module";
 
 export interface Course {
+  /** Set only by a successful teacher course-detail request. */
+  managementRole?: RoleType.TEACHER | RoleType.ADMIN;
   id: number;
   title: string;
   description?: string | null;

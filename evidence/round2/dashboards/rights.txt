@@ -1,0 +1,6 @@
+320 from-report http://127.0.0.1:3623/catalog/courses/42 [ 320, 320 ] Добавить модуль 0
+320 pending http://127.0.0.1:3623/catalog/courses/42 [ 320, 320 ] Добавить модуль 0
+320 loaded http://127.0.0.1:3623/catalog/courses/42 [ 320, 320 ] Добавить модуль 0
+1440 from-report http://127.0.0.1:3623/catalog/courses/42 [ 1440, 1440 ] Добавить модуль 0
+1440 pending http://127.0.0.1:3623/catalog/courses/42 [ 1440, 1440 ] Добавить модуль 0
+1440 loaded http://127.0.0.1:3623/catalog/courses/42 [ 1440, 1440 ] Добавить модуль 0
