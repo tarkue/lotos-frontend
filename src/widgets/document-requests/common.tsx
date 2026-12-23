@@ -2,7 +2,7 @@
 
 import Pagination from "@/src/shared/ui/pagination";
 import { Button } from "@/src/shared/ui/button";
-import { DOCUMENT_PAGE_SIZE } from "@/src/shared/api/controllers/document-requests.controller";
+import { DOCUMENT_PAGE_SIZE } from "@/src/shared/api/documents";
 import { errorMessage } from "@/src/features/document-requests/file";
 
 export function Pages({

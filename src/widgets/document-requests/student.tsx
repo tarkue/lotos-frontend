@@ -3,7 +3,7 @@
 import { useId, useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
-import type { Assignment } from "@/src/shared/api/controllers/document-requests.controller";
+import type { Assignment } from "@/src/shared/api/documents";
 import {
   PdfPicker,
   DownloadPdf,

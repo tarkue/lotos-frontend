@@ -443,12 +443,52 @@ test("После 422 и сокращения справочника можно �
   await dialog.getByText("Выбрать заново").click();
   await expect(dialog.getByRole("searchbox")).toHaveCount(0);
   await expect(dialog.getByRole("checkbox")).toHaveCount(5);
+  await expect(dialog.getByRole("checkbox").first()).toBeFocused();
+  await expect(dialog.getByText("Группа удалена")).toHaveCount(0);
   await dialog.getByText("Группа 1", { exact: true }).click();
   await expect(dialog.getByText("Опубликовать")).toBeEnabled();
 });
 
 test("Преподавателю недоступны административные запросы", async ({ page }) => {
-  await mockSession(page, 2);
+  await mockSession(page, 2, "documents-teacher");
   await page.goto("/admin/documents");
   await expect(page).toHaveURL(/\/profile$/);
+});
+
+test("Офлайн публикация не ставится в очередь и форма остаётся доступной", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  await page.getByText("Создать запрос").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByPlaceholder("Название запроса").fill("Анкета");
+  await dialog.getByPlaceholder(/Что нужно сделать/).fill("Заполните");
+  await dialog
+    .locator("label")
+    .filter({ hasText: "Все пользователи" })
+    .click({ position: { x: 5, y: 2 } });
+  await expect(
+    dialog.getByRole("radio", { name: "Все пользователи" }),
+  ).toBeChecked();
+  await dialog.locator("input[type=file]").setInputFiles(pdf);
+  let posts = 0;
+  await page.route("**" + root + "/admin", (route) => {
+    posts++;
+    return route.continue();
+  });
+  await context.setOffline(true);
+  await dialog.getByText("Опубликовать").click();
+  await expect(dialog.getByText(/Нет подключения/)).toBeFocused({
+    timeout: 3000,
+  });
+  await expect(dialog.getByRole("button", { name: "Закрыть" })).toBeEnabled();
+  await context.setOffline(false);
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByText("Отмена").click();
+  await expect(dialog.getByPlaceholder("Название запроса")).toHaveValue(
+    "Анкета",
+  );
+  expect(posts).toBe(0);
 });

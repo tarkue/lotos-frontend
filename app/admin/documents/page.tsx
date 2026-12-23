@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { fetchProfile } from "@/src/pages/profile";
-import { AdminDocuments } from "@/src/widgets/document-requests/admin";
+import { AdminDocuments } from "@/src/widgets/document-requests";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 
 export default async function Page() {

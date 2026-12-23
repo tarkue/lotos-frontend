@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -45,6 +45,7 @@ export function GroupPicker({
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
+  const focusAfterReset = useRef(false);
   const searchable = groups.length > 5;
   const query = searchable ? search.trim().toLowerCase() : "";
   const visible = groups.filter((name) => name.toLowerCase().includes(query));
@@ -56,6 +57,7 @@ export function GroupPicker({
           type="button"
           variant="secondary"
           onClick={() => {
+            focusAfterReset.current = true;
             setSearch("");
             onChange([]);
           }}
@@ -115,6 +117,12 @@ export function GroupPicker({
             className="flex items-center gap-3 px-2 hover:bg-white"
           >
             <Checkbox
+              ref={(node) => {
+                if (node && index === 0 && focusAfterReset.current) {
+                  focusAfterReset.current = false;
+                  node.focus();
+                }
+              }}
               id={id + "-group-" + index}
               checked={value.includes(name)}
               disabled={value.length >= 200 && !value.includes(name)}
@@ -160,6 +168,8 @@ const details = z
 
 type Values = z.infer<typeof details>;
 
+class OfflinePublication extends Error {}
+
 function revealError(node: HTMLParagraphElement | null) {
   node?.focus({ preventScroll: true });
   node?.scrollIntoView({ block: "nearest" });
@@ -183,8 +193,20 @@ export function Publish({
     audience === "all" ||
     (groups.isSuccess && currentGroups(groupNames, groups.data));
   const publish = useMutation({
-    mutationFn: ({ files, groupNames, audience, title, description }: Values) =>
-      documents.publish(
+    networkMode: "always",
+    retry: false,
+    mutationFn: async ({
+      files,
+      groupNames,
+      audience,
+      title,
+      description,
+    }: Values) => {
+      if (!navigator.onLine)
+        throw new OfflinePublication(
+          "Нет подключения. Проверьте сеть и повторите публикацию.",
+        );
+      return documents.publish(
         {
           title: title.trim(),
           description: description.trim(),
@@ -192,9 +214,11 @@ export function Publish({
           groups: audience === "groups" ? groupNames : [],
         },
         files[0],
-      ),
+      );
+    },
     onSuccess: onPublished,
-    onError: (_, values) => {
+    onError: (error, values) => {
+      if (error instanceof OfflinePublication) return;
       if (values.audience === "groups") void groups.refetch();
     },
   });
@@ -303,12 +327,12 @@ export function Publish({
                         checked={field.state.value === value}
                         onChange={() => field.handleChange(value)}
                       />
-                      <Label
+                      <label
                         htmlFor={optionId}
                         className="cursor-pointer min-h-11 flex items-center"
                       >
                         {label}
-                      </Label>
+                      </label>
                     </div>
                   );
                 })}
@@ -327,7 +351,10 @@ export function Publish({
                       <GroupPicker
                         groups={groups.data}
                         value={selection.state.value}
-                        onChange={selection.handleChange}
+                        onChange={(next) => {
+                          if (publish.isError) publish.reset();
+                          selection.handleChange(next);
+                        }}
                       />
                     )
                   }
@@ -369,7 +396,9 @@ export function Publish({
       </fieldset>
       {publish.isError && (
         <p ref={revealError} tabIndex={-1} role="alert" className="text-red">
-          {errorMessage(publish.error)}
+          {publish.error instanceof OfflinePublication
+            ? publish.error.message
+            : errorMessage(publish.error)}
         </p>
       )}
     </form>

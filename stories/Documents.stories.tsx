@@ -143,19 +143,18 @@ export const GroupsSelection: Story = { args: { scenario: "groups" } };
 
 function AdminStory({ creation = false }: { creation?: boolean }) {
   const [{ client, documents }] = useState(() => {
+    const allGroups = [
+          "РИ-32",
+          "РИ-33, вечерняя",
+          ...Array.from(
+            { length: 15 },
+            (_, i;
     const audiences = new Map<number, string[]>([[1, ["РИ-32"]]]);
     const items: DocumentRequest[] = [assignment];
     return {
       client: new QueryClient(),
       documents: {
-        groups: async () => [
-          "РИ-32",
-          "РИ-33, вечерняя",
-          ...Array.from(
-            { length: 15 },
-            (_, i) => "Программная инженерия " + (i + 1),
-          ),
-        ],
+        groups: async () => allGroups,
         publish: async ({
           title,
           description,
@@ -166,7 +165,7 @@ function AdminStory({ creation = false }: { creation?: boolean }) {
           const created = { title, description, id: items.length + 1 };
           audiences.set(
             created.id,
-            groups.length ? groups : ["РИ-32", "РИ-33, вечерняя"],
+            groups.length ? groups : allGroups,
           );
           items.unshift(created);
           return created;
