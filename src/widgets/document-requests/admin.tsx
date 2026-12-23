@@ -67,8 +67,22 @@ export function AdminDocuments({
 }: {
   documents?: AdminClient;
 }) {
-  const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<number | null>(null);
+  const [{ page, open }, setView] = useState<{
+    page: number;
+    open: number | null;
+  }>(
+    () =>
+      (typeof window !== "undefined" &&
+        window.history.state?.documentRequests) || { page: 1, open: null },
+  );
+  function showRequests(page: number, open: number | null) {
+    const view = { page, open };
+    window.history.replaceState(
+      { ...window.history.state, documentRequests: view },
+      "",
+    );
+    setView(view);
+  }
   const [message, setMessage] = useState("");
   const client = useQueryClient();
   const { addModal, removeModal } = useModals();
@@ -90,8 +104,7 @@ export function AdminDocuments({
             documents={documents}
             onPublished={() => {
               removeModal(modalId);
-              setPage(1);
-              setOpen(null);
+              showRequests(1, null);
               setMessage("Запрос опубликован");
               void client.invalidateQueries({
                 queryKey: ["published-documents"],
@@ -133,7 +146,9 @@ export function AdminDocuments({
               <Button
                 variant="muted"
                 aria-expanded={open === item.id}
-                onClick={() => setOpen(open === item.id ? null : item.id)}
+                onClick={() =>
+                  showRequests(page, open === item.id ? null : item.id)
+                }
               >
                 {open === item.id
                   ? "Скрыть получателей"
@@ -147,10 +162,7 @@ export function AdminDocuments({
           <Pages
             page={page}
             total={list.data.total}
-            onPage={(p) => {
-              setPage(p);
-              setOpen(null);
-            }}
+            onPage={(p) => showRequests(p, null)}
           />
         </>
       )}

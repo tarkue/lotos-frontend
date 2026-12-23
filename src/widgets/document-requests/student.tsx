@@ -6,6 +6,7 @@ import { api } from "@/src/shared/api";
 import type { Assignment } from "@/src/shared/api/documents";
 import {
   PdfPicker,
+  OfflineDocumentError,
   DownloadPdf,
   errorMessage,
   pdfError,
@@ -43,7 +44,12 @@ function AssignmentCard({
   const [files, setFiles] = useState<File[]>([]);
   const [version, setVersion] = useState(0);
   const submit = useMutation({
-    mutationFn: () => documents.submit(item.id, files[0]),
+    networkMode: "always",
+    retry: false,
+    mutationFn: async () => {
+      if (!navigator.onLine) throw new OfflineDocumentError();
+      return documents.submit(item.id, files[0]);
+    },
     onSuccess: async () => {
       setReplacing(false);
       setFiles([]);

@@ -49,6 +49,8 @@ export const ModalContainer = ({
       }}
       onPointerDown={(event) => {
         pressedBackdrop.current = isBackdrop(event);
+        // Keep the active field as the return target of the confirmation dialog.
+        if (pressedBackdrop.current) event.preventDefault();
       }}
       onClick={(event) => {
         if (pressedBackdrop.current && isBackdrop(event)) close();

@@ -1,4 +1,4 @@
-import type { Request } from "@playwright/test";
+import type { Locator, Request } from "@playwright/test";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { test, expect, mockSession } from "./fixtures";
@@ -12,6 +12,28 @@ const replacement = {
   name: "updated.pdf",
   buffer: Buffer.concat([pdf.buffer, Buffer.from("\n")]),
 };
+async function rejectReplacement(
+  input: Locator,
+  submit: Locator,
+  scope: Locator,
+) {
+  await input.setInputFiles(replacement);
+  await expect(submit).toBeEnabled();
+  await input.setInputFiles([]);
+  await expect(submit).toBeEnabled();
+  await input.setInputFiles({
+    name: "bad.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("bad"),
+  });
+  await expect(
+    scope.getByText("Проверьте формат и размер файлов."),
+  ).toBeVisible();
+  await expect(scope.getByText(replacement.name)).toHaveCount(0);
+  await expect(submit).toBeDisabled();
+  await submit.evaluate((button) => (button as HTMLButtonElement).click());
+}
+
 async function multipart(request: Request, expected = pdf) {
   const form = await new Response(new Uint8Array(request.postDataBuffer()!), {
     headers: { "content-type": request.headers()["content-type"] },
@@ -86,6 +108,12 @@ for (const role of [1, 2, 3]) {
     await expect(
       page.getByText("Выберите непустой PDF до 10 МиБ"),
     ).toBeVisible();
+    await rejectReplacement(
+      input,
+      page.getByText("Отправить ответ"),
+      page.locator("article"),
+    );
+    expect(count).toBe(0);
     await input.setInputFiles(pdf);
     await page.getByText("Отправить ответ").click();
     await expect(page.getByText(/Отправлено/)).toBeVisible();
@@ -122,6 +150,16 @@ test("Администратор выбирает группу и скачива
   await dialog.getByPlaceholder("Название запроса").fill("Анкета");
   await dialog.getByPlaceholder(/Что нужно сделать/).fill("Заполните");
   await dialog.getByText("РИ-33, вечерняя", { exact: true }).click();
+  let posts = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith(root + "/admin")) posts++;
+  });
+  await rejectReplacement(
+    dialog.locator("input[type=file]"),
+    dialog.getByText("Опубликовать"),
+    dialog,
+  );
+  expect(posts).toBe(0);
   await dialog.locator("input[type=file]").setInputFiles(pdf);
   const created = { id: 8, title: "Анкета", description: "Заполните" };
   await page.route("**" + root + "/admin**", async (r) => {
@@ -133,6 +171,7 @@ test("Администратор выбирает группу и скачива
   await dialog.getByText("Опубликовать").click();
   await expect(page.getByText("Запрос опубликован")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Анкета" })).toBeVisible();
+  expect(posts).toBe(1);
 });
 test("Запрет управления и ошибка входящих", async ({ page }) => {
   await mockSession(page, 1);
@@ -491,4 +530,93 @@ test("Офлайн публикация не ставится в очередь 
     "Анкета",
   );
   expect(posts).toBe(0);
+});
+
+test("Назад из организаций возвращает страницу запросов и получателей", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.route("**" + root + "/admin?*", (r) => {
+    const n =
+      new URL(r.request().url()).searchParams.get("page") === "2" ? 7 : 1;
+    return r.fulfill({
+      json: {
+        total: 11,
+        items: [{ id: n, title: "Запрос " + n, description: "Подпишите" }],
+      },
+    });
+  });
+  await page.goto("/admin/documents");
+  await page.getByRole("button", { name: "Страница 2" }).click();
+  await expect(page.getByText("Запрос 7")).toBeVisible();
+  await page.getByText("Показать получателей").click();
+  await expect(page.getByText("РИ-33, вечерняя")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Управление", exact: true })
+    .getByText("Организации")
+    .click();
+  await expect(page).toHaveURL(/\/admin\/organizations$/);
+  await page.goBack();
+  await expect(page.getByText("РИ-33, вечерняя")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Страница 2" }),
+  ).toHaveAttribute("aria-current", "page");
+});
+
+for (const leave of [false, true])
+  test(
+    "Офлайн ответ без фонового PUT, уход " + leave,
+    async ({ page, context }) => {
+      await page.goto("/api/documents-qa");
+      if (leave) {
+        await page.goto("/profile");
+        await page.getByRole("link", { name: "Документы", exact: true }).click();
+      }
+      let puts = 0;
+      await page.route("**" + root + "/mine/7/response", async (r) => {
+        puts++;
+        await multipart(r.request());
+        await r.fulfill({ status: 204 });
+      });
+      const card = page.locator("article").first();
+      await card.locator("input[type=file]").setInputFiles(pdf);
+      await context.setOffline(true);
+      const send = card.getByText("Отправить ответ");
+      await send.click();
+      await expect(card.getByText(/Нет подключения/)).toBeVisible();
+      await expect(send).toBeEnabled();
+      if (leave) {
+        await page.goBack();
+        await expect(page).toHaveURL(/\/profile$/);
+      }
+      await context.setOffline(false);
+      await page.waitForFunction(() => navigator.onLine);
+      expect(puts).toBe(0);
+      if (!leave) {
+        await send.click();
+        await expect(card.getByText("Ответ отправлен")).toBeVisible();
+        expect(puts).toBe(1);
+      }
+    },
+  );
+
+test("Фон сохраняет прежний фокус, подтверждение замыкает Tab и Shift+Tab", async ({
+  page,
+}) => {
+  await page.goto("/api/documents-qa");
+  await page.goto("/admin/documents");
+  await page.getByText("Создать запрос").click();
+  const title = page.getByPlaceholder("Название запроса");
+  await title.fill("Заявление");
+  await page.mouse.click(3, 3);
+  const warning = page.getByRole("alertdialog");
+  const cancel = warning.getByText("Отмена");
+  const discard = warning.getByText("Не сохранять");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(discard).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(title).toBeFocused();
 });

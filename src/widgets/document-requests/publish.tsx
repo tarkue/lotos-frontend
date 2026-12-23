@@ -14,6 +14,7 @@ import { RadioButton, RadioGroup } from "@/src/shared/ui/radio";
 import { TextArea } from "@/src/shared/ui/textarea";
 import {
   PdfPicker,
+  OfflineDocumentError,
   errorMessage,
   pdfError,
 } from "@/src/features/document-requests/file";
@@ -168,8 +169,6 @@ const details = z
 
 type Values = z.infer<typeof details>;
 
-class OfflinePublication extends Error {}
-
 function revealError(node: HTMLParagraphElement | null) {
   node?.focus({ preventScroll: true });
   node?.scrollIntoView({ block: "nearest" });
@@ -202,10 +201,7 @@ export function Publish({
       title,
       description,
     }: Values) => {
-      if (!navigator.onLine)
-        throw new OfflinePublication(
-          "Нет подключения. Проверьте сеть и повторите публикацию.",
-        );
+      if (!navigator.onLine) throw new OfflineDocumentError();
       return documents.publish(
         {
           title: title.trim(),
@@ -218,7 +214,7 @@ export function Publish({
     },
     onSuccess: onPublished,
     onError: (error, values) => {
-      if (error instanceof OfflinePublication) return;
+      if (error instanceof OfflineDocumentError) return;
       if (values.audience === "groups") void groups.refetch();
     },
   });
@@ -396,9 +392,7 @@ export function Publish({
       </fieldset>
       {publish.isError && (
         <p ref={revealError} tabIndex={-1} role="alert" className="text-red">
-          {publish.error instanceof OfflinePublication
-            ? publish.error.message
-            : errorMessage(publish.error)}
+          {errorMessage(publish.error)}
         </p>
       )}
     </form>
