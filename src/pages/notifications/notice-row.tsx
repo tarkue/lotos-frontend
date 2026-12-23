@@ -23,32 +23,34 @@ export function NoticeRow({
   return (
     <li
       tabIndex={-1}
-      id={"notice-" + item.id}
-      className="scroll-mt-24 p-4 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary sm:p-6"
+      data-notice-id={item.id}
+      className="scroll-mt-24 p-4 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-primary sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-6"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dark-gray">
-        {!item.read_at && (
-          <span className="flex items-center gap-2 font-semibold text-primary">
-            <span className="size-2 rounded-full bg-primary" />
-            Новое
-          </span>
+      <div className="min-w-0 max-w-prose">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-dark-gray">
+          {!item.read_at && (
+            <span className="flex items-center gap-2 font-semibold text-primary">
+              <span className="size-2 rounded-full bg-primary" />
+              Новое
+            </span>
+          )}
+          <Timestamp value={item.created_at} />
+        </div>
+        <h2 className="mt-2 text-lg font-semibold [overflow-wrap:anywhere]">
+          {item.course_title}
+        </h2>
+        <p className="mt-1 [overflow-wrap:anywhere]">{item.message}</p>
+        {item.due_at && (
+          <p className="mt-2 text-sm font-semibold">
+            {item.kind === "session_reminder" ? "Начало" : "Срок сдачи"} ·{" "}
+            <Timestamp value={item.due_at} />
+          </p>
         )}
-        <Timestamp value={item.created_at} />
       </div>
-      <h2 className="mt-2 text-lg font-semibold [overflow-wrap:anywhere]">
-        {item.course_title}
-      </h2>
-      <p className="mt-1 [overflow-wrap:anywhere]">{item.message}</p>
-      {item.due_at && (
-        <p className="mt-2 text-sm font-semibold">
-          {item.kind === "session_reminder" ? "Начало" : "Срок сдачи"} ·{" "}
-          <Timestamp value={item.due_at} />
-        </p>
-      )}
       {!item.read_at && (
         <Button
           variant="muted"
-          className="mt-3"
+          className="mt-3 shrink-0 sm:mt-0"
           aria-disabled={busy}
           onClick={onRead}
           aria-label={"Прочитать: " + item.course_title}

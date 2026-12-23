@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/src/shared/libs/utils";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useModal } from "../context/hooks";
 
 export const ModalContainer = ({
@@ -21,7 +21,7 @@ export const ModalContainer = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedBackdrop = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     dialog.showModal();

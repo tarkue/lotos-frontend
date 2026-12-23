@@ -1,24 +1,19 @@
 import { api } from "@/src/shared/api";
+import type { Kind } from "./events";
+export { events, type Kind } from "./events";
 
-export const events = {
-  enrolled: "Зачисление на курс",
-  rejected: "Отклонение заявки",
-  material: "Новый материал",
-  test: "Новый тест",
-  result: "Результат теста",
-  test_deadline: "Срок сдачи теста",
-  homework: "Новое домашнее задание",
-  homework_deadline: "Срок сдачи задания",
-  review: "Проверка работы",
-  grade: "Оценка",
-  reply: "Ответ на комментарий",
-  reaction: "Реакция на комментарий",
-  session: "Новое занятие",
-  rescheduled: "Перенос занятия",
-  cancelled: "Отмена занятия",
-  session_reminder: "Напоминание о занятии",
-};
-export type Kind = keyof typeof events;
+const linkEvents = new EventTarget();
+
+export function notifyNoticeLink(userId: number) {
+  linkEvents.dispatchEvent(new Event(String(userId)));
+}
+
+export function onNoticeLink(userId: number, listener: () => void) {
+  const key = String(userId);
+  linkEvents.addEventListener(key, listener);
+  return () => linkEvents.removeEventListener(key, listener);
+}
+
 export type Channels = { in_app: boolean; email: boolean };
 export type Settings = Record<Kind, Channels>;
 export type Notice = {

@@ -8,21 +8,23 @@ const UNAUTHORIZED_LINKS = [
   },
 ] as const;
 
-const STUDENT_LINKS = [
-  ...UNAUTHORIZED_LINKS,
-  {
-    label: "Мои курсы",
-    href: Endpoint.MY_COURSES,
-  },
-  { label: "Объявления", href: Endpoint.FEED },
-  { label: "Аналитика", href: Endpoint.DASHBOARDS },
-  {
-    label: "Прогресс",
-    href: Endpoint.PROGRESS,
-  },
-] as const;
+const courseLinks = (href: Endpoint.MY_COURSES | Endpoint.CREATED_COURSES) =>
+  [
+    ...UNAUTHORIZED_LINKS,
+    {
+      label: "Мои курсы",
+      href,
+    },
+    { label: "Объявления", href: Endpoint.FEED },
+    { label: "Аналитика", href: Endpoint.DASHBOARDS },
+    {
+      label: "Прогресс",
+      href: Endpoint.PROGRESS,
+    },
+  ] as const;
 
-const TEACHER_LINKS = STUDENT_LINKS;
+const STUDENT_LINKS = courseLinks(Endpoint.MY_COURSES);
+const TEACHER_LINKS = courseLinks(Endpoint.CREATED_COURSES);
 
 const ADMIN_LINKS = [
   ...TEACHER_LINKS,

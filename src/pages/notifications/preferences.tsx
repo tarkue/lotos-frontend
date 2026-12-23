@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { NoticeContext } from "./notice-context";
+import { useContext, useRef } from "react";
 import {
   events,
   noticeKeys,
-  notices,
   type Settings,
   type Kind,
   type Channels,
@@ -22,6 +22,7 @@ function ChannelRow({
   channels: Channels;
   userId: number;
 }) {
+  const notices = useContext(NoticeContext);
   const client = useQueryClient();
   const key = noticeKeys(userId).settings;
   const inputs = useRef<
@@ -50,9 +51,15 @@ function ChannelRow({
     ? { ...channels, [save.variables.channel]: save.variables.checked }
     : channels;
   return (
-    <fieldset className="min-w-0 p-4 sm:px-6">
+    <fieldset
+      className="min-w-0 scroll-mt-(--header-height) px-4 py-3 sm:px-6"
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible"))
+          event.currentTarget.scrollIntoView({ block: "nearest" });
+      }}
+    >
       <legend className="sr-only">{events[kind]}</legend>
-      <div className="grid items-center gap-2 sm:grid-cols-[1fr_16rem]">
+      <div className="grid items-center gap-2 sm:grid-cols-[1fr_45%]">
         <span aria-hidden className="font-semibold">
           {events[kind]}
         </span>
@@ -107,6 +114,7 @@ export function Preferences({
   userId: number;
   active: boolean;
 }) {
+  const notices = useContext(NoticeContext);
   const description = useRef<HTMLParagraphElement>(null);
   const settings = useQuery({
     queryKey: noticeKeys(userId).settings,

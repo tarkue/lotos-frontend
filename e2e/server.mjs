@@ -69,6 +69,7 @@ createServer((req, res) => {
     teacher ||
     admin ||
     [
+      "Bearer student-pages",
       "Bearer signed-in",
       "Bearer access_token-test",
       "Bearer new-access",
@@ -78,6 +79,42 @@ createServer((req, res) => {
     req.headers.authorization === "Bearer versions-demo"
   )
     return versionsFixture(req, res, send, pathname);
+  // The dashboard links to course 42. Course 43 has only a public preview.
+  if (req.method === "GET" && /^\/api\/(public\/courses|teacher\/courses|students\/my-courses)\/4[23]$/.test(pathname)) {
+    const id = Number(pathname.split("/").pop());
+    const course = { id, title: "Алгебра и начала математического анализа", description: "Учебный курс",
+      img_url: null, created_at: "2026-01-01T00:00:00Z" };
+    if (pathname.includes("/public/")) return send(200, course);
+    if (!authorized) return send(401, { detail: "Not authenticated" });
+    if (pathname.includes("/teacher/")) {
+      if (!admin && (!teacher || id !== 42)) return send(403, { detail: "Access denied" });
+      return send(200, { ...course, modules: [] });
+    }
+    return send(200, { ...course, modules: [], overall_progress: 70, completed_materials: 7, total_materials: 10 });
+  }
+  // Local SSR fixtures for the role-specific destinations in the header.
+  if (pathname === "/api/admin/users" && req.method === "GET") {
+    if (!admin) return send(authorized ? 403 : 401, { detail: "Admin role required" });
+    if (new URL(req.url, process.env.SERVER_API_URL).searchParams.get("role") !== "teacher")
+      return send(404, { detail: "No fixture for this role" });
+    return send(200, { users: [], total: 0, page: 1, page_size: 20, total_pages: 0 });
+  }
+  if (req.method === "GET" && (pathname === "/api/teacher/courses" || pathname === "/api/students/my-courses")) {
+    if (!authorized) return send(401, { detail: "Not authenticated" });
+    if (pathname === "/api/teacher/courses" && !teacher && !admin)
+      return send(403, { detail: "Teacher or admin role required" });
+    if (req.headers.authorization === "Bearer student-pages") {
+      const page = Number(new URL(req.url, process.env.SERVER_API_URL).searchParams.get("page") || 1);
+      const courses = Array.from({ length: 21 }, (_, index) => ({
+        id: index + 1, title: "Семинар " + (index + 1), description: null,
+        img_url: null, created_at: "2026-01-01T00:00:00Z", progress_percentage: 0,
+        completed_lessons: 0, completed_tests: 0, completed_homework: 0,
+        total_lessons: 0, total_tests: 0, total_homework: 0,
+      })).slice((page - 1) * 20, page * 20);
+      return send(200, { courses, total: 21, page, page_size: 20, total_pages: 2 });
+    }
+    return send(200, { courses: [], total: 0, page: 1, page_size: 20, total_pages: 0 });
+  }
   if (pathname === "/api/users/profile" && authorized) {
     return send(200, {
       id: 1,

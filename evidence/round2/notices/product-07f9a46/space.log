@@ -1,0 +1,14 @@
+320 - group "Оценка":
+  - text: Оценка
+  - checkbox "В Лотосе" [checked]
+  - text: В Лотосе
+  - checkbox "Почта" [checked]
+  - text: Почта
+  - status: Сохранено Почта
+1440 - group "Оценка":
+  - text: Оценка
+  - checkbox "В Лотосе" [checked]
+  - text: В Лотосе
+  - checkbox "Почта"
+  - text: Почта
+  - status: Сохранено Почта

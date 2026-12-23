@@ -1,4 +1,5 @@
 "use client";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { Download } from "lucide-react";
@@ -177,6 +178,11 @@ export function Workspace() {
   return (
     <>
       <CourseLink course={course} title={info.data?.title} />
+      <TeacherCourseSidebar
+        courseId={course}
+        ready={lessons.isSuccess}
+        title={info.data?.title}
+      />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl md:text-3xl font-semibold">Журнал курса</h1>
         <div

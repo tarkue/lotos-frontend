@@ -80,7 +80,13 @@ export const Create = () => {
     });
   };
   return (
-    <Button variant="ghost" size="small" onClick={handle}>
+    <Button
+      aria-label="Назначить преподавателя"
+      className="min-h-11 min-w-11"
+      variant="ghost"
+      size="small"
+      onClick={handle}
+    >
       <Icon glyph="add" color="dark-gray" />
     </Button>
   );

@@ -3,19 +3,19 @@ import { useSearchParamSetter } from "@/src/shared/hooks/search-param-setter";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useOptimistic } from "react";
 
 export const QuerySearch = ({ alias = "q" }: { alias?: string }) => {
   const searchParams = useSearchParams();
   const setSearchParam = useSearchParamSetter();
-  const defaultValue = searchParams?.get(alias);
-  const [searchValue, setSearchValue] = useState<string>(
-    defaultValue ? defaultValue : "",
+  const [searchValue, setSearchValue] = useOptimistic(
+    searchParams?.get(alias) ?? "",
   );
-
   const handle = (value: string) => {
-    setSearchParam(alias, value);
-    setSearchValue(value);
+    startTransition(() => {
+      setSearchValue(value);
+      setSearchParam(alias, value);
+    });
   };
 
   return (

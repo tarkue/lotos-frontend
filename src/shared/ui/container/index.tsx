@@ -16,7 +16,7 @@ export const Container = ({
   return (
     <Comp
       className={cn(
-        "flex w-full m-0 mx-auto px-2.5 md:px-0",
+        "flex min-w-0 w-full m-0 mx-auto px-2.5 md:px-0",
         variant === "large" && "max-w-[1100px]",
         variant === "small" && "max-w-[900px]",
         className,

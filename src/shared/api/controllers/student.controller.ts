@@ -124,12 +124,14 @@ export class StudentClient extends BaseClient {
 
   // My Courses
   async getMyCourses(options?: {
+    page?: number;
     accessToken?: string;
   }): Promise<MyCoursesResponseDTO> {
     return await this.get(
       "/students/my-courses",
       options
         ? {
+            params: { page: options.page },
             headers: {
               Authorization: `Bearer ${options.accessToken}`,
             },

@@ -3,16 +3,19 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { noticeKeys, notices } from "@/src/entity/notice";
+import { useContext, useEffect, useRef, useState } from "react";
+import { NoticeContext } from "./notice-context";
+import { noticeKeys } from "@/src/entity/notice";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { NoticeCheckbox } from "./notice-checkbox";
 import { Button } from "@/src/shared/ui/button";
 import { NoticeRow } from "./notice-row";
 
 export function Inbox({ userId }: { userId: number }) {
+  const notices = useContext(NoticeContext);
   const client = useQueryClient();
   const keys = noticeKeys(userId);
+  const list = useRef<HTMLUListElement>(null);
   const filter = useRef<HTMLInputElement>(null);
   const focus = useRef<{
     anchor: Element | null;
@@ -44,7 +47,11 @@ export function Inbox({ userId }: { userId: number }) {
       intent.target === "more"
         ? query.data?.pages.at(-1)?.items[0]?.id
         : intent.target;
-    (document.getElementById("notice-" + target) ?? filter.current)?.focus();
+    (
+      list.current?.querySelector<HTMLElement>(
+        `[data-notice-id="${target}"]`,
+      ) ?? filter.current
+    )?.focus();
   }, [query.data, query.isFetching, query.isError]);
   const read = useMutation({
     mutationFn: notices.read,
@@ -70,7 +77,7 @@ export function Inbox({ userId }: { userId: number }) {
   }
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
         <div className="flex min-h-11 items-center">
           <NoticeCheckbox
             field="Только непрочитанные"
@@ -115,7 +122,10 @@ export function Inbox({ userId }: { userId: number }) {
           {only ? "Непрочитанных нет" : "Уведомлений пока нет"}
         </p>
       )}
-      <ul className="divide-y divide-base-border rounded-2xl bg-white">
+      <ul
+        ref={list}
+        className="divide-y divide-base-border rounded-2xl bg-white"
+      >
         {items.map((item) => (
           <NoticeRow
             key={item.id}

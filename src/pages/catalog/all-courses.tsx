@@ -53,7 +53,7 @@ export default async function AllCoursePage({
         <AllCoursesActions />
       </div>
       <div className="w-full gap-4 flex flex-col">
-        <AllCourseList courses={courses} />
+        <AllCourseList courses={courses} search={q} />
       </div>
       <QueryPagination total={total_pages} />
     </div>

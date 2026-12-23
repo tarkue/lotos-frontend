@@ -1,12 +1,16 @@
 import { api } from "@/src/shared/api";
 import { PaginatedCoursesResponseDTO } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
+import {
+  loadRestrictedPage,
+  sfwr,
+} from "@/src/shared/libs/server-fetch-with-refresh";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { ProgressTeacherSidebar } from "@/src/widgets/progress-sidebar";
 import { ProgressTeacherTable } from "@/src/widgets/progress-table/teacher";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export async function fetchMyCourses(search?: string) {
@@ -21,7 +25,8 @@ export async function fetchCourseProgress(
   slug: string,
   page?: string,
 ) {
-  if (!slug && courses.total > 0) {
+  if (!slug && !courses.courses.length) return null;
+  if (!slug) {
     redirect(formatEndpoint(Endpoint.PROGRESS_COURSE, [courses.courses[0].id]));
   }
 
@@ -43,13 +48,29 @@ export default async function ProgressTeacherPage({
 }) {
   const slug = await params;
   const { p } = await searchParams;
-  const courses = await fetchMyCourses();
-
-  const progress = await fetchCourseProgress(courses, slug?.slug, p);
+  const result = await loadRestrictedPage(async () => {
+    const courses = await fetchMyCourses();
+    const progress = await fetchCourseProgress(courses, slug?.slug, p);
+    return { courses, progress };
+  });
+  if (!result)
+    return (
+      <Container component="main" className="flex flex-col gap-3 py-9">
+        <Typography.Heading>Общий прогресс</Typography.Heading>
+        <p role="alert">Нет доступа к прогрессу учеников.</p>
+        <Link
+          className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
+          href={Endpoint.ALL_COURSES}
+        >
+          В каталог курсов
+        </Link>
+      </Container>
+    );
+  const { courses, progress } = result;
 
   return (
     <>
-      <ProgressTeacherSidebar courses={courses.courses} />
+      {progress && <ProgressTeacherSidebar courses={courses.courses} />}
       <Container
         component="main"
         variant="large"
@@ -60,11 +81,22 @@ export default async function ProgressTeacherPage({
             Общий прогресс
           </Typography.Heading>
           <Typography.Body className="text-light-gray">
-            Просматривайте информацию о прохождении каждого курса, проходимого
-            вами.
+            Следите за прогрессом учеников на ваших курсах.
           </Typography.Body>
         </div>
-        <ProgressTeacherTable data={progress} />
+        {progress ? (
+          <ProgressTeacherTable data={progress} />
+        ) : (
+          <p>
+            Пока нет курсов для просмотра прогресса.{" "}
+            <Link
+              className="inline-flex min-h-11 items-center self-start text-primary-hover underline"
+              href={Endpoint.CREATED_COURSES}
+            >
+              Мои курсы
+            </Link>
+          </p>
+        )}
       </Container>
     </>
   );
