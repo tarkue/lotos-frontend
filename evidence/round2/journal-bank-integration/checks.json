@@ -1,0 +1,2489 @@
+{
+  "git": {
+    "audit": [
+      {
+        "m": "53d9bb7",
+        "parents": "fa8333a c81dab2",
+        "base": "16fa8ffe9b91c7787edc910d149ee3bb9ccf93eb",
+        "unchanged": 759,
+        "left": 111,
+        "right": 584,
+        "both": [
+          "e2e/server.mjs",
+          "src/pages/journal/index.tsx"
+        ],
+        "unexpected": []
+      },
+      {
+        "m": "68fd6d8",
+        "parents": "53d9bb7 0e20c5b",
+        "base": "cc3d82e692f28127606ed13d9a695a4dc1b72617",
+        "unchanged": 607,
+        "left": 841,
+        "right": 328,
+        "both": [
+          "src/pages/bank/index.tsx"
+        ],
+        "unexpected": []
+      }
+    ],
+    "foundation": {
+      "touched": 195,
+      "changes": [
+        "e2e/server.mjs",
+        "src/pages/bank/index.tsx",
+        "src/pages/journal/index.tsx"
+      ]
+    },
+    "proof": [
+      {
+        "name": "journal",
+        "id": "fa8333a",
+        "files": 102,
+        "hashes": [
+          "20f867e7d46c79657db5d5865aa2efb7c58ebaf2",
+          "20f867e7d46c79657db5d5865aa2efb7c58ebaf2"
+        ],
+        "refs": 59,
+        "missing": []
+      },
+      {
+        "name": "bank",
+        "id": "0e20c5b",
+        "files": 319,
+        "hashes": [
+          "32faa4402af80637b1e13e284d6a6e165075540a",
+          "32faa4402af80637b1e13e284d6a6e165075540a"
+        ],
+        "refs": 96,
+        "missing": []
+      },
+      {
+        "name": "foundation",
+        "id": "c81dab2",
+        "files": 147,
+        "hashes": [
+          "c1f8696f6003205de7dee76f0ceaf565fe816897",
+          "c1f8696f6003205de7dee76f0ceaf565fe816897"
+        ],
+        "refs": 118,
+        "missing": []
+      }
+    ]
+  },
+  "browser": "Orca Browser",
+  "profile": "isolated",
+  "baseUrl": "http://127.0.0.1:3514",
+  "states": {
+    "journal-320-start": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-320-open": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1270
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-escape": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-320-self": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-320-course": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": true,
+      "document": [
+        320,
+        1087
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-return": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-320-return-open": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1270
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-link": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": true,
+      "document": [
+        320,
+        1087
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-browser": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-1440-start": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "journal-1440-course": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "journal-1440-return": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "journal-1440-link": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "journal-1440-browser": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814?section=grades",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-320-start": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-320-open": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1151
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "bank-320-escape": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-320-self": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-320-course": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": true,
+      "document": [
+        320,
+        1087
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/811",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "bank-320-return": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-320-return-open": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1151
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "bank-320-link": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": true,
+      "document": [
+        320,
+        1087
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/811",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "bank-320-browser": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-1440-start": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-1440-course": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/811",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-1440-return": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-1440-link": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/811",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-1440-browser": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "expanded": "false",
+      "focus": "BODY",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 1,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    }
+  },
+  "errors": {},
+  "centers": {
+    "journal-320": [
+      {
+        "height": 44,
+        "hit": "← К курсу География",
+        "name": "← К курсу География",
+        "ownCenter": true,
+        "width": 176.984375,
+        "x": 106.4921875,
+        "y": 407
+      },
+      {
+        "height": 44,
+        "hit": "Журнал курса",
+        "name": "Журнал курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 103
+      },
+      {
+        "height": 44,
+        "hit": "О курсе",
+        "name": "О курсе",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 151
+      },
+      {
+        "height": 44,
+        "hit": "Журнал курса",
+        "name": "Журнал курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 199
+      },
+      {
+        "height": 44,
+        "hit": "Банк вопросов",
+        "name": "Банк вопросов",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 247
+      },
+      {
+        "height": 44,
+        "hit": "Версии курса",
+        "name": "Версии курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 295
+      },
+      {
+        "height": 44,
+        "hit": "Настройки курса",
+        "name": "Настройки курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 343
+      }
+    ],
+    "journal-1440": [
+      {
+        "height": 44,
+        "hit": "← К курсу География",
+        "name": "← К курсу География",
+        "ownCenter": true,
+        "width": 176.984375,
+        "x": 437.4921875,
+        "y": 131
+      },
+      {
+        "height": 44,
+        "hit": "О курсе",
+        "name": "О курсе",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 155
+      },
+      {
+        "height": 44,
+        "hit": "Журнал курса",
+        "name": "Журнал курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 203
+      },
+      {
+        "height": 44,
+        "hit": "Банк вопросов",
+        "name": "Банк вопросов",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 251
+      },
+      {
+        "height": 44,
+        "hit": "Версии курса",
+        "name": "Версии курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 299
+      },
+      {
+        "height": 44,
+        "hit": "Настройки курса",
+        "name": "Настройки курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 347
+      }
+    ],
+    "bank-320": [
+      {
+        "height": 44,
+        "hit": "← К курсу География",
+        "name": "← К курсу География",
+        "ownCenter": true,
+        "width": 176.984375,
+        "x": 106.4921875,
+        "y": 407
+      },
+      {
+        "height": 44,
+        "hit": "Банк вопросов",
+        "name": "Банк вопросов",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 103
+      },
+      {
+        "height": 44,
+        "hit": "О курсе",
+        "name": "О курсе",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 151
+      },
+      {
+        "height": 44,
+        "hit": "Журнал курса",
+        "name": "Журнал курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 199
+      },
+      {
+        "height": 44,
+        "hit": "Банк вопросов",
+        "name": "Банк вопросов",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 247
+      },
+      {
+        "height": 44,
+        "hit": "Версии курса",
+        "name": "Версии курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 295
+      },
+      {
+        "height": 44,
+        "hit": "Настройки курса",
+        "name": "Настройки курса",
+        "ownCenter": true,
+        "width": 287,
+        "x": 159.5,
+        "y": 343
+      }
+    ],
+    "bank-1440": [
+      {
+        "height": 44,
+        "hit": "← К курсу География",
+        "name": "← К курсу География",
+        "ownCenter": true,
+        "width": 176.984375,
+        "x": 437.4921875,
+        "y": 131
+      },
+      {
+        "height": 44,
+        "hit": "О курсе",
+        "name": "О курсе",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 155
+      },
+      {
+        "height": 44,
+        "hit": "Журнал курса",
+        "name": "Журнал курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 203
+      },
+      {
+        "height": 44,
+        "hit": "Банк вопросов",
+        "name": "Банк вопросов",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 251
+      },
+      {
+        "height": 44,
+        "hit": "Версии курса",
+        "name": "Версии курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 299
+      },
+      {
+        "height": 44,
+        "hit": "Настройки курса",
+        "name": "Настройки курса",
+        "ownCenter": true,
+        "width": 300,
+        "x": 166,
+        "y": 347
+      }
+    ]
+  },
+  "additional": {
+    "journal-320-denied": {
+      "activeCount": 0,
+      "activeVisible": false,
+      "alerts": [
+        "Нет доступа к журналу"
+      ],
+      "asides": 0,
+      "backLinks": [
+        [
+          "← К курсу №814",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        706
+      ],
+      "focus": "BODY",
+      "h1": [
+        "Нет доступа к журналу"
+      ],
+      "items": [],
+      "matchesURL": false,
+      "navs": 0,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-1440-denied": {
+      "activeCount": 0,
+      "activeVisible": false,
+      "alerts": [
+        "Нет доступа к журналу"
+      ],
+      "asides": 0,
+      "backLinks": [
+        [
+          "← К курсу №814",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": false,
+      "document": [
+        1440,
+        900
+      ],
+      "focus": "BODY",
+      "h1": [
+        "Нет доступа к журналу"
+      ],
+      "items": [],
+      "matchesURL": false,
+      "navs": 0,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": false
+    },
+    "journal-320-mouse": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1270
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-retry": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1270
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "journal-320-mouse-self": {
+      "active": "Журнал курса",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/814"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1030
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Журнал курса",
+      "h1": [
+        "Журнал курса"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/journal/814",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Журнал курса",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "journal-1440-retry": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/814"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/814"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/814"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/814"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/814/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/814",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    },
+    "bank-320-mouse": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        1151
+      ],
+      "expanded": "true",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": true
+    },
+    "bank-320-mouse-self": {
+      "active": "Банк вопросов",
+      "activeCount": 1,
+      "activeVisible": false,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [
+        [
+          "← К курсу География",
+          "/catalog/courses/811"
+        ]
+      ],
+      "coarse": true,
+      "document": [
+        320,
+        911
+      ],
+      "expanded": "false",
+      "focus": "Разделы курса, Банк вопросов",
+      "h1": [
+        "Банк вопросов"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/bank/811",
+      "scrollY": 0,
+      "trigger": "Разделы курса, Банк вопросов",
+      "triggerFocus": true,
+      "triggerVisible": true,
+      "triggers": 1,
+      "viewport": [
+        320,
+        640
+      ],
+      "visible": false
+    },
+    "bank-1440-retry": {
+      "active": "О курсе",
+      "activeCount": 1,
+      "activeVisible": true,
+      "alerts": [],
+      "ariaCurrent": "page",
+      "asides": 1,
+      "backLinks": [],
+      "coarse": false,
+      "document": [
+        1440,
+        907
+      ],
+      "focus": "BODY",
+      "h1": [
+        "О курсе"
+      ],
+      "items": [
+        [
+          "О курсе",
+          "/catalog/courses/811"
+        ],
+        [
+          "Журнал курса",
+          "/catalog/journal/811"
+        ],
+        [
+          "Банк вопросов",
+          "/catalog/bank/811"
+        ],
+        [
+          "Версии курса",
+          "/catalog/versions/811"
+        ],
+        [
+          "Настройки курса",
+          "/catalog/courses/811/settings/about"
+        ]
+      ],
+      "matchesURL": true,
+      "navs": 1,
+      "path": "/catalog/courses/811",
+      "scrollY": 0,
+      "triggerFocus": false,
+      "triggerVisible": false,
+      "triggers": 0,
+      "viewport": [
+        1440,
+        900
+      ],
+      "visible": true
+    }
+  },
+  "hover": [
+    {
+      "x": 437,
+      "y": 131,
+      "devicePixelRatio": 1,
+      "height": 900,
+      "hovered": [
+        "← К курсу География"
+      ],
+      "location": "/catalog/journal/814",
+      "target": "← К курсу География",
+      "width": 1440
+    },
+    {
+      "x": 437,
+      "y": 131,
+      "devicePixelRatio": 1,
+      "height": 900,
+      "hovered": [
+        "← К курсу География"
+      ],
+      "location": "/catalog/bank/811",
+      "target": "← К курсу География",
+      "width": 1440
+    }
+  ],
+  "png": {
+    "bank-1440-course.png": [
+      2880,
+      1814
+    ],
+    "bank-1440-return.png": [
+      2880,
+      1800
+    ],
+    "bank-1440-start.png": [
+      2880,
+      1800
+    ],
+    "bank-320-course.png": [
+      640,
+      2174
+    ],
+    "bank-320-open.png": [
+      640,
+      2302
+    ],
+    "bank-320-return.png": [
+      640,
+      1822
+    ],
+    "bank-320-start.png": [
+      640,
+      1822
+    ],
+    "journal-1440-browser.png": [
+      2880,
+      1800
+    ],
+    "journal-1440-course.png": [
+      2880,
+      1814
+    ],
+    "journal-1440-denied.png": [
+      2880,
+      1800
+    ],
+    "journal-1440-return.png": [
+      2880,
+      1800
+    ],
+    "journal-1440-start.png": [
+      2880,
+      1800
+    ],
+    "journal-320-course.png": [
+      640,
+      2174
+    ],
+    "journal-320-denied.png": [
+      640,
+      1412
+    ],
+    "journal-320-open.png": [
+      640,
+      2540
+    ],
+    "journal-320-return.png": [
+      640,
+      2060
+    ],
+    "journal-320-start.png": [
+      640,
+      2060
+    ]
+  }
+}
