@@ -295,11 +295,11 @@ function Workspace({ course }: { course: number }) {
                   checked={checked}
                   disabled={!checked && selected.length >= 500}
                   toggle={() =>
-                    setSelected(
-                      checked
-                        ? selected.filter((q) => q.id !== item.id)
-                        : [...selected, item],
-                    )
+                    setSelected((current) => {
+                      if (current.some((q) => q.id === item.id))
+                        return current.filter((q) => q.id !== item.id);
+                      return current.length < 500 ? [...current, item] : current;
+                    })
                   }
                   edit={() => {
                     setEdit(item);
