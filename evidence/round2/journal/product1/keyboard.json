@@ -1,0 +1,159 @@
+{
+  "tabPath": [
+    "Меню",
+    "Уведомления",
+    "Мой профиль",
+    "Разделы курса, Журнал курса"
+  ],
+  "mobileMenuFocus": {
+    "tag": "BUTTON",
+    "label": "Разделы курса, Журнал курса",
+    "outline": "1px auto rgb(0, 95, 204)",
+    "color": "rgb(29, 78, 216)",
+    "bg": "rgb(239, 246, 255)",
+    "focusVisible": true,
+    "top": 81,
+    "width": 287,
+    "height": 44
+  },
+  "firstLink": {
+    "tag": "A",
+    "label": "О курсе",
+    "outline": "1px auto rgb(29, 78, 216)",
+    "color": "rgb(92, 92, 92)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "focusVisible": true,
+    "top": 129,
+    "width": 287,
+    "height": 44
+  },
+  "menuReturn": {
+    "tag": "BUTTON",
+    "label": "Разделы курса, Журнал курса",
+    "outline": "1px auto rgb(0, 95, 204)",
+    "color": "rgb(29, 78, 216)",
+    "bg": "rgb(239, 246, 255)",
+    "focusVisible": true,
+    "top": 81,
+    "width": 287,
+    "height": 44
+  },
+  "bulkOpened": {
+    "tag": "BUTTON",
+    "label": "Отмена",
+    "outline": "2px solid rgb(42, 42, 42)",
+    "color": "rgb(42, 42, 42)",
+    "bg": "rgb(255, 255, 255)",
+    "focusVisible": true,
+    "top": 397,
+    "width": 107.234375,
+    "height": 44
+  },
+  "bulkConfirm": {
+    "tag": "BUTTON",
+    "label": "Подтвердить",
+    "outline": "2px solid rgb(255, 255, 255)",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(37, 99, 235)",
+    "focusVisible": true,
+    "top": 449,
+    "width": 153.3125,
+    "height": 44
+  },
+  "bulkSaved": {
+    "tag": "BODY",
+    "label": "Журнал курса\n← К курсу География\nЖурнал курса\nЗанятия\nОценки\nИсто",
+    "outline": "3px none rgb(42, 42, 42)",
+    "color": "rgb(42, 42, 42)",
+    "bg": "rgb(240, 242, 245)",
+    "focusVisible": false,
+    "top": 0,
+    "width": 320,
+    "height": 750
+  },
+  "bulkNextTab": {
+    "tag": "BUTTON",
+    "label": "Изменить · Ирина Ли №9 · Океаны Земли №1",
+    "outline": "2px solid rgb(42, 42, 42)",
+    "color": "rgb(42, 42, 42)",
+    "bg": "rgb(247, 247, 247)",
+    "focusVisible": true,
+    "top": 706,
+    "width": 125,
+    "height": 44
+  },
+  "gradeOpen": {
+    "tag": "INPUT",
+    "label": "",
+    "outline": "0px none rgb(42, 42, 42)",
+    "color": "rgb(42, 42, 42)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "focusVisible": true,
+    "top": 251,
+    "width": 4.203125,
+    "height": 24
+  },
+  "gradeReturn": {
+    "tag": "BUTTON",
+    "label": "Новая оценка",
+    "outline": "2px solid rgb(255, 255, 255)",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(37, 99, 235)",
+    "focusVisible": true,
+    "top": 316,
+    "width": 159.171875,
+    "height": 44
+  },
+  "saveFocus": {
+    "tag": "BUTTON",
+    "label": "Сохранить",
+    "outline": "2px solid rgb(255, 255, 255)",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(37, 99, 235)",
+    "focusVisible": true,
+    "top": 534,
+    "width": 130.71875,
+    "height": 44
+  },
+  "gradeSaved": {
+    "tag": "BUTTON",
+    "label": "Новая оценка",
+    "outline": "2px solid rgb(255, 255, 255)",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(37, 99, 235)",
+    "focusVisible": true,
+    "top": 316,
+    "width": 159.171875,
+    "height": 44
+  },
+  "backSelection": "Занятия",
+  "addIdle": {
+    "bg": "rgb(37, 99, 235)",
+    "color": "rgb(255, 255, 255)"
+  },
+  "addHover": {
+    "bg": "rgb(37, 99, 235)",
+    "color": "rgb(255, 255, 255)"
+  },
+  "unsaved": [
+    "кВыберите ученикаЗанятиеБез занятияБаллы (0–100)КомментарийОтменаСохранитьНесохранённые измененияСохранить изменения перед закрытием?ОтменаНе сохранятьСохранить"
+  ],
+  "retained": "Черновик",
+  "discardFocus": {
+    "tag": "BUTTON",
+    "label": "Новая оценка",
+    "outline": "3px none rgb(255, 255, 255)",
+    "color": "rgb(255, 255, 255)",
+    "bg": "rgb(37, 99, 235)",
+    "focusVisible": false,
+    "top": 297,
+    "width": 159.171875,
+    "height": 44
+  },
+  "zoom": {
+    "layout": 320,
+    "visual": 160,
+    "factor": 2
+  },
+  "deniedReturn": "http://127.0.0.1:3614/catalog/courses/814"
+}

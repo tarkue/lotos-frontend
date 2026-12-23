@@ -1,0 +1,6 @@
+register AXFocusedUIElementChanged 0
+register AXLiveRegionChanged 0
+READY
+AXFocusedUIElementChanged AXButton Отметить оставшихся (2) · Океаны Земли №1 Отметить оставшихся (2) · Океаны Земли №1
+AXFocusedUIElementChanged AXButton Подтвердить
+AXFocusedUIElementChanged AXApplicationStatus Отмечено на странице ·  3  из   3
