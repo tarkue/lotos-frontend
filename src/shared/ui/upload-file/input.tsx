@@ -150,7 +150,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       <div className="flex min-w-0 flex-col gap-3 w-full">
         <div
           className={cn(
-            "flex flex-col gap-3 items-center justify-center border-light-gray min-h-[200px] p-3 text-center focus:ring-2 focus:ring-primary focus:ring-offset-2 hover:border-primary rounded-3xl bg-base-raised relative border border-dashed cursor-pointer transition-colors",
+            "flex flex-col gap-1 items-center justify-center border-base-border p-3 text-center focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 hover:border-primary rounded-xl bg-base-raised relative border border-dashed cursor-pointer transition-colors",
             isDragging && "bg-base-primary/10 border-base-primary",
             isValid === false && "border-error",
             className,
@@ -183,10 +183,17 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             onChange={handleInputChange}
             {...props}
           />
-          <Typography.Body className="text-dark-gray">
-            Перетащите файлы, нажмите для выбора или просто вставьте
-          </Typography.Body>
-          <span id={hintId} className="text-sm text-dark-gray break-all">
+          <span className="py-2.5 font-semibold text-primary">
+            Выбрать файл
+            <span className="hidden sm:inline font-normal text-dark-gray">
+              {" "}
+              или перетащите сюда
+            </span>
+          </span>
+          <span
+            id={hintId}
+            className="text-sm text-dark-gray text-balance [overflow-wrap:anywhere]"
+          >
             {formatHint ?? (accept && `Допустимые форматы: ${accept}`)}
           </span>
         </div>
@@ -197,7 +204,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           </p>
         )}
         {files.length > 0 && (
-          <div className="flex flex-col gap-0 w-full pt-">
+          <div className="flex flex-col w-full">
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
@@ -218,6 +225,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
                   onClick={() => removeFile(index)}
                   variant="ghost"
                   size="small"
+                  className="shrink-0 any-pointer-coarse:size-11"
                 >
                   <Icon glyph="close" size="20" color="black" />
                 </Button>

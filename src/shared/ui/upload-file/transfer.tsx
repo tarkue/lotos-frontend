@@ -5,7 +5,12 @@ export type Transfer = {
   name: string;
   percent: number;
   phase:
-    "Подготовка" | "Загрузка" | "На паузе" | "Проверка" | "Отмена" | "Ошибка";
+    | "Подготовка"
+    | "Загрузка"
+    | "На паузе"
+    | "Проверка"
+    | "Отмена"
+    | "Ошибка";
   error?: string;
   retry?: boolean;
   cancelFailed?: boolean;
@@ -53,6 +58,8 @@ export function TransferRow({
       ) : (
         <p role="status" className="text-sm text-dark-gray">
           {phase}
+          {phase === "На паузе" &&
+            ". После перезагрузки выберите тот же файл в этой вкладке."}
         </p>
       )}
       <div className="flex flex-wrap gap-2">

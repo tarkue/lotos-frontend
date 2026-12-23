@@ -146,14 +146,16 @@ export default async function CourseSettingsPage({
           </div>
         </div>
       </div>
-      <CourseTeacherList teachers={teachers} course={course} />
-      <ApplicationList
-        applications={applications.applications}
-        total={applications.total}
-        page={applications.page}
-        pageSize={applications.page_size}
-      />
-      <UserListForDelete users={users.students} course={course} />
+      <div className="contents [&_td[colspan]]:text-dark-gray">
+        <CourseTeacherList teachers={teachers} course={course} />
+        <ApplicationList
+          applications={applications.applications}
+          total={applications.total}
+          page={applications.page}
+          pageSize={applications.page_size}
+        />
+        <UserListForDelete users={users.students} course={course} />
+      </div>
     </>
   );
 }

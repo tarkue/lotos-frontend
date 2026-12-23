@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { FileImage } from "@/src/shared/ui/private-file";
 import { Button } from "@/src/shared/ui/button";
 import {
   uploadFailure,
@@ -16,17 +17,29 @@ import {
 } from "@/src/shared/ui/upload-file";
 
 function size(bytes: number) {
-  return bytes < 1048576
-    ? Math.floor(bytes / 1024) + " КиБ"
-    : Math.floor(bytes / 1048576) + " МиБ";
+  const [unit, divisor] =
+    bytes < 1024
+      ? (["Б", 1] as const)
+      : bytes < 1048576
+        ? (["КиБ", 1024] as const)
+        : (["МиБ", 1048576] as const);
+  return (
+    <span className="whitespace-nowrap">
+      {(Math.floor((bytes * 100) / divisor) / 100).toLocaleString("ru-RU", {
+        useGrouping: false,
+      })}{" "}
+      {unit}
+    </span>
+  );
 }
 
 export function Quota({ quota }: { quota: StorageQuota }) {
   return (
-    <p className="text-sm text-dark-gray">
+    <p role="status" className="text-sm text-dark-gray">
       Доступно {size(quota.available_bytes)} из {size(quota.limit_bytes)}
-      {quota.reserved_bytes > 0 &&
-        ` · резерв ${size(quota.reserved_bytes)} уже учтён`}
+      {quota.reserved_bytes > 0 && (
+        <> · резерв {size(quota.reserved_bytes)} уже учтён</>
+      )}
     </p>
   );
 }
@@ -35,11 +48,17 @@ type Props = Pick<
   UploadFileProps,
   "accept" | "formatHint" | "multiple" | "maxSize"
 > & {
+  pickerRef?: React.Ref<HTMLDivElement>;
   onUploaded: (saved: FileResponseDTO, file: File) => void;
   onBusy: (value: boolean) => void;
 };
 
-export function TeacherUpload({ onUploaded, onBusy, ...props }: Props) {
+export function TeacherUpload({
+  onUploaded,
+  onBusy,
+  pickerRef,
+  ...props
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [quota, setQuota] = useState<StorageQuota | null>();
   const [transfer, setTransfer] = useState<Transfer>();
@@ -91,7 +110,11 @@ export function TeacherUpload({ onUploaded, onBusy, ...props }: Props) {
 
   const phase = transfer?.phase;
   useEffect(() => {
-    if (document.activeElement === document.body && (phase || revision)) {
+    if (
+      (document.activeElement === document.body && (phase || revision)) ||
+      (phase === "Загрузка" &&
+        container.current?.contains(document.activeElement))
+    ) {
       container.current
         ?.querySelector<HTMLElement>('button, [role="button"]')
         ?.focus();
@@ -179,41 +202,58 @@ export function TeacherUpload({ onUploaded, onBusy, ...props }: Props) {
   }
 
   return (
-    <div ref={container} className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {quota ? (
         <Quota quota={quota} />
+      ) : quota === null ? (
+        <div className="flex flex-wrap gap-2 items-center">
+          <p role="status" className="text-sm">
+            Не удалось узнать доступное место
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setQuota(undefined);
+              refresh((n) => n + 1);
+            }}
+          >
+            Обновить квоту
+          </Button>
+        </div>
       ) : (
         <p role="status" className="text-sm">
-          {quota === null
-            ? "Не удалось узнать доступное место"
-            : "Проверяем доступное место…"}
+          Проверяем доступное место…
         </p>
       )}
-      {transfer ? (
-        <>
-          <TransferRow
-            transfer={transfer}
-            cancel={cancel}
-            toggle={() => {
-              if (transfer.phase === "Загрузка") {
-                active.current?.abort();
-                setTransfer({ ...transfer, phase: "На паузе" });
-              } else start();
+      <div ref={container} className="grid min-w-0 gap-2">
+        {transfer ? (
+          <>
+            <TransferRow
+              transfer={transfer}
+              cancel={cancel}
+              toggle={() => {
+                if (transfer.phase === "Загрузка") {
+                  active.current?.abort();
+                  setTransfer({ ...transfer, phase: "На паузе" });
+                } else start();
+              }}
+            />
+            {waiting > 0 && <p>В очереди ещё {waiting}</p>}
+          </>
+        ) : (
+          <UploadFile
+            ref={pickerRef}
+            {...props}
+            onFilesSelected={(files) => {
+              if (!files.length || queue.current.length) return;
+              queue.current = files.map((file) => new Upload(file));
+              onBusy(true);
+              start();
             }}
           />
-          {waiting > 0 && <p>В очереди ещё {waiting}</p>}
-        </>
-      ) : (
-        <UploadFile
-          {...props}
-          onFilesSelected={(files) => {
-            if (!files.length || queue.current.length) return;
-            queue.current = files.map((file) => new Upload(file));
-            onBusy(true);
-            start();
-          }}
-        />
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -242,6 +282,13 @@ export function LessonUpload({
   );
 }
 
+export const coverFileOptions = {
+  multiple: false,
+  formatHint: "JPEG, PNG или WebP до 10 МиБ",
+  accept: "image/jpeg,image/png,image/webp",
+  maxSize: 10 * 1024 * 1024,
+};
+
 export function CoverUpload({
   initial,
   onBusy,
@@ -251,36 +298,47 @@ export function CoverUpload({
   onBusy: Props["onBusy"];
   onChange: (url: string) => void;
 }) {
-  const [selected, setSelected] = useState(initial ? "Текущая обложка" : "");
+  const [selected, setSelected] = useState(
+    initial ? { url: initial, label: "Текущая обложка" } : null,
+  );
+  const picker = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   return (
     <>
       <TeacherUpload
+        pickerRef={picker}
         onBusy={(value) => {
           setBusy(value);
           onBusy(value);
         }}
         onUploaded={(saved, file) => {
-          setSelected("Загружено · " + file.name);
+          setSelected({
+            url: saved.file_url,
+            label: "Загружено · " + file.name,
+          });
           onChange(saved.file_url);
         }}
-        multiple={false}
-        formatHint="JPEG, PNG или WebP до 10 МиБ"
-        accept="image/jpeg,image/png,image/webp"
-        maxSize={10 * 1024 * 1024}
+        {...coverFileOptions}
       />
       {selected && (
         <div className="flex flex-wrap gap-2 items-center">
+          <CoverPreview url={selected.url} />
           <p role="status" className="break-all text-sm">
-            {selected}
+            {selected.label}
           </p>
+          {!initial && (
+            <p className="text-sm text-dark-gray">
+              Если закрыть форму без сохранения, файл останется в хранилище.
+            </p>
+          )}
           <Button
             disabled={busy}
             type="button"
             variant="secondary"
             onClick={() => {
-              setSelected("");
+              setSelected(null);
               onChange("");
+              picker.current?.focus();
             }}
           >
             Убрать обложку
@@ -288,5 +346,13 @@ export function CoverUpload({
         </div>
       )}
     </>
+  );
+}
+
+export function CoverPreview({ url }: { url: string }) {
+  return (
+    <div className="text-sm text-dark-gray [&_img]:h-20 [&_img]:w-32 [&_img]:rounded-lg [&_img]:object-contain bg-base-sunken rounded-lg">
+      <FileImage src={url} alt="Обложка курса" />
+    </div>
   );
 }
