@@ -26,7 +26,7 @@ export const CourseTeacherList = ({
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <div className="flex justify-between w-full items-center">
+      <div className="flex flex-col gap-3 md:flex-row md:justify-between w-full md:items-center">
         <div className="flex flex-col gap-1 w-full">
           <Typography.Title className="text-dark-gray">
             Преподаватели
@@ -35,7 +35,7 @@ export const CourseTeacherList = ({
             Все люди, редактирующие курс
           </Typography.Body>
         </div>
-        <div className="flex gap-3 w-full justify-end">
+        <div className="flex gap-3 w-full min-w-0 items-center md:justify-end">
           <TeacherAction.AddToCourse
             editors={teachers.editors}
             courseId={course.id}

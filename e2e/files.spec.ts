@@ -549,7 +549,13 @@ test("Загруженная первой обложка защищена до �
     .click();
   await page
     .locator("input[type=file]")
-    .setInputFiles({ ...file, buffer: Buffer.alloc(18786) });
+    .setInputFiles({
+      ...file,
+      buffer: Buffer.concat([
+        await page.screenshot({ clip: { x: 0, y: 0, width: 8, height: 8 } }),
+        Buffer.alloc(18786),
+      ]),
+    });
   await expect(page.getByText("Загружено · " + file.name)).toBeVisible();
   await expect(page.getByText(/Доступно 9,98 МиБ/)).toBeVisible();
   const dialog = page.getByRole("dialog");
@@ -573,7 +579,18 @@ test("Загруженная первой обложка защищена до �
   expect((await request).postDataJSON().img_url).toBe("/api/files/42/download");
   await expect(page).toHaveURL(/\/catalog\/courses\/\d+$/, { timeout: 45000 });
   await page.goto(page.url() + "/settings/about");
-  await expect(page.getByText("Текущая обложка")).toBeVisible();
+  const preview = page.getByAltText("Обложка курса");
+  await expect(preview).toHaveAttribute("src", /^blob:/);
+  await expect
+    .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(8);
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ ...file, buffer: Buffer.alloc(10485760) });
+  await expect(
+    page.getByText(/Недостаточно места или превышен лимит/),
+  ).toBeVisible();
+  await expect(page.getByText(/Доступно 9,98 МиБ/)).toBeVisible();
   await expect(page.getByPlaceholder("Название курса")).toHaveValue(
     "Новый курс с обложкой",
   );
@@ -596,5 +613,51 @@ test("Форма обложки на границах сетки", async ({ page
     await expect(
       page.getByRole("button", { name: "Создать", exact: true }).last(),
     ).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("Настройки курса показывают отказ, читаемые списки и доступное редактирование", async ({
+  page,
+}) => {
+  await page.goto("/api/files-demo");
+  await page.goto("/catalog/courses/41/settings/about");
+  await expect(page.getByText("Обложка курса · недоступно")).toBeVisible();
+  const edit = page.getByRole("button", {
+    name: "Изменить преподавательский состав",
+  });
+  await expect(edit).toBeVisible();
+  const cells = page.getByRole("cell", { name: "Нет данных" });
+  await expect(cells).toHaveCount(3);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const ratios = await cells.evaluateAll((list) =>
+      list.map((cell) => {
+        function luminance(color: string) {
+          const [r, g, b] = color
+            .match(/\d+/g)!
+            .slice(0, 3)
+            .map((n) => Number(n) / 255)
+            .map((n) =>
+              n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4,
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        let parent: Element = cell;
+        while (
+          getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)" &&
+          parent.parentElement
+        )
+          parent = parent.parentElement;
+        const a = luminance(getComputedStyle(cell).color),
+          b = luminance(getComputedStyle(parent).backgroundColor);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      }),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   }
 });

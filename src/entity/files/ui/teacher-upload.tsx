@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { FileImage } from "@/src/shared/ui/private-file";
 import { Button } from "@/src/shared/ui/button";
 import {
   uploadFailure,
@@ -297,7 +298,9 @@ export function CoverUpload({
   onBusy: Props["onBusy"];
   onChange: (url: string) => void;
 }) {
-  const [selected, setSelected] = useState(initial ? "Текущая обложка" : "");
+  const [selected, setSelected] = useState(
+    initial ? { url: initial, label: "Текущая обложка" } : null,
+  );
   const picker = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -309,15 +312,19 @@ export function CoverUpload({
           onBusy(value);
         }}
         onUploaded={(saved, file) => {
-          setSelected("Загружено · " + file.name);
+          setSelected({
+            url: saved.file_url,
+            label: "Загружено · " + file.name,
+          });
           onChange(saved.file_url);
         }}
         {...coverFileOptions}
       />
       {selected && (
         <div className="flex flex-wrap gap-2 items-center">
+          <CoverPreview url={selected.url} />
           <p role="status" className="break-all text-sm">
-            {selected}
+            {selected.label}
           </p>
           {!initial && (
             <p className="text-sm text-dark-gray">
@@ -329,7 +336,7 @@ export function CoverUpload({
             type="button"
             variant="secondary"
             onClick={() => {
-              setSelected("");
+              setSelected(null);
               onChange("");
               picker.current?.focus();
             }}
@@ -339,5 +346,13 @@ export function CoverUpload({
         </div>
       )}
     </>
+  );
+}
+
+export function CoverPreview({ url }: { url: string }) {
+  return (
+    <div className="text-sm text-dark-gray [&_img]:h-20 [&_img]:w-32 [&_img]:rounded-lg [&_img]:object-contain bg-base-sunken rounded-lg">
+      <FileImage src={url} alt="Обложка курса" />
+    </div>
   );
 }

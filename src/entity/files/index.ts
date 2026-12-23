@@ -1,1 +1,1 @@
-export { Quota, coverFileOptions } from "./ui/teacher-upload";
+export { CoverPreview, Quota, coverFileOptions } from "./ui/teacher-upload";

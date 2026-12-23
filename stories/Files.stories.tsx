@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Quota, coverFileOptions } from "@/src/entity/files";
+import { CoverPreview, Quota, coverFileOptions } from "@/src/entity/files";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { UploadFile, TransferRow } from "@/src/shared/ui/upload-file";
 
@@ -102,4 +102,29 @@ export const Cover: Story = {
       <UploadFile {...coverFileOptions} />
     </div>
   ),
+};
+
+export const SavedCover: Story = {
+  args: Uploading.args,
+  render: () => (
+    <div className="grid gap-3">
+      <CoverPreview url="/logo.svg" />
+      <CoverPreview url="/api/files/41/download?token=obsolete" />
+    </div>
+  ),
+};
+
+export const SelectedDocuments: Story = {
+  args: Uploading.args,
+  render: () => <UploadFile accept="application/pdf" formatHint="PDF" />,
+  play: async ({ canvasElement, userEvent }) => {
+    const input =
+      canvasElement.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(
+      input,
+      new File(["pdf"], "Справка-о-зачислении-на-учебный-курс.pdf", {
+        type: "application/pdf",
+      }),
+    );
+  },
 };

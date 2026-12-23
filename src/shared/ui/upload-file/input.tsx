@@ -204,7 +204,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           </p>
         )}
         {files.length > 0 && (
-          <div className="flex flex-col gap-0 w-full pt-">
+          <div className="flex flex-col w-full">
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
@@ -225,6 +225,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
                   onClick={() => removeFile(index)}
                   variant="ghost"
                   size="small"
+                  className="shrink-0 any-pointer-coarse:size-11"
                 >
                   <Icon glyph="close" size="20" color="black" />
                 </Button>

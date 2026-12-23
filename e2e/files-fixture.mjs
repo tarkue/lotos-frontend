@@ -1,6 +1,7 @@
-// Local Next stand only. No file content is stored.
+// Local Next stand only. Test images stay in memory for the lifetime of the demo session.
 import { randomInt, randomUUID } from "node:crypto";
 const sessions = new Map();
+const chunks = new WeakMap();
 const coursesById = new Map();
 export function filesFixture(req, res, path, send) {
   if (
@@ -110,7 +111,7 @@ export function filesFixture(req, res, path, send) {
     });
     return true;
   }
-  if (path === "/api/files/storage") {
+  function quota() {
     const mine = [...sessions.values()].filter((s) => s.owner === owner);
     const used = mine.reduce(
       (n, s) => (s.status === "completed" ? n + s.total_bytes : n),
@@ -121,13 +122,40 @@ export function filesFixture(req, res, path, send) {
       2097152,
     );
 
-    send(200, {
+    return {
       available_bytes: 12582912 - reserved - used,
       limit_bytes: 12582912,
       reserved_bytes: reserved,
       used_bytes: used,
       over_quota: false,
-    });
+    };
+  }
+  if (path === "/api/files/storage") {
+    send(200, quota());
+    return true;
+  }
+  if (
+    owner &&
+    req.method === "GET" &&
+    /^\/api\/files\/\d+\/download$/.test(path) &&
+    path !== "/api/files/41/download"
+  ) {
+    const session = [...sessions.values()].find(
+      (s) => s.owner === owner && s.file?.file_url === path,
+    );
+    if (
+      !session ||
+      !["image/png", "image/jpeg", "image/webp"].includes(session.mime_type)
+    )
+      send(404, {});
+    else
+      res
+        .writeHead(200, {
+          "Content-Type": session.mime_type,
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        })
+        .end(Buffer.concat(chunks.get(session)));
     return true;
   }
   if (path === "/api/files/41/download") {
@@ -136,8 +164,19 @@ export function filesFixture(req, res, path, send) {
   }
   if (path === "/api/uploads" && req.method === "POST") {
     const total = Number(req.headers["upload-length"]);
-    if (total > 10485760) {
-      send(413, {});
+    const usage = quota();
+    if (!Number.isSafeInteger(total) || total <= 0) {
+      send(400, {});
+      return true;
+    }
+    if (total > usage.available_bytes) {
+      send(413, {
+        detail: {
+          code: "storage_quota_exceeded",
+          message: "Storage quota exceeded",
+          ...usage,
+        },
+      });
       return true;
     }
     const id = randomUUID();
@@ -162,6 +201,8 @@ export function filesFixture(req, res, path, send) {
       max_chunk_size: Math.max(1, Math.ceil(total / 8)),
       status: "uploading",
     });
+    chunks.set(sessions.get(id), []);
+    setTimeout(() => sessions.delete(id), 3600000).unref();
     res.writeHead(201, { Location: "/api/uploads/" + id }).end();
     return true;
   }
@@ -175,11 +216,16 @@ export function filesFixture(req, res, path, send) {
     else {
       state.status = "completed";
       state.expires_at = null;
+      const fileId = [...sessions.values()].some(
+        (s) => s.owner === owner && s.file?.id === 42,
+      )
+        ? randomInt(100000, 1000000000)
+        : 42;
       state.file ??= {
-        id: 42,
+        id: fileId,
         filename: "cover.png",
         original_filename: state.original_filename,
-        file_url: "/api/files/42/download",
+        file_url: `/api/files/${fileId}/download`,
         file_size: state.total_bytes,
         mime_type: state.mime_type,
         uploaded_at: new Date().toISOString(),
@@ -200,15 +246,31 @@ export function filesFixture(req, res, path, send) {
     sessions.delete(id);
     res.writeHead(204).end();
   } else if (req.method === "PATCH") {
-    req.resume();
-    setTimeout(() => {
-      if (res.destroyed) return;
-      if (Number(req.headers["upload-offset"]) !== state.uploaded_bytes)
-        return send(409, {});
-      state.uploaded_bytes += Number(req.headers["content-length"]);
-      if (state.uploaded_bytes === state.total_bytes) state.status = "uploaded";
-      res.writeHead(204, { "Upload-Offset": state.uploaded_bytes }).end();
-    }, 900);
+    const parts = [];
+    const length = Number(req.headers["content-length"]);
+    if (
+      !Number.isSafeInteger(length) ||
+      length <= 0 ||
+      length > state.max_chunk_size
+    ) {
+      send(413, {});
+      return true;
+    }
+    req.on("data", (part) => parts.push(part));
+    req.on("end", () =>
+      setTimeout(() => {
+        if (res.destroyed) return;
+        if (Number(req.headers["upload-offset"]) !== state.uploaded_bytes)
+          return send(409, {});
+        if (state.uploaded_bytes + length > state.total_bytes)
+          return send(413, {});
+        chunks.get(state).push(...parts);
+        state.uploaded_bytes += length;
+        if (state.uploaded_bytes === state.total_bytes)
+          state.status = "uploaded";
+        res.writeHead(204, { "Upload-Offset": state.uploaded_bytes }).end();
+      }, 900),
+    );
   } else send(405, {});
   return true;
 }

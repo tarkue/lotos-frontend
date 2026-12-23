@@ -6,7 +6,11 @@ import { Button } from "@/src/shared/ui/button";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { Icon } from "@/src/shared/ui/icon";
 import { Input } from "@/src/shared/ui/input";
-import { ModalSaveButton, useModalDraft, useModals } from "@/src/shared/ui/modal";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
 import { ScrollArea } from "@/src/shared/ui/scroll-area";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -118,7 +122,13 @@ export const AddToCourse = ({
     });
   };
   return (
-    <Button variant="ghost" size="small" onClick={handle}>
+    <Button
+      aria-label="Изменить преподавательский состав"
+      className="size-11 shrink-0"
+      variant="ghost"
+      size="small"
+      onClick={handle}
+    >
       <Icon glyph="change" color="dark-gray" size="20" />
     </Button>
   );
