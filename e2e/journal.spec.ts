@@ -592,3 +592,36 @@ test("Пустой журнал выгружает только заголово
   );
   expect((await csv.text()).trim().split("\n")).toHaveLength(1);
 });
+test("История называет ученика и занятие, возврат сохраняет раздел и дату", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  await page.getByLabel(/Дата занятия/).fill("2026-12-22");
+  await page.getByRole("button", { name: "История" }).click();
+  const card = page.getByRole("article").filter({ hasText: "Стало · 92" });
+  await expect(card).toContainText("Александр Константинопольский");
+  await expect(card).toContainText("Океаны Земли");
+  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await page.waitForURL("**/catalog/courses/814");
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "История" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Занятия", exact: true }).click();
+  await expect(page.getByLabel(/Дата занятия/)).toHaveValue("2026-12-22");
+});
+test("После массовой отметки фокус на обновлённом счётчике", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  await page.getByRole("button", { name: /Посещаемость · Океаны/ }).click();
+  await page
+    .getByRole("button", { name: /Отметить оставшихся/ })
+    .press("Enter");
+  await page.getByRole("button", { name: "Подтвердить" }).press("Enter");
+  const status = page
+    .getByRole("status")
+    .filter({ hasText: /Отмечено.*3 из 3/ });
+  await expect(status).toBeFocused();
+});

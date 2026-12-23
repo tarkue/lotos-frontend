@@ -17,6 +17,10 @@ import {
   dialogStyle,
   useJournal,
   useList,
+  useOptions,
+  studentLabel,
+  lessonTime,
+  type Student,
   type Lesson,
   type Change,
 } from "./model";
@@ -100,9 +104,21 @@ function ExportCsv() {
 }
 function History({ page, go }: { page: number; go: (page: number) => void }) {
   const query = useList<Change>("history", page);
+  const students = useOptions<Student>("students");
+  const lessons = useOptions<Lesson>("sessions");
+  const names = new Map(
+    students.data?.map((s) => [s.student_id, studentLabel(s)]),
+  );
+  const topics = new Map(
+    lessons.data?.map((l) => [l.id, l.topic + " · " + lessonTime(l)]),
+  );
   return (
     <Results query={query} go={go} empty="Изменений пока нет">
-      {(rows) => rows.map((c) => <HistoryCard key={c.id} change={c} />)}
+      {(rows) =>
+        rows.map((c) => (
+          <HistoryCard key={c.id} change={c} names={names} topics={topics} />
+        ))
+      }
     </Results>
   );
 }
@@ -119,9 +135,33 @@ function CourseLink({ course, title }: { course: number; title?: string }) {
 }
 export function Workspace() {
   const { course, key } = useJournal();
-  const [date, setDate] = useState("");
-  const [section, setSection] = useState("sessions"),
-    [page, go] = useState(1);
+  const [view, setView] = useState(() => {
+    const params = new URLSearchParams(
+      typeof window === "undefined" ? "" : window.location.search,
+    );
+    const date = params.get("date") ?? "";
+    const section = params.get("section");
+    return {
+      date:
+        /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
+          ? date
+          : "",
+      section:
+        section === "history" || section === "grades" ? section : "sessions",
+    };
+  });
+  const { date, section } = view;
+  function select(next: typeof view) {
+    const url = new URL(window.location.href);
+    if (next.date) url.searchParams.set("date", next.date);
+    else url.searchParams.delete("date");
+    if (next.section === "sessions") url.searchParams.delete("section");
+    else url.searchParams.set("section", next.section);
+    window.history.replaceState(null, "", url);
+    setView(next);
+    go(1);
+  }
+  const [page, go] = useState(1);
   const lessons = useList<Lesson>(
     "sessions",
     section === "sessions" ? page : 1,
@@ -160,8 +200,7 @@ export function Workspace() {
               aria-pressed={section === k}
               key={k}
               onClick={() => {
-                setSection(k);
-                go(1);
+                select({ section: k, date });
               }}
             >
               {v}
@@ -181,8 +220,7 @@ export function Workspace() {
                     className="text-field h-11 rounded-lg border w-36 px-2"
                     value={date}
                     onChange={(e) => {
-                      setDate(e.target.value);
-                      go(1);
+                      select({ section, date: e.target.value });
                     }}
                   />
                 </label>
@@ -190,8 +228,7 @@ export function Workspace() {
                   <Button
                     variant="secondary"
                     onClick={() => {
-                      setDate("");
-                      go(1);
+                      select({ section, date: "" });
                     }}
                   >
                     Сбросить дату

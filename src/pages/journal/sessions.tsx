@@ -84,6 +84,7 @@ export function LessonEditor({
   );
 }
 function Roster({ lesson }: { lesson: Lesson }) {
+  const summary = useRef<HTMLParagraphElement>(null);
   const { id } = lesson;
   const subject = lesson.topic + " №" + id;
   const [page, go] = useState(1);
@@ -96,12 +97,19 @@ function Roster({ lesson }: { lesson: Lesson }) {
         return (
           <div className="space-y-3 border-t border-base-border pt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm">
+              <p
+                role="status"
+                aria-atomic="true"
+                tabIndex={-1}
+                ref={summary}
+                className="text-sm rounded focus-visible:outline-2 focus-visible:outline-primary-hover"
+              >
                 Отмечено на странице · {rows.filter((r) => r.status).length} из{" "}
                 {rows.length}
               </p>
               {blank.length > 0 && (
                 <Action
+                  onSaved={() => summary.current?.focus()}
                   title={`Отметить оставшихся (${blank.length})`}
                   subject={subject}
                   method="PUT"

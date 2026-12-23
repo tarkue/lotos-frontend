@@ -97,6 +97,7 @@ type ActionProps = {
   method: "POST" | "PATCH" | "PUT" | "DELETE";
   payload?: (data: FormData) => unknown;
   disabled?: boolean;
+  onSaved?: () => void;
 };
 export function Action({
   title,
@@ -109,6 +110,7 @@ export function Action({
   method,
   payload,
   disabled,
+  onSaved,
 }: ActionProps) {
   // Keep uncontrolled fields and their PATCH comparison on the same revision.
   const [draft, setDraft] = useState<Pick<
@@ -132,7 +134,7 @@ export function Action({
       </Button>
       {draft && (
         <Editor
-          {...{ title, danger, path, method }}
+          {...{ title, danger, path, method, onSaved }}
           payload={method === "PATCH" ? draft.payload : payload}
           close={(saved) => {
             setDraft(null);
@@ -159,6 +161,7 @@ function Editor({
   method,
   payload,
   close,
+  onSaved,
 }: ActionProps & { close: (saved: boolean) => void }) {
   const dialog = useRef<HTMLDialogElement>(null),
     form = useRef<HTMLFormElement>(null);
@@ -204,6 +207,7 @@ function Editor({
         ? path.split("/").slice(0, 3).join("/")
         : path.split("/")[0];
       await cache.invalidateQueries({ queryKey: [...key, resource] });
+      onSaved?.();
     } catch (e) {
       setError(getApiErrorMessage(e, "Не удалось сохранить изменения"));
       setBusy(false);
