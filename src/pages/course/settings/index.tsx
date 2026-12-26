@@ -5,7 +5,7 @@ import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
 import { Typography } from "@/src/shared/ui/typography";
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { SettingsNotFound } from "./not-found";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { TeacherCourseActions } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
@@ -20,7 +20,7 @@ export async function fetchCourse(slug: string) {
   const cookieStore = await cookies();
 
   if (!Number.isInteger(Number.parseInt(slug))) {
-    notFound();
+    return null;
   }
 
   const courseId = Number.parseInt(slug);
@@ -30,11 +30,11 @@ export async function fetchCourse(slug: string) {
     return await roleSwitcher(role, {
       teacher: async () => await sfwr(api.teacher.getCourse, courseId),
       admin: async () => await sfwr(api.teacher.getCourse, courseId),
-      student: () => notFound(),
-      unauthorized: () => notFound(),
+      student: () => null,
+      unauthorized: () => null,
     });
   } catch {
-    notFound();
+    return null;
   }
 }
 
@@ -108,6 +108,7 @@ export default async function CourseSettingsPage({
   } = searchParams;
 
   const course = await fetchCourse(slug);
+  if (!course) return <SettingsNotFound />;
   const teachers = await fetchAllTeachersOnCourse(
     course,
     teachers_q,
