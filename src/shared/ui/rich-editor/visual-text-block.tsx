@@ -228,6 +228,7 @@ export function VisualTextBlock({
     existing: boolean;
   } | null>(null);
   const [tools, setTools] = useState(false);
+  const [pickerReady, setPickerReady] = useState(false);
   const [textSelection, setTextSelection] = useState<Range | null>(null);
   const formatPopup = useRef<HTMLDivElement>(null);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -405,6 +406,12 @@ export function VisualTextBlock({
 
         const unmodified =
           !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+        // ProseMirror handles Escape as a selection command before React bubbles it.
+        if (event.key === "Escape" && !slash && !tools && !link && !formula) {
+          event.stopPropagation();
+          onFinish();
+          return true;
+        }
         if (unmodified && event.key === "Backspace") {
           const item = emptyListItem(selection);
           if (item?.previous) {
@@ -531,6 +538,13 @@ export function VisualTextBlock({
     },
     onCreate({ editor }) {
       editorRef.current = editor;
+      // TipTap applies autofocus on the next frame. Let it finish before
+      // the picker can take focus, or its first option will immediately blur.
+      if (!handle) {
+        requestAnimationFrame(() => {
+          if (!editor.isDestroyed) setPickerReady(true);
+        });
+      }
       if (caret || verticalCaret) {
         requestAnimationFrame(() => {
           if (editor.isDestroyed) return;
@@ -663,19 +677,45 @@ export function VisualTextBlock({
         event.stopPropagation();
         if (link) setLink(null);
         else if (formula !== null) setFormula(null);
-        else if (tools) setTools(false);
-        else return onFinish();
+        else if (tools) {
+          setTools(false);
+          editor?.view.focus();
+          return;
+        } else return onFinish();
         editor?.commands.focus();
       }}
     >
       <div className="editor-block-row flex min-w-0 items-start">
         {handle ?? (
-          <div ref={pickerRef} className="relative shrink-0">
+          <div
+            ref={pickerRef}
+            className={pickerReady ? "relative shrink-0" : "invisible shrink-0"}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setTools(false);
+            }}
+            onKeyDown={(event) => {
+              if (!tools) return;
+              if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key))
+                return;
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActiveOption((index) =>
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? entries.length - 1
+                    : (index + step + entries.length) % entries.length,
+              );
+            }}
+          >
             <Button
               type="button"
               variant="ghost"
               size="small"
               aria-label="Добавить элемент"
+              disabled={!pickerReady}
+              aria-haspopup="listbox"
               aria-expanded={tools}
               aria-controls={tools ? `${id}-picker` : undefined}
               className="editor-block-control size-6 any-pointer-coarse:size-11 rounded-md text-dark-gray transition-opacity"
@@ -684,26 +724,13 @@ export function VisualTextBlock({
                 setActiveOption(0);
                 setTools(!tools);
               }}
-              onKeyDown={(event) => {
-                if (!tools) return;
-                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                  event.preventDefault();
-                  const step = event.key === "ArrowDown" ? 1 : -1;
-                  setActiveOption(
-                    (index) => (index + step + entries.length) % entries.length,
-                  );
-                }
-                if (event.key === "Enter" && entries[activeOption]) {
-                  event.preventDefault();
-                  choose(entries[activeOption].action);
-                }
-              }}
             >
               <Icon glyph="add" size="16" color="dark-gray" />
             </Button>
             {tools && (
               <BlockSuggestions
                 id={`${id}-picker`}
+                focusActive
                 active={activeOption}
                 commands={entries.map(({ label, action }) => ({
                   label,

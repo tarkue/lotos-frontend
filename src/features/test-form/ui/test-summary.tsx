@@ -6,7 +6,7 @@ import type {
 } from "@/src/shared/api/exports";
 import { policies, visibility } from "@/src/entity/test";
 import { Button } from "@/src/shared/ui/button";
-import { formatDate, formatTime } from "../models/conditions";
+import { formatDate, formatTime, textWarning } from "../models/conditions";
 
 function attemptWord(count: number) {
   const category = new Intl.PluralRules("ru").select(count);
@@ -63,6 +63,11 @@ export function TestSummary({
     ["Вопросов", test.num_questions],
     ["Для зачёта", test.pass_threshold + "%"],
   ];
+  const warning = test.questions.length
+    ? textWarning(test)
+    : test.num_questions > 0 && available !== 0
+      ? "Если есть текстовые ответы, баллы за них не начисляются."
+      : null;
   const due = test.attempt_id ? test.deadline_at : rules.closes_at;
   return (
     <section
@@ -82,6 +87,7 @@ export function TestSummary({
           </div>
         ))}
       </dl>
+      {warning && <p className="mt-3 text-sm text-dark-gray">{warning}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-base-border pt-4">
         <div className="min-w-0 space-y-1">
           {rules.opens_at && (

@@ -185,7 +185,10 @@ export function BlockActions({
             "Mod",
             isMac ? "Meta" : "Control",
           )}
-          onClick={select}
+          onClick={() => {
+            if (showFormats) dismiss();
+            select();
+          }}
         >
           {label}
           {shortcut && (

@@ -140,6 +140,16 @@ export function RichEditor(props: RichEditorProps) {
     return true;
   }
 
+  function finishAtBlock(start: number) {
+    setSelected(null);
+    requestAnimationFrame(() => {
+      const handle = surface.current?.querySelector<HTMLButtonElement>(
+        `button[data-block-start="${start}"]`,
+      );
+      (handle ?? surface.current)?.focus();
+    });
+  }
+
   function focusNeighbour(
     block: ReturnType<typeof parseEditorBlocks>[number],
     snapshot: string,
@@ -151,14 +161,7 @@ export function RichEditor(props: RichEditorProps) {
       !canEditVisually(node) ||
       (node.type === "code" && node.lang === "h5p")
     ) {
-      setSelected(null);
-      requestAnimationFrame(() => {
-        surface.current
-          ?.querySelector<HTMLButtonElement>(
-            `button[data-block-start="${start}"]`,
-          )
-          ?.focus();
-      });
+      finishAtBlock(start);
       return;
     }
     setSelected({
@@ -302,7 +305,7 @@ export function RichEditor(props: RichEditorProps) {
             onAdvanced={openAdvanced}
             caret={selected.caret}
             verticalCaret={selected.verticalCaret}
-            onFinish={() => setSelected(null)}
+            onFinish={() => finishAtBlock(start)}
           />
         )
     : undefined;

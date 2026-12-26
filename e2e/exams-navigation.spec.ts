@@ -777,9 +777,11 @@ test("Редактор урока сохраняет клавиатурный д
     .boundingBox())!;
   const saveBox = (await saveButton.boundingBox())!;
   expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(saveBox.y);
-  await add.press("ArrowDown");
+  await expect(options.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
-  await add.press("Escape");
+  await expect(options.nth(1)).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(options).toHaveCount(0);
   const content = dialog.locator("[contenteditable=true]").first();
   await expect(content).toBeFocused();

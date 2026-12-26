@@ -268,6 +268,9 @@ export function BlockList({
           edit({ start, suffixLength: value.length - end }, h5p, caret);
         }
         const actions: BlockAction[] = [
+          ...(editable && h5p === undefined
+            ? [{ label: "Редактировать текст", select: () => editBlock() }]
+            : []),
           {
             label: "Вверх",
             shortcut: "Alt+ArrowUp",

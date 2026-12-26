@@ -42,12 +42,14 @@ export function BlockSuggestions({
   commands,
   active,
   onHighlight,
+  focusActive = false,
   getAnchorRect,
 }: {
   id: string;
   commands: BlockCommand[];
   active: number;
   onHighlight: (index: number) => void;
+  focusActive?: boolean;
   getAnchorRect?: () => { top: number; bottom: number; left: number };
 }) {
   const selected = useRef<HTMLButtonElement>(null);
@@ -62,12 +64,13 @@ export function BlockSuggestions({
     const option = selected.current;
     const list = popup.current;
     if (!option || !list) return;
+    if (focusActive) option.focus({ preventScroll: true });
     const bounds = list.getBoundingClientRect();
     const item = option.getBoundingClientRect();
     if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
     if (item.bottom > bounds.bottom)
       list.scrollTop += item.bottom - bounds.bottom;
-  }, [active, commands.length]);
+  }, [active, commands.length, focusActive]);
 
   return (
     <div
