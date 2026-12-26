@@ -3,12 +3,21 @@ import { tokenStorage } from "@/src/shared/api/utils/cookie-store";
 import { api } from "@/src/shared/api";
 
 export type Operation =
-  "transcription" | "presentation" | "summary" | "document" | "inspect";
+  | "transcription"
+  | "presentation"
+  | "summary"
+  | "document"
+  | "inspect";
 export interface Job {
   status: "not_requested" | "pending" | "processing" | "done" | "failed";
   task_id?: string | null;
   error_code?: string | null;
   error?: string | null;
+  result?: {
+    artifact_id?: string;
+    language?: string;
+    segment_count?: number;
+  } | null;
 }
 
 export function operationFor(name: string) {
@@ -80,6 +89,20 @@ export async function enqueue(id: number, kind: Operation, job: Job) {
   return next;
 }
 
+export function readCaptions(id: number, signal: AbortSignal) {
+  return api.request<Blob>({
+    url: `/files/${id}/transcription/subtitles.vtt`,
+    responseType: "blob",
+    signal,
+  });
+}
+
+export function resultUnavailable(error: unknown) {
+  return (
+    isAxiosError(error) && [404, 409].includes(error.response?.status ?? 0)
+  );
+}
+
 export async function download(id: number, format: "srt" | "vtt" | "pdf") {
   const pdf = format === "pdf";
   const path = pdf
@@ -89,11 +112,18 @@ export async function download(id: number, format: "srt" | "vtt" | "pdf") {
     url: `/files/${id}/${path}`,
     responseType: "blob",
   });
+  const expected = {
+    pdf: "application/pdf",
+    vtt: "text/vtt",
+    srt: "application/x-subrip",
+  };
+  if (blob.type.split(";")[0] !== expected[format])
+    throw new Error("Неожиданный формат файла");
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = `${pdf ? "presentation" : "transcription"}-${id}.${format}`;
   link.click();
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
 interface Section {

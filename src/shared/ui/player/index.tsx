@@ -1,5 +1,7 @@
 "use client";
+import { useRef } from "react";
 import {
+  MediaCaptionsButton,
   MediaControlBar,
   MediaController,
   MediaFullscreenButton,
@@ -10,115 +12,121 @@ import {
   MediaTimeRange,
   MediaVolumeRange,
 } from "media-chrome/react";
-import { useRef, useState } from "react";
-import { cn } from "../../libs/utils";
-import { ReactPlayer } from "./player";
+import { En } from "media-chrome/dist/lang/en.js";
+import { addTranslation, setLanguage } from "media-chrome/dist/utils/i18n.js";
+
+addTranslation("ru", {
+  ...En,
+  "video player": "Видеоплеер",
+  "playback time": "Время воспроизведения",
+  play: "Воспроизвести",
+  Play: "Воспроизвести",
+  pause: "Пауза",
+  Pause: "Пауза",
+  mute: "Выключить звук",
+  Mute: "Выключить звук",
+  unmute: "Включить звук",
+  Unmute: "Включить звук",
+  "enter fullscreen mode": "На весь экран",
+  "Enter fullscreen mode": "На весь экран",
+  "exit fullscreen mode": "Выйти из полноэкранного режима",
+  "Exit fullscreen mode": "Выйти из полноэкранного режима",
+  "closed captions": "Субтитры",
+  "Enable captions": "Включить субтитры",
+  "Disable captions": "Выключить субтитры",
+  "Playback rate": "Скорость",
+  "Playback rate {playbackRate}": "Скорость воспроизведения {playbackRate}",
+  "current playback rate": "Скорость воспроизведения",
+  volume: "Громкость",
+  seek: "Перемотка",
+});
+setLanguage("ru");
+
+const control =
+  "size-11 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white";
 
 export default function Player({
   url,
+  captions,
   onDecodeError,
+  onTrackError,
+  onReady,
 }: {
   url: string;
+  captions?: { url: string; language: string };
   onDecodeError?: () => void;
+  onTrackError?: () => void;
+  onReady?: () => void;
 }) {
-  const ref = useRef<typeof MediaFullscreenButton.arguments>(null);
-  const [seekMediaVolumeRange, setSeekMediaVolumeRange] =
-    useState<boolean>(false);
-
+  const correctedBoundary = useRef<number | null>(null);
   return (
     <MediaController
-      style={{
-        width: "100%",
-        aspectRatio: "16/9",
-      }}
-      className="rounded-xlrflow-hidden"
+      className="@container block w-full rounded-xl bg-black [&:fullscreen>video]:h-[calc(100%-88px)]"
+      noAutohide
     >
-      {url.startsWith("blob:") ? (
-        <video
-          slot="media"
-          preload="metadata"
-          onError={onDecodeError}
-          src={url}
-          playsInline
-          onDoubleClick={() => ref.current?.click()}
-          className="h-full w-full"
+      <video
+        slot="media"
+        preload="metadata"
+        onError={({ target, currentTarget }) => {
+          if (target === currentTarget) onDecodeError?.();
+        }}
+        ref={(video) => {
+          if (!video) return;
+          // Short clips can finish loading while the dynamic player is mounting.
+          if (video.error) onDecodeError?.();
+          else if (video.readyState >= HTMLMediaElement.HAVE_METADATA)
+            onReady?.();
+        }}
+        onLoadedMetadata={onReady}
+        onSeeked={({ currentTarget: video }) => {
+          // Some Chromium versions retain an expired cue at an exact VTT
+          // boundary. Advance one millisecond only if that cue is still active.
+          const time = video.currentTime;
+          if (correctedBoundary.current === time) return;
+          correctedBoundary.current = null;
+          if (time + 0.001 >= video.duration) return;
+          for (const track of Array.from(video.textTracks)) {
+            if (track.mode !== "showing") continue;
+            if (
+              Array.from(track.activeCues ?? []).some(
+                (cue) => cue.endTime === time,
+              )
+            ) {
+              correctedBoundary.current = time;
+              video.currentTime = time + 0.001;
+              break;
+            }
+          }
+        }}
+        src={url}
+        playsInline
+        className="mb-[88px] aspect-video w-full h-auto [&::cue]:text-[clamp(14px,3cqw,24px)]"
+      >
+        {captions && (
+          <track
+            key={captions.url}
+            kind="subtitles"
+            label="Субтитры"
+            srcLang={captions.language}
+            src={captions.url}
+            onErrorCapture={onTrackError}
+          />
+        )}
+      </video>
+      <MediaControlBar className="w-full items-center bg-black px-2">
+        <MediaTimeRange className="h-11 min-w-0 flex-1" />
+        <MediaTimeDisplay
+          showDuration
+          className="font-ui text-sm tabular-nums"
         />
-      ) : (
-        <ReactPlayer
-          slot="media"
-          src={url}
-          onDoubleClick={() => ref.current?.click()}
-          controls={false}
-          className="rounded-xlrflow-hidden"
-          style={{
-            width: "100%",
-            height: "100%",
-          }}
-        ></ReactPlayer>
-      )}
-      <MediaControlBar className="pb-2">
-        <MediaTimeRange className="w-full h-3 media-time-range bg-none" />
       </MediaControlBar>
-      <MediaControlBar className="w-full flex justify-between mb-2 px-2">
-        <div className="flex gap-1 items-center">
-          <div className="flex gap-2 bg-modal backdrop-blur-xs p-1 rounded-4xl">
-            <MediaPlayButton
-              className="w-10 h-10 rounded-4xl bg-none"
-              noTooltip={true}
-            />
-          </div>
-          <div className="flex gap-2 p-1 rounded-4xl bg-modal backdrop-blur-xs">
-            <MediaTimeDisplay
-              showDuration
-              className="h-10 px-2.5 rounded-4xl hover:none bg-none hover:bg-none font-ui select-none"
-            />
-          </div>
-
-          <div
-            className={cn(
-              "transition-all duration-250 delay-75 flex gap-0 bg-modal backdrop-blur-xs px-1 items-center h-12 rounded-3xl overflow-hidden",
-              seekMediaVolumeRange ? "w-37" : "w-12",
-            )}
-          >
-            <div className="w-10 h-10">
-              <MediaMuteButton
-                className="rounded-4xl w-10 h-10"
-                onMouseEnter={() => setSeekMediaVolumeRange(true)}
-                onMouseLeave={() => setSeekMediaVolumeRange(false)}
-              />
-            </div>
-            <div
-              className={cn(
-                "transition-all duration-250 delay-75 origin-left",
-                seekMediaVolumeRange
-                  ? "scale-x-100 visible"
-                  : "scale-x-0 unvisible",
-              )}
-            >
-              <MediaVolumeRange
-                className={cn(
-                  "transition-all duration-250 delay-0 p-1 rounded-4xl min-w-25 h-10 py-1",
-                  seekMediaVolumeRange ? "visible" : "unvisible",
-                )}
-                onMouseEnter={() => setSeekMediaVolumeRange(true)}
-                onMouseLeave={() => setSeekMediaVolumeRange(false)}
-              />
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2 bg-modal backdrop-blur-xs py-1 px-1 rounded-3xl h-full">
-          <MediaPlaybackRateButton
-            noTooltip={true}
-            className="w-10 h-10 rounded-4xl bg-none select-none"
-          />
-          <MediaFullscreenButton
-            title="На весь экран"
-            aria-label="На весь экран"
-            className="w-10 h-10 rounded-4xl bg-none group"
-            ref={ref}
-            noTooltip={true}
-          />
-        </div>
+      <MediaControlBar className="w-full justify-between items-center bg-black px-1 @sm:justify-start @sm:gap-2">
+        <MediaPlayButton className={control} />
+        <MediaMuteButton className={control} />
+        <MediaVolumeRange className="hidden h-11 w-24 @sm:inline-flex" />
+        <MediaPlaybackRateButton className={control + " @sm:ml-auto"} />
+        {captions && <MediaCaptionsButton className={control} />}
+        <MediaFullscreenButton className={control} />
       </MediaControlBar>
     </MediaController>
   );

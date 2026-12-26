@@ -9,13 +9,14 @@ import { ModuleNotFound } from "@/src/widgets/module-not-found";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ModuleManagement } from "./module-management";
 import { MaterialPage } from "./material";
 import TestPage from "./test";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { Typography } from "@/src/shared/ui/typography";
 import Link from "next/link";
 import { Icon } from "@/src/shared/ui/icon";
-import { MaterialList } from "@/src/entity/material";
+import { isMediaLesson, MaterialList } from "@/src/entity/material";
 import { ModuleAction } from "@/src/features/module-action";
 
 export async function fetchModule(slug: [string, string]) {
@@ -69,34 +70,43 @@ export async function ModulePage({ slug }: { slug: string[] }) {
     (a, b) => a.position - b.position,
   );
 
-  const currentMaterial = currentMaterialId
-    ? sortedMaterials.find((m) => m.id === currentMaterialId)
-    : sortedMaterials[0]; // По умолчанию первый
-
-  if (!currentMaterial && !moduleFromCourse.materials?.length) {
+  const index =
+    currentMaterialId == null
+      ? 0
+      : sortedMaterials.findIndex((m) => m.id === currentMaterialId);
+  const currentMaterial = sortedMaterials[index];
+  if (!sortedMaterials.length)
     return <ModuleNotFound module={moduleFromCourse} />;
-  }
+  if (!currentMaterial) notFound();
 
-  const prevMaterial = sortedMaterials.find(
-    (el) => el.position === (currentMaterial?.position || 1) - 1,
+  // MaterialProgressInfo for students has no module_id.
+  const neighbor = (position: number) => {
+    const material = sortedMaterials[position];
+    return material && { ...material, module_id: moduleFromCourse.id };
+  };
+
+  const management = (
+    <>
+      <TeacherAddLesson module={moduleFromCourse} />
+      <ModuleAction.Edit
+        module={moduleFromCourse}
+        courseId={moduleFromCourse.course_id}
+      />
+    </>
   );
-
-  const nextMaterial = sortedMaterials.find(
-    (el) => el.position === (currentMaterial?.position || 0) + 1,
-  );
-
+  const mediaLesson = isMediaLesson(currentMaterial);
   return (
     <>
       <SidebarPortal>
-        <div className="flex gap-3 p-3 bg-base-gray rounded-xl items-center">
+        <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
           <Link
             aria-label="Вернуться к курсу"
             href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
-            className="hover:bg-[#EAEDF2] rounded-sm"
+            className="flex size-11 shrink-0 items-center justify-center hover:bg-base-sunken rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
           >
             <Icon glyph="arrow-left" color="light-gray" size="20" />
           </Link>
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 min-w-0 [overflow-wrap:anywhere]">
             <Typography.Caption className="text-light-gray">
               Модуль {moduleFromCourse.position}
             </Typography.Caption>
@@ -109,19 +119,16 @@ export async function ModulePage({ slug }: { slug: string[] }) {
         {moduleFromCourse.materials && (
           <MaterialList
             materials={moduleFromCourse.materials}
+            currentId={currentMaterial?.id}
             moduleId={moduleFromCourse.id}
             courseId={moduleFromCourse.course_id}
           />
         )}
-        <div>
-          <TeacherAddLesson module={moduleFromCourse} />
-        </div>
-        <div className="w-full">
-          <ModuleAction.Edit
-            module={moduleFromCourse}
-            courseId={moduleFromCourse.course_id}
-          />
-        </div>
+        {mediaLesson ? (
+          <ModuleManagement>{management}</ModuleManagement>
+        ) : (
+          management
+        )}
       </SidebarPortal>
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
@@ -138,8 +145,8 @@ export async function ModulePage({ slug }: { slug: string[] }) {
               <Suspense fallback={<Loader />}>
                 <MaterialPage
                   slug={[slug[0], slug[1], currentMaterial.id.toString()]}
-                  prevMaterial={prevMaterial}
-                  nextMaterial={nextMaterial}
+                  prevMaterial={neighbor(index - 1)}
+                  nextMaterial={neighbor(index + 1)}
                 />
               </Suspense>
             )

@@ -4,7 +4,12 @@ import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
 import { useState } from "react";
 import { api, getApiErrorMessage } from "@/src/shared/api";
-import { Typography } from "@/src/shared/ui/typography";
+import {
+  isMediaLesson,
+  MaterialFileHeading,
+  type Material,
+} from "@/src/entity/material";
+import { LessonVideo } from "./video";
 import {
   download,
   enqueue,
@@ -12,6 +17,7 @@ import {
   Job,
   Operation,
   operationFor,
+  resultUnavailable,
 } from "./api";
 import { failure, readyAction } from "./status";
 import { MediaRow } from "./row";
@@ -38,14 +44,7 @@ interface Props {
   playerId?: string;
   legacy?: string | null;
 }
-function Task({
-  kind,
-  id,
-  manage,
-  playerId,
-  legacy,
-}: Props & { kind: Operation }) {
-  const [open, setOpen] = useState(false);
+function useStatus(id: number, kind: Operation, manage: boolean) {
   const client = useQueryClient();
   const key = ["media", id, kind, manage];
   const query = useQuery({
@@ -65,6 +64,89 @@ function Task({
         ? 3000
         : false,
   });
+  const [invalid, setInvalid] = useState<string | null>();
+  const denied =
+    isAxiosError(query.error) &&
+    [401, 403].includes(query.error.response?.status ?? 0);
+  const transient =
+    isAxiosError(query.error) &&
+    (!query.error.response || query.error.response.status >= 500);
+  const keepResult = query.data?.status === "done" && transient;
+  const current = query.isSuccess || keepResult ? query.data : undefined;
+  const artifact = current?.result?.artifact_id ?? current?.task_id ?? null;
+  // A cache entry of the expected length can still fail its checksum on read.
+  const job: Job | undefined =
+    invalid === artifact && current?.status === "done"
+      ? { status: "failed", error_code: "cache_missing" }
+      : current;
+  function refreshMissing(error: unknown) {
+    if (!resultUnavailable(error)) return;
+    if (
+      manage &&
+      (kind === "transcription" || kind === "summary") &&
+      isAxiosError(error) &&
+      error.response?.status === 409
+    )
+      setInvalid(artifact);
+    void query.refetch();
+  }
+  return {
+    query,
+    key,
+    client,
+    job,
+    keepResult,
+    refreshMissing,
+    setInvalid,
+    denied,
+  };
+}
+
+function Task({
+  kind,
+  videoName,
+  ...props
+}: Props & { kind: Operation; videoName?: string }) {
+  const state = useStatus(props.id, kind, props.manage);
+  const [ready, setReady] = useState(false);
+  const video = videoName && props.playerId;
+  return (
+    <>
+      {video && state.denied && (
+        <p role="alert" className="text-red">
+          Видео недоступно.
+        </p>
+      )}
+      {video && !state.denied && (
+        <LessonVideo
+          id={props.id}
+          name={videoName!}
+          job={state.job}
+          onUnavailable={state.refreshMissing}
+          playerId={video}
+          onReady={setReady}
+        />
+      )}
+      <TaskDetails
+        {...props}
+        playerId={video && !ready ? undefined : props.playerId}
+        kind={kind}
+        state={state}
+      />
+    </>
+  );
+}
+
+function TaskDetails({
+  kind,
+  id,
+  manage,
+  playerId,
+  legacy,
+  state,
+}: Props & { kind: Operation; state: ReturnType<typeof useStatus> }) {
+  const [open, setOpen] = useState(false);
+  const { client, key, query, job, keepResult, refreshMissing } = state;
   const org = useQuery({
     queryKey: ["media-organization"],
     queryFn: () => api.getOrganization(),
@@ -80,7 +162,9 @@ function Task({
         const current = await query.refetch();
         if (
           current.isSuccess &&
-          ["pending", "processing", "done"].includes(current.data.status)
+          (["pending", "processing"].includes(current.data.status) ||
+            (current.data.status === "done" &&
+              job.error_code !== "cache_missing"))
         )
           return current.data;
         throw error;
@@ -88,41 +172,49 @@ function Task({
     },
     onSuccess: async (job) => {
       pdf.reset();
+      setOpen(false);
+      state.setInvalid(undefined);
       await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, job);
     },
   });
   const pdf = useMutation({
     mutationFn: () => download(id, "pdf"),
-    onError(error) {
-      if (isAxiosError(error) && error.response?.status === 404)
-        void query.refetch();
-    },
+    onError: refreshMissing,
   });
   const [title, verb] = labels[kind];
-  const job = query.data;
   const done = job?.status === "done";
-  const transient =
-    isAxiosError(query.error) &&
-    (!query.error.response || query.error.response.status >= 500);
-  const keepResult = done && transient;
-  const fallback = legacy && (!done || (query.error && !keepResult)) && (
+  const silent = job?.result?.segment_count === 0;
+  const fallback = !query.isPending && !state.denied && legacy && !done && (
     <details className="py-3">
-      <summary className="cursor-pointer">Текст урока</summary>
-      {legacy}
+      <summary className="cursor-pointer rounded-lg py-3 text-primary-hover focus-visible:outline-primary-hover">
+        Текст урока
+      </summary>
+      <p className="whitespace-pre-wrap">{legacy}</p>
     </details>
   );
-  if (!manage && !done && !query.error) return fallback || null;
-  if ((query.error && !keepResult) || !job)
+  const lost =
+    !manage && job?.status === "failed" && job.error_code === "cache_missing";
+  if (!manage && !done && !query.error && !lost) return fallback || null;
+  if (!job || lost)
     return (
       <>
         {fallback}
         <MediaRow
           title={title}
-          status={query.error ? "Статус недоступен" : "Проверяем статус…"}
+          status={
+            lost
+              ? "Результат недоступен"
+              : query.error
+                ? "Статус недоступен"
+                : "Проверяем статус…"
+          }
           error={query.error ? getApiErrorMessage(query.error) : undefined}
-          action={query.error ? "Обновить" : undefined}
-          onAction={() => query.refetch()}
+          action={query.error || lost ? "Обновить" : undefined}
+          onAction={() => {
+            setOpen(false);
+            void query.refetch();
+          }}
           busy={query.isFetching}
         />
       </>
@@ -153,14 +245,18 @@ function Task({
       <MediaRow
         title={title}
         status={status}
-        error={error ? getApiErrorMessage(error) : failure(job)}
+        error={
+          error ? getApiErrorMessage(error) : locked ? undefined : failure(job)
+        }
         action={action}
         expanded={
           done && kind !== "inspect" && kind !== "presentation"
             ? open
             : undefined
         }
-        busy={start.isPending || pdf.isPending}
+        busy={start.isPending || pdf.isPending || (locked && org.isFetching)}
+        secondary={kind === "inspect"}
+        ready={done}
         onAction={() => {
           if (!done) {
             if (locked) void org.refetch();
@@ -179,6 +275,9 @@ function Task({
         )}
         {done && open && (
           <MediaResult
+            onUnavailable={refreshMissing}
+            artifact={job.result?.artifact_id}
+            silent={silent}
             id={id}
             kind={kind}
             playerId={playerId}
@@ -186,30 +285,70 @@ function Task({
           />
         )}
       </MediaRow>
-      {kind === "transcription" && done && (
+      {kind === "transcription" && done && !silent && (
         <Task kind="summary" id={id} manage={manage} playerId={playerId} />
       )}
     </>
   );
 }
 
-export function MediaTools({ name, ...props }: Props & { name: string }) {
-  const kind = operationFor(name);
-  if (!props.manage && (!kind || kind === "document"))
-    return props.legacy ? (
-      <p className="[overflow-wrap:anywhere]">{props.legacy}</p>
+export function LessonMedia({
+  material,
+  manage,
+}: {
+  material: Pick<
+    Material,
+    "type" | "files" | "transcript" | "tests" | "has_tests"
+  >;
+  manage: boolean;
+}) {
+  const files = material.files ?? [];
+  const attachment = isMediaLesson(material);
+  if (!files.length)
+    return attachment ? (
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+        {material.transcript || "В уроке пока нет файлов."}
+      </p>
     ) : null;
   return (
-    <section
-      aria-label={`Обработка файла ${name}`}
-      className="mt-5 min-w-0 rounded-xl border border-base-border p-4 [overflow-wrap:anywhere] [&:not(:has(section,details))]:hidden"
-    >
-      <Typography.Subtitle component="h3" className="mb-3">
-        {name}
-      </Typography.Subtitle>
-      {!kind && props.legacy && <p>{props.legacy}</p>}
-      {kind && <Task {...props} kind={kind} />}
-      {props.manage && <Task id={props.id} manage kind="inspect" />}
-    </section>
+    <div className="min-w-0 divide-y divide-base-border [overflow-wrap:anywhere]">
+      {files.map(({ file_id: id, file }, index) => {
+        const name = file.original_filename;
+        const kind = operationFor(name);
+        const video = index === 0 && material.type === "video";
+        const playerId = video ? `lesson-player-${id}` : undefined;
+        const legacy = video ? material.transcript : null;
+        const showTask = kind && (manage || kind !== "document");
+        if (!attachment && !manage && !showTask) return null;
+        return (
+          <section
+            key={id}
+            aria-label={`Обработка файла ${name}`}
+            className="min-w-0 py-4 first:pt-0 last:pb-0"
+          >
+            {!video && <MaterialFileHeading id={id} name={name} />}
+            {video && !showTask && (
+              <LessonVideo id={id} name={name} playerId={playerId!} />
+            )}
+            {showTask && (
+              <Task
+                kind={kind}
+                id={id}
+                manage={manage}
+                playerId={playerId}
+                videoName={video ? name : undefined}
+                legacy={legacy}
+              />
+            )}
+            {!showTask && legacy && (
+              <p className="whitespace-pre-wrap">{legacy}</p>
+            )}
+            {manage && <Task kind="inspect" id={id} manage />}
+          </section>
+        );
+      })}
+    </div>
   );
 }
+
+export { MediaRow } from "./row";
