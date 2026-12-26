@@ -124,3 +124,49 @@ test("Счётчик 99+ не перекрывает правый край ме�
     await expect(header.getByRole("navigation")).toBeHidden();
   }
 });
+
+test("Администратор видит все ссылки при увеличении корневого шрифта", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/api/organizations-qa");
+  const header = page.getByRole("banner");
+  const menu = header.getByLabel("Меню", { exact: true });
+  const nav = header.getByRole("navigation", { name: "Основное меню" });
+  const admin = nav.getByRole("link", { name: "Управление" });
+  await expect(admin).toBeVisible();
+  await admin.focus();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+  });
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  await expect(menu).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(nav.getByRole("link")).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  for (const link of await header.getByRole("link").all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(
+      await link.evaluate(
+        (el) =>
+          el.clientWidth >= el.scrollWidth &&
+          el.clientHeight >= el.scrollHeight,
+      ),
+    ).toBe(true);
+  }
+  if (process.env.SHELL_EVIDENCE)
+    await page.screenshot({
+      path: "evidence/round2/foundation/header-font/admin-1440-32.png",
+    });
+  await admin.focus();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "16px";
+  });
+  await expect(menu).toBeHidden();
+  await expect(admin).toBeFocused();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+  });
+  await expect(menu).toBeFocused();
+  await expect(nav).toBeHidden();
+});
