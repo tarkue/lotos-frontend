@@ -1,7 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { Editor, Preview } from "@/src/pages/versions/editor";
 import { useState } from "react";
-import type { Content } from "@/src/pages/versions/model";
+import {
+  Editor,
+  Preview,
+  DraftForm,
+  Changes,
+  Alert,
+  History,
+  ReleaseDialog,
+  type Content,
+  type Version,
+} from "@/src/pages/versions";
+import { Button } from "@/src/shared/ui/button";
+import { Container } from "@/src/shared/ui/container";
+import { Typography } from "@/src/shared/ui/typography";
+import { expect, userEvent, within } from "storybook/test";
 const content: Content = {
   title: "История архитектуры",
   description: "От античности до модернизма",
@@ -37,6 +50,7 @@ const meta = {
   },
   component: Editor,
   args: {
+    revision: 4,
     original: content,
     content,
     change: () => {},
@@ -45,9 +59,9 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="mx-auto max-w-3xl space-y-4 bg-base-raised p-3">
+      <Container className="flex-col gap-4 bg-base-gray py-4">
         <Story />
-      </div>
+      </Container>
     ),
   ],
 } satisfies Meta<typeof Editor>;
@@ -87,5 +101,191 @@ export const Review: Story = {
         },
       ],
     },
+  },
+};
+
+const edition: Version = {
+  id: 15,
+  number: 2,
+  message: "Добавлен раздел об античности",
+  created_at: "2026-12-17T10:00:00Z",
+  restored_from: null,
+};
+const previous = {
+  ...content,
+  title: "Архитектура античности",
+  description: "Храмы и площади",
+};
+const unavailable = "Сервис временно недоступен. Попробуйте позже.";
+
+export const HistoryAndComparison: Story = {
+  name: "История и сравнение",
+  render: function CompareVersions() {
+    const [selected, select] = useState<Version>();
+    return (
+      <>
+        <div className="grid items-start gap-4 sm-2:grid-cols-[1fr_320px]">
+          <div className="space-y-4 rounded-2xl bg-base p-4">
+            <Typography.Title>Черновик</Typography.Title>
+            {selected?.id === 15 ? (
+              <Changes local={content} other={previous} otherName="Версия 2" />
+            ) : (
+              <Preview content={content} />
+            )}
+            {selected?.id === 14 && (
+              <Alert>
+                Не удалось открыть версию 1. Сервис временно недоступен.
+                Попробуйте позже.
+              </Alert>
+            )}
+          </div>
+          <History
+            versions={[
+              edition,
+              { ...edition, id: 14, number: 1, message: "Задание Lumi" },
+            ]}
+            compare={select}
+            selected={selected?.id}
+            retry={() => {}}
+          />
+        </div>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Сравнить версию 1" }),
+    );
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "Не удалось открыть версию 1",
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Сравнить версию 2" }),
+    );
+    await expect(canvas.getByText("Название курса")).toBeVisible();
+  },
+};
+
+export const NoPublications: Story = {
+  name: "Пока нет публикаций",
+  render: () => <History versions={[]} retry={() => {}} compare={() => {}} />,
+};
+export const LoadingHistory: Story = {
+  name: "Загрузка истории",
+  render: () => <History retry={() => {}} compare={() => {}} />,
+};
+export const FailedHistory: Story = {
+  name: "Повтор чтения",
+  render: function Retry() {
+    const [error, setError] = useState<string | undefined>(unavailable);
+    return (
+      <History
+        error={error}
+        versions={[edition]}
+        retry={() => setError(undefined)}
+        compare={() => {}}
+      />
+    );
+  },
+};
+export const RevisionConflict: Story = {
+  name: "Конфликт ревизий",
+  render: function Conflict(args) {
+    const [value, setValue] = useState(content);
+    return (
+      <>
+        <div id="conflict" className="space-y-4 rounded-2xl bg-base p-4">
+          <Typography.Title>Ревизия изменилась</Typography.Title>
+          <Changes
+            local={value}
+            other={previous}
+            localName="Мои правки"
+            otherName="На сервере · ревизия 5"
+          />
+        </div>
+        <Editor {...args} content={value} change={setValue} conflict locked />
+      </>
+    );
+  },
+};
+
+function Confirmation({ publish = false }: { publish?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
+      >
+        {publish ? "Опубликовать" : "Восстановить версию 2"}
+      </Button>
+      {open && (
+        <ReleaseDialog
+          confirm={publish ? "publish" : edition}
+          revision={4}
+          busy={false}
+          cancel={() => setOpen(false)}
+          release={() => setError(unavailable)}
+          error={error}
+        />
+      )}
+    </>
+  );
+}
+export const Publish: Story = {
+  name: "Подтверждение публикации",
+  render: () => <Confirmation publish />,
+};
+export const RestoreFailure: Story = {
+  name: "Ошибка восстановления",
+  render: () => <Confirmation />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Восстановить версию 2" }),
+    );
+    const comment = canvas.getByLabelText("Комментарий");
+    await userEvent.type(comment, "Вторая группа");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Восстановить и опубликовать" }),
+    );
+    await expect(canvas.getByRole("alert")).toHaveFocus();
+    await expect(comment).toHaveValue("Вторая группа");
+  },
+};
+
+export const NewCourse: Story = {
+  name: "Создание и повтор после ошибки",
+  render: function NewCourseForm() {
+    const [title, setTitle] = useState("");
+    const [error, setError] = useState<string>();
+    function change(value: string) {
+      setTitle(value);
+      setError(undefined);
+    }
+    return (
+      <DraftForm
+        title={title}
+        change={change}
+        busy={false}
+        create={() => setError(unavailable)}
+        cancel={() => change("")}
+        error={error}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByLabelText("Название курса");
+    await userEvent.type(title, "Теория графов");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Создать черновик" }),
+    );
+    await expect(canvas.getByRole("alert")).toHaveTextContent(unavailable);
+    await expect(title).toHaveValue("Теория графов");
   },
 };

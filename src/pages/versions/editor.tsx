@@ -1,7 +1,11 @@
+import { SectionLink } from "./section-link";
+import { Plus } from "lucide-react";
+import { Input } from "@/src/shared/ui/input";
+import { TextArea } from "@/src/shared/ui/textarea";
+import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
 import {
   action,
-  field,
   nextPosition,
   panel,
   type Content,
@@ -11,7 +15,7 @@ import {
 
 export function Preview({ content }: { content: Content }) {
   return (
-    <div className="space-y-2 whitespace-pre-wrap">
+    <div className="min-w-0 space-y-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
       <h3 className="font-semibold">{content.title}</h3>
       <p>{content.description}</p>
       {content.modules.map((m) => (
@@ -21,6 +25,9 @@ export function Preview({ content }: { content: Content }) {
             <div key={a.position}>
               <p>{a.title}</p>
               <p>{a.text_content || a.transcript}</p>
+              {a.homework?.map((h, index) => (
+                <p key={index}>Задание · {h.description}</p>
+              ))}
               <Tests material={a} />
             </div>
           ))}
@@ -38,7 +45,7 @@ function Tests({
 }) {
   return material.tests?.map((test, i) => (
     <details key={i}>
-      <summary className="cursor-pointer py-3 hover:underline">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold hover:underline focus-visible:outline-primary-hover">
         {test.title} ·{" "}
         {test.status === "draft" ? "Черновик теста" : "Готов к публикации"}
       </summary>
@@ -73,12 +80,16 @@ export function Editor({
   change,
   generate,
   locked,
+  conflict = false,
+  revision,
 }: {
   original: Content;
   content: Content;
   change: (content: Content) => void;
   generate: (m: number, a: number) => void;
   locked: boolean;
+  revision?: number;
+  conflict?: boolean;
 }) {
   function update(index: number, module: Module) {
     change({
@@ -89,45 +100,41 @@ export function Editor({
   return (
     <>
       <div className={panel}>
-        <label className="block">
-          Название курса
-          <input
-            required
-            maxLength={255}
-            className={field}
-            value={content.title}
-            onChange={(e) => change({ ...content, title: e.target.value })}
-          />
-        </label>
-        <label className="block">
-          Описание
-          <textarea
-            rows={3}
-            className={field}
-            value={content.description ?? ""}
-            onChange={(e) => {
-              const next: Content = { ...content, description: e.target.value };
-              if (!e.target.value && !original.description) {
-                if (original.description === undefined) delete next.description;
-                else next.description = original.description;
-              }
-              change(next);
-            }}
-          />
-        </label>
+        {revision && (
+          <Typography.Subtitle component="h2">
+            Черновик · ревизия {revision}
+          </Typography.Subtitle>
+        )}
+        <Input
+          label="Название курса"
+          required
+          maxLength={255}
+          value={content.title}
+          onChange={(e) => change({ ...content, title: e.target.value })}
+        />
+        <TextArea
+          label="Описание"
+          rows={2}
+          value={content.description ?? ""}
+          onChange={(e) => {
+            const next: Content = { ...content, description: e.target.value };
+            if (!e.target.value && !original.description) {
+              if (original.description === undefined) delete next.description;
+              else next.description = original.description;
+            }
+            change(next);
+          }}
+        />
       </div>
       {content.modules.map((m, i) => (
         <section className={panel} key={m.position}>
-          <label className="block">
-            Модуль {m.position}
-            <input
-              required
-              maxLength={255}
-              className={field}
-              value={m.title}
-              onChange={(e) => update(i, { ...m, title: e.target.value })}
-            />
-          </label>
+          <Input
+            label={`Модуль ${m.position}`}
+            required
+            maxLength={255}
+            value={m.title}
+            onChange={(e) => update(i, { ...m, title: e.target.value })}
+          />
           {m.materials.map((a, j) => {
             function patch(values: Partial<Material>) {
               const updated = { ...a, ...values };
@@ -152,26 +159,20 @@ export function Editor({
                 key={a.position}
                 className="space-y-3 border-t border-base-border pt-4"
               >
-                <label className="block">
-                  Материал {m.position}.{a.position}
-                  <input
-                    required
-                    maxLength={255}
-                    className={field}
-                    value={a.title}
-                    onChange={(e) => patch({ title: e.target.value })}
-                  />
-                </label>
+                <Input
+                  label={`Материал ${m.position}.${a.position}`}
+                  required
+                  maxLength={255}
+                  value={a.title}
+                  onChange={(e) => patch({ title: e.target.value })}
+                />
                 {a.type === "text" && (
-                  <label className="block">
-                    Текст материала
-                    <textarea
-                      className={field}
-                      rows={4}
-                      value={a.text_content ?? ""}
-                      onChange={(e) => patch({ text_content: e.target.value })}
-                    />
-                  </label>
+                  <TextArea
+                    label="Текст материала"
+                    rows={4}
+                    value={a.text_content ?? ""}
+                    onChange={(e) => patch({ text_content: e.target.value })}
+                  />
                 )}
                 {!original.modules[i]?.materials[j] && (
                   <Button
@@ -197,13 +198,24 @@ export function Editor({
                     })
                   }
                 />
-                <p className="text-sm text-dark-gray">
-                  {!source?.trim()
-                    ? "Для теста нужен текст или расшифровка."
-                    : locked
-                      ? "Сначала сохраните актуальный черновик."
-                      : "ИИ создаст черновик теста из 5 вопросов."}
-                </p>
+                <div className="text-sm text-dark-gray">
+                  {!source?.trim() ? (
+                    "Для теста нужен текст или расшифровка."
+                  ) : locked ? (
+                    <>
+                      <p>
+                        {conflict
+                          ? "Для генерации теста разрешите конфликт ревизий."
+                          : "Для генерации теста сначала сохраните черновик."}
+                      </p>
+                      <SectionLink target={conflict ? "conflict" : "save"}>
+                        {conflict ? "К сравнению" : "К сохранению"}
+                      </SectionLink>
+                    </>
+                  ) : (
+                    "ИИ создаст черновик теста из 5 вопросов."
+                  )}
+                </div>
                 <Button
                   className={action}
                   variant="secondary"
@@ -217,6 +229,7 @@ export function Editor({
           })}
           <Button
             className={action}
+            disabled={m.materials.length >= 500}
             variant="muted"
             onClick={() =>
               update(i, {
@@ -233,6 +246,7 @@ export function Editor({
               })
             }
           >
+            <Plus size={18} aria-hidden />
             Добавить материал
           </Button>
           {!original.modules[i] && (
@@ -252,6 +266,7 @@ export function Editor({
         </section>
       ))}
       <Button
+        disabled={content.modules.length >= 100}
         variant="secondary"
         className={action}
         onClick={() =>
@@ -268,6 +283,7 @@ export function Editor({
           })
         }
       >
+        <Plus size={18} aria-hidden />
         Добавить модуль
       </Button>
     </>
