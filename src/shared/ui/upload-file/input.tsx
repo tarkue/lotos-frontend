@@ -71,10 +71,14 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       (newFiles: FileList | File[]) => {
         if (disabled) return;
         const validFiles = Array.from(newFiles).filter(validateFile);
-        if (!multiple && newFiles.length > 1)
-          return setError("Выберите один файл.");
-        if (validFiles.length !== newFiles.length)
-          return setError("Проверьте формат и размер файлов.");
+        const tooMany = !multiple && newFiles.length > 1;
+        if (tooMany || validFiles.length !== newFiles.length) {
+          // При отклонённой замене нельзя отправить предыдущий локальный файл.
+          if (!multiple) setFiles([]);
+          return setError(
+            tooMany ? "Выберите один файл." : "Проверьте формат и размер файлов.",
+          );
+        }
         setError("");
         if (onFilesSelected) {
           onFilesSelected(validFiles);

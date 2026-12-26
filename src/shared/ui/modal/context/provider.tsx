@@ -14,7 +14,7 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
   const nextModalId = useRef(0);
   const drafts = useRef(new Set<number>());
   const saveButtons = useRef(new Map<number, HTMLButtonElement>());
-  const [pendingClose, setPendingClose] = useState<{ id: number; canSave: boolean } | null>(null);
+  const [pendingClose, setPendingClose] = useState<{ id: number; hasSave: boolean; canSave: boolean } | null>(null);
   const [dirtyIds, setDirtyIds] = useState<ReadonlySet<number>>(new Set());
 
   const setDraftDirty = useCallback((id: number, dirty: boolean) => {
@@ -31,6 +31,17 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
     },
     [],
   );
+
+  const [busyIds, setBusyIds] = useState<ReadonlySet<number>>(new Set());
+  const setBusy = useCallback((id: number, busy: boolean) => {
+    setBusyIds((previous) => {
+      if (previous.has(id) === busy) return previous;
+      const next = new Set(previous);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const hasDirtyDrafts = dirtyIds.size > 0;
   useEffect(() => {
@@ -79,12 +90,13 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
   };
 
   const requestClose = (id: number) => {
+    if (busyIds.has(id)) return;
     if (!drafts.current.has(id)) {
       removeModal(id);
       return;
     }
     const saveButton = saveButtons.current.get(id);
-    setPendingClose({ id, canSave: Boolean(saveButton && !saveButton.matches(":disabled")) });
+    setPendingClose({ id, hasSave: !!saveButton, canSave: Boolean(saveButton && !saveButton.matches(":disabled")) });
   };
 
   return (
@@ -94,6 +106,8 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
         addModal,
         removeModal,
         clear,
+        busyIds,
+        setBusy,
         dirtyIds,
         setDraftDirty,
         setSaveButton,
@@ -121,10 +135,10 @@ export const ModalProvider = ({ children }: { children?: React.ReactNode }) => {
           canSave={pendingClose.canSave}
           onCancel={() => setPendingClose(null)}
           onDiscard={() => removeModal(pendingClose.id)}
-          onSave={() => {
+          onSave={pendingClose.hasSave ? () => {
             setPendingClose(null);
             saveButtons.current.get(pendingClose.id)?.click();
-          }}
+          } : undefined}
         />
       )}
     </ModalContext.Provider>
