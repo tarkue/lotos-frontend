@@ -988,18 +988,34 @@ test("Меню разделов сохраняет клавиатурный фо
   const toggle = page.getByRole("button", {
     name: "Разделы курса, " + current,
   });
-  await resize(768);
-  await expect(toggle).toBeFocused();
-  await expect(toggle).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press("Enter");
-  await expect(versions).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(toggle).toBeFocused();
-  await resize(985);
-  await expect(page.getByRole("link", { name: current })).toBeFocused();
+  for (const open of [false, true]) {
+    await resize(768);
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toBeInViewport({ ratio: 1 });
+    if (open) {
+      await page.keyboard.press("Enter");
+      await expect(versions).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(toggle).toBeFocused();
+    }
+    await resize(985);
+    await expect(versions).toBeFocused();
+    await expect(versions).toBeInViewport({ ratio: 1 });
+  }
   if (neighbor) return;
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/catalog\/versions\/919$/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(path + "$"));
 
   const input = page.getByRole("textbox", { name: "Основной", exact: true });
+  await versions.focus();
+  await resize(768);
+  await expect(toggle).toBeFocused();
+  await input.focus();
+  await toggle.focus();
+  await resize(985);
+  await expect(page.getByRole("link", { name: current })).toBeFocused();
   await input.focus();
   await resize(768);
   await expect(toggle).toBeVisible();

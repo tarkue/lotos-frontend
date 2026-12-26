@@ -60,6 +60,7 @@ function SectionMenu({
 }) {
   const [expanded, setExpanded] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const focusedLink = useRef<HTMLAnchorElement>(null);
   const id = useId();
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 985px)");
@@ -74,14 +75,21 @@ function SectionMenu({
   return (
     <div
       className="-my-3 md:my-0"
-      onBlurCapture={(event) => {
-        // The breakpoint can hide the focused link or the menu button.
-        if (event.relatedTarget || event.target.getClientRects().length) return;
+      onFocusCapture={({ target }) => {
+        if (target instanceof HTMLAnchorElement) focusedLink.current = target;
+      }}
+      onBlurCapture={({ target, relatedTarget, currentTarget }) => {
+        // Keep the destination while a breakpoint hides the link or trigger.
+        if (relatedTarget || target.getClientRects().length) {
+          if (!currentTarget.contains(relatedTarget)) focusedLink.current = null;
+          return;
+        }
         if (trigger.current?.getClientRects().length) trigger.current.focus();
         else
-          event.currentTarget
-            .querySelector<HTMLAnchorElement>('a[aria-current="page"]')
-            ?.focus();
+          (
+            focusedLink.current ??
+            currentTarget.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+          )?.focus();
       }}
       onKeyDown={(event) => {
         if (expanded && event.key === "Escape") {
