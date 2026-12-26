@@ -45,7 +45,13 @@ test("До загрузки скриптов и после неё остаётс
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   for (const path of [foreign, about]) {
-    await beforeScripts(page, path, (response) => check404(page, response));
+    await beforeScripts(page, path, async (response) => {
+      await check404(page, response);
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("link", { name: "В каталог курсов" }),
+      ).toBeFocused();
+    });
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.locator("main")).toHaveCount(1);
     await expect(
@@ -53,10 +59,27 @@ test("До загрузки скриптов и после неё остаётс
     ).toHaveCount(1);
     const link = page.getByRole("link", { name: "В каталог курсов" });
     await expect(link).toHaveCount(1);
-    await link.press("Enter");
+    await expect(link).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/catalog\/all$/);
   }
   expect(errors).toEqual([]);
+});
+
+test("При запуске клиента ссылка не получает фокус сама", async ({ page }) => {
+  const exitIsActive = () =>
+    page
+      .getByRole("link", { name: "В каталог курсов" })
+      .evaluate((link) => document.activeElement === link);
+  await beforeScripts(page, foreign, async (response) => {
+    await check404(page, response);
+    await page.keyboard.press("Tab");
+    expect(await exitIsActive()).toBe(true);
+    await page.keyboard.press("Shift+Tab");
+    expect(await exitIsActive()).toBe(false);
+  });
+  await expect(page.getByRole("banner")).toBeVisible();
+  expect(await exitIsActive()).toBe(false);
 });
 
 async function beforeScripts(
