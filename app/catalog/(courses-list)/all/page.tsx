@@ -1,1 +1,1 @@
-export { default, FetchAllCourses } from "@/src/pages/catalog/all-courses";
+export { default } from "@/src/pages/catalog/all-courses";
