@@ -16,7 +16,7 @@ import { Label } from "@/src/shared/ui/label";
 import { ModalSaveButton, useModalDraft } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 function emptyQuestion(): QuestionDraft {
   return {
@@ -56,17 +56,13 @@ export function EditTestForm({
   const [minutes, setMinutes] = useState("5");
   const [rules, setRules] = useState(defaults);
   const [saving, setSaving] = useState(false);
-  const [{ message: error, field: invalid }, setIssue] = useState({
+  const [validation, setIssue] = useState({
     message: "",
     field: "",
   });
+  const { message: error, field: invalid } = validation;
   function setError(message: string, field = "") {
     setIssue({ message, field });
-    if (field) {
-      requestAnimationFrame(() =>
-        document.getElementById(id + "-" + field)?.focus(),
-      );
-    }
   }
   const createdId = useRef<number | undefined>(undefined);
   const scroll = useRef<HTMLDivElement>(null);
@@ -117,11 +113,19 @@ export function EditTestForm({
   const index = settings ? 0 : step;
   const question = questions[index] ?? emptyQuestion();
 
+  useLayoutEffect(() => {
+    scroll.current?.scrollTo({ top: 0 });
+    scroll.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  useLayoutEffect(() => {
+    if (validation.field)
+      document.getElementById(id + "-" + validation.field)?.focus();
+  }, [id, validation]);
+
   function navigate(next: Step) {
     setStep(next);
     setError("");
-    scroll.current?.scrollTo({ top: 0 });
-    requestAnimationFrame(() => scroll.current?.focus({ preventScroll: true }));
   }
 
   function readSettings() {
