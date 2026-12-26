@@ -59,7 +59,7 @@ export function HeaderNavigation({
   ));
   return (
     <div
-      className="min-w-0"
+      className="min-w-0 max-[1160px]:shrink-0"
       onBlurCapture={(event) => {
         // When CSS hides the focused navigation, move focus to its visible equivalent.
         if (event.relatedTarget || event.target.getClientRects().length) return;
@@ -98,7 +98,7 @@ export function HeaderNavigation({
       >
         <summary
           aria-label="Меню"
-          className="cursor-pointer list-none rounded-lg p-2.5 hover:bg-base-raised focus-visible:outline-primary-hover"
+          className="grid size-(--header-icon-size) cursor-pointer list-none place-items-center rounded-lg hover:bg-base-raised focus-visible:outline-primary-hover"
         >
           <Menu aria-hidden />
         </summary>
@@ -110,7 +110,7 @@ export function HeaderNavigation({
               menu.current.querySelector("summary")?.focus();
             }
           }}
-          className="fixed right-3 w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2"
+          className="fixed right-[12px] w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2 [&>a]:shrink-0 [&>a]:whitespace-normal [&>a]:wrap-anywhere"
         >
           {links}
         </nav>
