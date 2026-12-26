@@ -1,7 +1,7 @@
 import { fetchProfile } from "./index";
 import { ProfileSidebar } from "./sidebar";
 import { Container } from "@/src/shared/ui/container";
-import { AssignedDocuments } from "@/src/widgets/document-requests/student";
+import { AssignedDocuments } from "@/src/widgets/document-requests";
 import { getFullName } from "@/src/entity/user";
 
 export default async function ProfileDocumentsPage() {

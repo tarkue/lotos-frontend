@@ -1,4 +1,5 @@
 "use client";
+import { cycleDialogFocus } from "./cycle-focus";
 
 import { cn } from "@/src/shared/libs/utils";
 import { useLayoutEffect, useRef } from "react";
@@ -43,12 +44,15 @@ export const ModalContainer = ({
     <dialog
       ref={dialogRef}
       aria-label={title || "Диалог"}
+      onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         close();
       }}
       onPointerDown={(event) => {
         pressedBackdrop.current = isBackdrop(event);
+        // Keep the active field as the return target of the confirmation dialog.
+        if (pressedBackdrop.current) event.preventDefault();
       }}
       onClick={(event) => {
         if (pressedBackdrop.current && isBackdrop(event)) close();

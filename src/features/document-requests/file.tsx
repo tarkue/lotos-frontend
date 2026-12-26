@@ -6,7 +6,14 @@ import { UploadFile } from "@/src/shared/ui/upload-file";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 
+export class OfflineDocumentError extends Error {
+  constructor() {
+    super("Нет подключения. Проверьте сеть и повторите отправку.");
+  }
+}
+
 export function errorMessage(error: unknown) {
+  if (error instanceof OfflineDocumentError) return error.message;
   if (isAxiosError(error)) {
     const detail = error.response?.data?.detail;
     if (typeof detail === "string") return detail;
@@ -31,10 +38,10 @@ export function PdfPicker({
       <UploadFile
         disabled={disabled}
         accept=".pdf,application/pdf"
-        formatHint="PDF до 10 МиБ"
+        formatHint="Один PDF до 10 МиБ"
         multiple={false}
         onFilesChange={onChange}
-        className="text-center px-3"
+        className="text-center px-3 min-h-32 gap-1"
       />
       {error && (
         <p role="alert" className="text-red">

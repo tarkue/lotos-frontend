@@ -3,9 +3,10 @@
 import { useId, useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
-import type { Assignment } from "@/src/shared/api/controllers/document-requests.controller";
+import type { Assignment } from "@/src/shared/api/documents";
 import {
   PdfPicker,
+  OfflineDocumentError,
   DownloadPdf,
   errorMessage,
   pdfError,
@@ -13,7 +14,13 @@ import {
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
-import { FetchError, Pages, statusLabel } from "./common";
+import {
+  FetchError,
+  Pages,
+  statusLabel,
+  useDocumentView,
+  revealPageStart,
+} from "./common";
 
 type InboxClient = Pick<typeof api.documents, "mine" | "template" | "submit">;
 
@@ -21,7 +28,9 @@ function AssignmentCard({
   documents,
   item,
   refresh,
+  pageStart,
 }: {
+  pageStart: boolean;
   documents: InboxClient;
   item: Assignment;
   refresh: () => Promise<unknown>;
@@ -43,7 +52,12 @@ function AssignmentCard({
   const [files, setFiles] = useState<File[]>([]);
   const [version, setVersion] = useState(0);
   const submit = useMutation({
-    mutationFn: () => documents.submit(item.id, files[0]),
+    networkMode: "always",
+    retry: false,
+    mutationFn: async () => {
+      if (!navigator.onLine) throw new OfflineDocumentError();
+      return documents.submit(item.id, files[0]);
+    },
     onSuccess: async () => {
       setReplacing(false);
       setFiles([]);
@@ -53,7 +67,7 @@ function AssignmentCard({
   });
   return (
     <article className="min-w-0">
-      <h3>
+      <h3 ref={pageStart ? revealPageStart : undefined}>
         <Button
           type="button"
           variant="muted"
@@ -185,7 +199,7 @@ export function AssignedDocuments({
   userId: number;
   documents?: InboxClient;
 }) {
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useDocumentView("documentInbox-" + userId, 1);
   const list = useQuery({
     queryKey: ["assigned-documents", userId, page],
     queryFn: () => documents.mine(page),
@@ -206,8 +220,9 @@ export function AssignedDocuments({
               Входящие ({list.data.total})
             </h2>
           )}
-          {list.data.items.map((item) => (
+          {list.data.items.map((item, index) => (
             <AssignmentCard
+              pageStart={page > 1 && index === 0}
               documents={documents}
               key={item.id}
               item={item}

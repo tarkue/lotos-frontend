@@ -15,7 +15,7 @@ export const DefaultFormModal = ({
   fullScreen,
   scrollContent = true,
 }: DefaultFormModalProps) => {
-  const { close } = useModal(id);
+  const { close, busy } = useModal(id);
 
   if (fullScreen) {
     return (
@@ -23,7 +23,7 @@ export const DefaultFormModal = ({
         <div className="shrink-0 border-b border-base-border">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
             <Typography.Subtitle>{title}</Typography.Subtitle>
-            <CloseModal close={close} />
+            <CloseModal disabled={busy} close={close} />
           </div>
         </div>
         {scrollContent ? (
@@ -49,7 +49,7 @@ export const DefaultFormModal = ({
         {title && (
           <Typography.Subtitle className="w-full">{title}</Typography.Subtitle>
         )}
-        <CloseModal close={close} />
+        <CloseModal disabled={busy} close={close} />
       </div>
       {description && (
         <Typography.Body className="w-full text-base-500">

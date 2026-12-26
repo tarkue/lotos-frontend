@@ -1,4 +1,5 @@
 "use client";
+import { cycleDialogFocus } from "./cycle-focus";
 
 import { useEffect, useRef } from "react";
 import { Button } from "../../button";
@@ -34,6 +35,7 @@ export function UnsavedChangesDialog({
       role="alertdialog"
       aria-label="Несохранённые изменения"
       className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-base p-5 text-black shadow-xl backdrop:bg-black/35 sm:p-6"
+      onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         finish(onCancel);
