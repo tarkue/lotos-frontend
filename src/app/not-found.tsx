@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import { NotFoundLink } from "./not-found-link";
 import { buttonVariants } from "@/src/shared/ui/button";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
@@ -16,12 +15,7 @@ export default function Custom404() {
       <Typography.Heading className="text-balance text-black">
         Страница не найдена
       </Typography.Heading>
-      <Link
-        href={Endpoint.ALL_COURSES}
-        className={buttonVariants({ className: "mt-2" })}
-      >
-        В каталог курсов
-      </Link>
+      <NotFoundLink className={buttonVariants({ className: "mt-2" })} />
     </Container>
   );
 }

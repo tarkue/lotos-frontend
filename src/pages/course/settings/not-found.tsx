@@ -23,6 +23,7 @@ export function SettingsNotFound() {
         <p style={{ fontSize: "3rem", margin: 0 }}>404</p>
         <h1 style={{ fontSize: "1.5rem" }}>Страница не найдена</h1>
         <a
+          data-settings-404-exit=""
           href={Endpoint.ALL_COURSES}
           style={{ display: "inline-block", lineHeight: "44px" }}
         >
