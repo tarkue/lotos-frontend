@@ -1,15 +1,27 @@
+import Link from "next/link";
+import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import { buttonVariants } from "@/src/shared/ui/button";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 
 export default function Custom404() {
   return (
-    <Container className="flex flex-col items-center justify-center pb-[117px] min-h-[calc(100dvh-var(--footer-height-and-padding))]">
-      <Typography.Heading className="text-[160px] font-extrabold! text-base-500">
+    <Container
+      component="main"
+      className="min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col items-center justify-center gap-4 px-5 py-10 text-center"
+    >
+      <p className="font-ui text-[clamp(4rem,22vw,7rem)] leading-none font-extrabold text-primary-hover">
         404
+      </p>
+      <Typography.Heading className="text-balance text-black">
+        Страница не найдена
       </Typography.Heading>
-      <Typography.Body className="-mt-8 text-center text-base-300">
-        Страница не была найдена :(
-      </Typography.Body>
+      <Link
+        href={Endpoint.ALL_COURSES}
+        className={buttonVariants({ className: "mt-2" })}
+      >
+        В каталог курсов
+      </Link>
     </Container>
   );
 }
