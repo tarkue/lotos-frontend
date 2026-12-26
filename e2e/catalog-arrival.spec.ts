@@ -20,7 +20,11 @@ for (const standard of [16, 32]) {
         const origin = await y();
         if (standard === 32) expect(origin).toBeGreaterThan(0);
         const header = page.getByRole("banner");
-        if (hasTouch) await header.getByLabel("Меню", { exact: true }).tap();
+        const menu = header.getByLabel("Меню", { exact: true });
+        if (await menu.isVisible()) {
+          if (hasTouch) await menu.tap();
+          else await menu.press("Enter");
+        }
         await header.getByRole("link", { name: "Каталог курсов" }).click();
         if (action !== "Без изменений")
           await page
