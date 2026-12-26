@@ -117,7 +117,10 @@ export function themeFixture(req, res, path, send) {
       req.on("data", (chunk) => (body += chunk));
       req.on("end", () => {
         const data = JSON.parse(body);
-        if (data.logo_file_id && !state.files.has(data.logo_file_id))
+        if (
+          data.logo_file_id &&
+          state.files.get(data.logo_file_id)?.role !== role
+        )
           return reply({ detail: "You cannot attach this file" }, 403);
         state.theme = {
           ...defaults,
@@ -140,17 +143,27 @@ export function themeFixture(req, res, path, send) {
       const form = await new Response(Buffer.concat(chunks), {
         headers: { "Content-Type": req.headers["content-type"] },
       }).formData();
-      const id = 33 + state.files.size;
       const file = form.get("file");
       if (file && !/\.(png|jpe?g|webp|gif)$/i.test(file.name))
         return reply({ detail: "File extension is not allowed" }, 400);
       if (!file || !file.size || file.size > 5 * 1024 * 1024)
         return reply({}, 422);
-      state.files.set(id, file);
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const existing = [...state.files].find(
+        ([, stored]) => role === stored.role && bytes.equals(stored.bytes),
+      );
+      const id = existing?.[0] ?? 33 + state.files.size;
+      const stored = existing?.[1] ?? {
+        role,
+        bytes,
+        name: file.name,
+        type: file.type,
+      };
+      state.files.set(id, stored);
       reply(
         {
           id,
-          original_filename: file.name,
+          original_filename: stored.name,
           file_url: "/api/files/" + id + "/download",
         },
         201,
@@ -165,7 +178,7 @@ export function themeFixture(req, res, path, send) {
       "Content-Type": file.type,
       "X-Content-Type-Options": "nosniff",
     });
-    file.arrayBuffer().then((b) => res.end(Buffer.from(b)));
+    res.end(file.bytes);
     return true;
   }
   if (!path.startsWith(root + "/")) return false;

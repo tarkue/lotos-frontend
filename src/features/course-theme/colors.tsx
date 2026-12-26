@@ -22,7 +22,11 @@ export function ThemeColors({
       document.getElementById(id)?.scrollIntoView({ block: "nearest" });
   }, [palette]);
   return (
-    <div ref={fields} className="grid gap-5 pt-1 sm-2:grid-cols-3">
+    <div
+      ref={fields}
+      className="grid gap-5 pt-1 sm-2:grid-cols-3 [&_input]:scroll-mt-28"
+      onFocusCapture={(e) => e.target.scrollIntoView({ block: "nearest" })}
+    >
       {keys.map((key) => {
         const error = colorError(palette, key);
         const description =

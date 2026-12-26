@@ -12,6 +12,22 @@ const png = {
     "base64",
   ),
 };
+const replacement = {
+  name: "next.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEUlEQVR4nGMQMgkTMgljgFAAEA4CcUNrdOsAAAAASUVORK5CYII=",
+    "base64",
+  ),
+};
+async function returnFromSettings(page: Page) {
+  await page.goBack();
+  await expect(
+    page.getByRole("textbox", { name: "Название курса" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel("Основной", { exact: true })).toBeVisible();
+}
 async function openFromSettings(page: Page) {
   await page.goto("/api/theme-demo");
   await page.getByRole("link", { name: "Настройки курса" }).click();
@@ -23,8 +39,10 @@ async function openFromSettings(page: Page) {
 async function delayResponse(page: Page, url: string, method: string) {
   const sent = Promise.withResolvers<void>();
   const pending = Promise.withResolvers<void>();
+  let first = true;
   await page.route(url, async (route) => {
-    if (route.request().method() === method) {
+    if (first && route.request().method() === method) {
+      first = false;
       sent.resolve();
       await pending.promise;
     }
@@ -637,11 +655,20 @@ test("Отклонённая замена не отправляет старый
     mimeType: "image/jpeg",
   });
   await expect(rejected).toBeVisible();
-  await picker.setInputFiles({ ...png, name: "next.png" });
+  await picker.setInputFiles(replacement);
   await expect(rejected).toHaveCount(0);
   await button.click();
   await expect(page.getByText("Оформление сохранено.")).toBeVisible();
   expect(await Promise.all(names)).toEqual(["logo.png", "next.png"]);
+  await expect(image).toHaveJSProperty("naturalWidth", 2);
+  const repeat = await page.request.post("/api/teacher/files/upload", {
+    headers: { Authorization: "Bearer theme-teacher" },
+    multipart: { file: { ...png, name: "duplicate.png" } },
+  });
+  expect(await repeat.json()).toMatchObject({
+    id: 33,
+    original_filename: "logo.png",
+  });
   await picker.setInputFiles({
     ...png,
     name: "bad.txt",
@@ -692,15 +719,7 @@ test("Поздний ответ сохранения не удаляет бол�
   await field.fill("#123456");
   await page.getByRole("button", { name: save }).click();
   await gate.sent;
-  const traverse = async () => {
-    await page.goBack();
-    await expect(
-      page.getByRole("textbox", { name: "Название курса" }),
-    ).toBeVisible();
-    await page.goForward();
-    await expect(field).toBeVisible();
-  };
-  await traverse();
+  await returnFromSettings(page);
   await field.fill("#112233");
   const response = page.waitForResponse(
     (r) => r.request().method() === "PUT" && r.url().endsWith("/919/theme"),
@@ -708,7 +727,7 @@ test("Поздний ответ сохранения не удаляет бол�
   gate.release();
   expect((await response).ok()).toBeTruthy();
   await expect(field).toHaveValue("#112233");
-  await traverse();
+  await returnFromSettings(page);
   await expect(field).toHaveValue("#112233");
 });
 
@@ -753,4 +772,111 @@ test("При изменении фона видна причина недост�
   await expect(background).toHaveAccessibleDescription(/Контраст с фоном/);
   await expect(background).toBeInViewport({ ratio: 1 });
   await expect(page.getByText(/Контраст с фоном/)).toBeInViewport({ ratio: 1 });
+});
+
+test("Загрузка из закрытой формы не публикует логотип поверх новой темы", async ({
+  page,
+}) => {
+  await openFromSettings(page);
+  const field = page.getByLabel("Основной", { exact: true });
+  const picker = page.getByLabel("Выбрать логотип");
+  const button = page.getByRole("button", { name: save });
+  const url = "**/api/teacher/files/upload";
+  const gate = await delayResponse(page, url, "POST");
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().endsWith("/919/theme"))
+      writes.push(request.postDataJSON().palette.primary);
+  });
+  await field.fill("#123456");
+  await picker.setInputFiles({ ...png, name: "old.png" });
+  await expect(page.getByText("old.png")).toBeVisible();
+  await button.click();
+  await gate.sent;
+  await returnFromSettings(page);
+  await field.fill("#112233");
+  await picker.setInputFiles(replacement);
+  await expect(page.getByText("next.png")).toBeVisible();
+  await button.click();
+  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  const uploaded = page.waitForResponse(url);
+  gate.release();
+  expect(await (await uploaded).json()).toMatchObject({
+    original_filename: "old.png",
+  });
+  await page.reload();
+  await expect(field).toHaveValue("#112233");
+  await expect(page.getByAltText("Логотип курса")).toHaveJSProperty(
+    "naturalWidth",
+    2,
+  );
+  expect(writes).toEqual(["#112233"]);
+});
+
+test("Поздний сброс обновляет форму без нового ввода", async ({ page }) => {
+  await openFromSettings(page);
+  const field = page.getByLabel("Основной", { exact: true });
+  const button = page.getByRole("button", { name: save });
+  await field.fill("#123456");
+  await button.click();
+  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  const gate = await delayResponse(page, endpoint, "DELETE");
+  await page.getByRole("button", { name: reset }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Сбросить", exact: true })
+    .click();
+  await gate.sent;
+  await returnFromSettings(page);
+  await expect(field).toHaveValue("#123456");
+  gate.release();
+  await expect(field).toHaveValue("#1D4ED8");
+  await expect(button).toBeDisabled();
+  await returnFromSettings(page);
+  await expect(field).toHaveValue("#1D4ED8");
+  await expect(page.getByText(/Восстановлены несохранённые/)).toHaveCount(0);
+});
+
+test("Отмена возвращает фокус в видимую навигацию после смены ширины", async ({
+  page,
+}, info) => {
+  const compact = info.project.name === "mobile";
+  await page.setViewportSize({ width: compact ? 1159 : 1160, height: 850 });
+  await page.goto("/api/theme-demo");
+  await page.getByLabel("Основной", { exact: true }).fill("#123456");
+  const menu = page.getByLabel("Меню", { exact: true });
+  const catalog = page.getByRole("link", { name: "Каталог курсов" });
+  if (compact) await menu.click();
+  await catalog.click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.setViewportSize({ width: compact ? 1160 : 1159, height: 850 });
+  await page.keyboard.press("Escape");
+  await expect(compact ? catalog : menu).toBeFocused();
+});
+
+test("Обратный Tab к цветам не скрывает поле за шапкой", async ({ page }) => {
+  await page.goto("/api/theme-demo");
+  await chooseVersion(page, 2);
+  await page.getByRole("button", { name: "Проверить черновик" }).press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Восстановить в черновик" }),
+  ).toBeFocused();
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press("Shift+Tab");
+    if (i < 6) continue;
+    const control = page.getByLabel(
+      i === 6 ? "Основной" : "Основной — выбрать цвет",
+      { exact: true },
+    );
+    await expect(control).toBeFocused();
+    await expect
+      .poll(() =>
+        control.evaluate(
+          (el) =>
+            el.getBoundingClientRect().top >=
+            document.querySelector("header")!.getBoundingClientRect().bottom,
+        ),
+      )
+      .toBe(true);
+  }
 });

@@ -1,6 +1,12 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import {
+  skipToken,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { useRouter } from "next/navigation";
@@ -87,6 +93,47 @@ async function uploadLogo(file: File) {
   return id;
 }
 
+type ThemeInput = { palette: Palette; file?: File; remove: boolean };
+function useThemeInput(id: number, userId: number, theme: Theme) {
+  const cache = useQueryClient();
+  const key = ["theme-input", id, userId];
+  const { data: restored } = useQuery<ThemeInput | null>({
+    queryKey: key,
+    queryFn: skipToken,
+    initialData: null,
+  });
+  // Follow the restored draft until the first local edit. A previous request
+  // can finish while this editor is already open again.
+  const [edited, setEdited] = useState<ThemeInput | null>();
+  const input = edited === undefined ? restored : edited;
+  function update(next: ThemeInput | null) {
+    const changed =
+      next &&
+      (next.file ||
+        next.remove ||
+        keys.some((k) => next.palette[k] !== theme.palette[k]));
+    const value = changed ? next : null;
+    setEdited(value);
+    cache.setQueryData(key, value);
+  }
+  return { key, input, update, restored: edited === undefined && !!restored };
+}
+
+function restoreLinkFocus(link: HTMLAnchorElement) {
+  const header = link.closest("nav")?.closest("header");
+  if (!header) return link.focus();
+  const menu = header.querySelector("summary");
+  if (menu?.getClientRects().length) return menu.focus();
+  Array.from(header.querySelectorAll("nav a"))
+    .find(
+      (item): item is HTMLAnchorElement =>
+        item instanceof HTMLAnchorElement &&
+        item.href === link.href &&
+        !!item.getClientRects().length,
+    )
+    ?.focus();
+}
+
 function Editor({
   id,
   title,
@@ -107,15 +154,18 @@ function Editor({
   } | null>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const cache = useQueryClient();
-  const draftKey = useMemo(() => ["theme-input", id, userId], [id, userId]);
-  const [saved] = useState(() =>
-    cache.getQueryData<{ palette: Palette; file?: File; remove: boolean }>(
-      draftKey,
-    ),
-  );
-  const [palette, setPalette] = useState(saved?.palette ?? theme.palette);
-  const [file, setFile] = useState<File | undefined>(saved?.file);
-  const [remove, setRemove] = useState(saved?.remove ?? false);
+  const draft = useThemeInput(id, userId, theme);
+  const { palette = theme.palette, file, remove = false } = draft.input ?? {};
+  const mutationKey = ["course-theme", id, userId];
+  const writing = useIsMutating({ mutationKey }) > 0;
+  const save = useMutation({
+    mutationKey,
+    networkMode: "always",
+    mutationFn: (change: { palette: Palette; logo: number | null } | null) =>
+      change
+        ? themeApi(id).save(change.palette, change.logo)
+        : themeApi(id).reset(),
+  });
   const [local, setLocal] = useState("");
   useEffect(() => {
     if (!file) return;
@@ -130,13 +180,15 @@ function Editor({
   const [busy, setBusy] = useState(false);
   const [logoError, setLogoError] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(
-    saved ? "Восстановлены несохранённые изменения." : "",
-  );
+  const [resultNotice, setNotice] = useState("");
+  const notice =
+    resultNotice ||
+    (draft.restored && !busy && !error
+      ? "Восстановлены несохранённые изменения."
+      : "");
   const [leave, setLeave] = useState<HTMLAnchorElement | null>(null);
-  const logo = local || (remove ? null : logoUrl(theme));
-  const dirty =
-    !!file || remove || keys.some((k) => palette[k] !== theme.palette[k]);
+  const logo = file ? local : remove ? null : logoUrl(theme);
+  const dirty = !!draft.input;
   const validColors = !keys.some((key) => colorError(palette, key));
   const valid = validColors && !logoError;
   useEffect(() => {
@@ -163,10 +215,6 @@ function Editor({
     target.scrollIntoView({ block: "nearest" });
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, error, notice]);
-  useEffect(() => {
-    if (dirty) cache.setQueryData(draftKey, { palette, file, remove });
-    else cache.removeQueries({ queryKey: draftKey, exact: true });
-  }, [cache, draftKey, dirty, palette, file, remove]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -203,11 +251,10 @@ function Editor({
     setError("");
     setNotice("");
   }
-  function cancelLogo(message = "") {
+  function cancelLogo(message = "", remove = false) {
     clear();
-    setFile(undefined);
+    draft.update({ palette, remove });
     setLocal("");
-    setRemove(false);
     setLogoError(message);
   }
   async function selectLogo([next]: File[]) {
@@ -224,8 +271,7 @@ function Editor({
       await image.decode();
       if (Math.max(image.naturalWidth, image.naturalHeight) > 4096)
         throw new Error();
-      setFile(next);
-      setRemove(false);
+      draft.update({ palette, file: next, remove: false });
     } catch {
       cancelLogo("Выберите исправное изображение до 4096 × 4096 пикселей.");
     } finally {
@@ -264,7 +310,7 @@ function Editor({
     closeReset.current = () => removeModal(modalId);
   }
   async function submit(reset = false, back = false) {
-    const submitted = cache.getQueryData(draftKey);
+    const submitted = cache.getQueryData(draft.key);
     pendingAction.current = {
       button: reset ? resetButton.current : saveButton.current,
       source: document.activeElement,
@@ -272,23 +318,25 @@ function Editor({
     clear();
     setBusy(true);
     try {
-      const client = themeApi(id);
-      const result = reset
-        ? await client.reset()
-        : await client.save(
-            palette,
-            file ? await uploadLogo(file) : remove ? null : theme.logo_file_id,
-          );
+      const logo =
+        !reset && file
+          ? await uploadLogo(file)
+          : remove
+            ? null
+            : theme.logo_file_id;
+      // Uploading a file and publishing it are separate operations. Never
+      // publish from a view the user left while the file was uploading.
+      if (!saveButton.current?.isConnected) return;
+      const result = await save.mutateAsync(reset ? null : { palette, logo });
       // A return through browser history can already have produced a newer draft.
-      if (cache.getQueryData(draftKey) === submitted)
-        cache.removeQueries({ queryKey: draftKey, exact: true });
+      if (cache.getQueryData(draft.key) === submitted) draft.update(null);
       if (!saveButton.current?.isConnected) {
         void cache.invalidateQueries({ queryKey: ["course-theme", id] });
         return;
       }
       cache.setQueryData(["course-theme", id], result);
-      setPalette(result.palette);
-      cancelLogo();
+      setLogoError("");
+      setLocal("");
       setNotice(reset ? "Оформление сброшено." : "Оформление сохранено.");
       if (back && leave) {
         pendingAction.current = null;
@@ -313,16 +361,13 @@ function Editor({
     <>
       {leave && (
         <UnsavedChangesDialog
-          canSave={valid}
+          canSave={valid && !writing}
           onDiscard={() => {
-            cache.removeQueries({ queryKey: draftKey, exact: true });
+            draft.update(null);
             router.push(leave.href);
           }}
           onCancel={() => {
-            // Opening the dialog collapses the mobile navigation.
-            (
-              leave.closest("details")?.querySelector("summary") ?? leave
-            ).focus();
+            restoreLinkFocus(leave);
             setLeave(null);
           }}
           onSave={() => {
@@ -346,7 +391,7 @@ function Editor({
           fallback={theme.palette}
           onChange={(next) => {
             clear();
-            setPalette(next);
+            draft.update({ palette: next, file, remove });
           }}
         />
         <section aria-labelledby="logo-title" className="space-y-2">
@@ -384,9 +429,7 @@ function Editor({
               variant="muted"
               className="max-w-full h-auto min-h-11 whitespace-normal px-3"
               onClick={() => {
-                cancelLogo();
-                if (!logoError && !remove && theme.logo_file_id)
-                  setRemove(true);
+                cancelLogo("", !logoError && !remove && !!theme.logo_file_id);
                 picker.current?.focus();
               }}
             >
@@ -408,7 +451,7 @@ function Editor({
               ref={saveButton}
               className="max-w-full h-auto min-h-11 whitespace-normal px-3 scroll-mt-24"
               loading={busy}
-              disabled={!valid || !dirty}
+              disabled={writing || !valid || !dirty}
               onClick={() => submit()}
             >
               Сохранить оформление
@@ -417,7 +460,7 @@ function Editor({
               ref={resetButton}
               variant="secondary"
               className="scroll-mt-24"
-              disabled={theme.is_default && !dirty}
+              disabled={writing || (theme.is_default && !dirty)}
               onClick={confirmReset}
             >
               <RotateCcw size={18} aria-hidden />
