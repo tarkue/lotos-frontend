@@ -20,6 +20,20 @@ export function useDocumentView<T>(key: string, initial: T) {
   return [view, update] as const;
 }
 
+// Returning through the mobile menu can restore the scroll position above the results.
+export function revealPageStart(node: HTMLElement | null) {
+  if (!node) return;
+  const frame = requestAnimationFrame(() => {
+    const bounds = node.getBoundingClientRect();
+    const header =
+      parseFloat(getComputedStyle(node).getPropertyValue("--header-height")) ||
+      0;
+    if (bounds.top < header || bounds.bottom > window.innerHeight)
+      node.scrollIntoView({ block: "center" });
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 export function Pages({
   page,
   total,

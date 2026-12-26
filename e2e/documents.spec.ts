@@ -542,7 +542,14 @@ test("Назад из организаций возвращает страниц
     return r.fulfill({
       json: {
         total: 11,
-        items: [{ id: n, title: "Запрос " + n, description: "Подпишите" }],
+        items: [
+          {
+            id: n,
+            title: "Запрос " + n,
+            description:
+              "Скачайте шаблон согласия на вечернюю практику, подпишите и отправьте PDF.",
+          },
+        ],
       },
     });
   });
@@ -576,7 +583,14 @@ test("Назад из организаций возвращает страниц
     .click();
   await expect(page).toHaveURL(/\/admin\/organizations$/);
   await page.goBack();
-  await expect(page.getByText("РИ-33, вечерняя")).toBeVisible();
+  await expect(page.getByText("РИ-33, вечерняя")).toBeInViewport({
+    ratio: 1,
+    timeout: 3000,
+  });
+  await expect(page.getByText("Волков Александр")).toBeInViewport({
+    ratio: 1,
+    timeout: 3000,
+  });
   await expect(
     page.locator('button[aria-current="page"][aria-label="Страница 2"]'),
   ).toHaveCount(2);
@@ -654,7 +668,9 @@ test("Назад из профиля возвращает отправленны
         total: 11,
         items: Array.from({ length: second ? 1 : 10 }, (_, i) => ({
           id: second ? 11 : i + 1,
-          title: second ? "Вечерняя практика" : "Запрос " + (i + 1),
+          title: second
+            ? "Вечерняя практика — согласие на участие в программе"
+            : "Запрос " + (i + 1),
           description: "Подпишите",
           submitted_at: second ? submitted_at : null,
         })),
@@ -675,7 +691,10 @@ test("Назад из профиля возвращает отправленны
   await page.getByText("Редактировать данные").click();
   await expect(page).toHaveURL(/\/profile$/);
   await page.goBack();
-  await expect(card.getByText(/Отправлено/)).toBeVisible();
+  await expect(card.getByText(/Отправлено/)).toBeInViewport({
+    ratio: 1,
+    timeout: 3000,
+  });
   await expect(
     page.getByRole("button", { name: "Страница 2" }),
   ).toHaveAttribute("aria-current", "page");

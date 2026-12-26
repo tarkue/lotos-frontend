@@ -14,7 +14,13 @@ import {
 import { cn } from "@/src/shared/libs/utils";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
-import { FetchError, Pages, statusLabel, useDocumentView } from "./common";
+import {
+  FetchError,
+  Pages,
+  statusLabel,
+  useDocumentView,
+  revealPageStart,
+} from "./common";
 
 type InboxClient = Pick<typeof api.documents, "mine" | "template" | "submit">;
 
@@ -22,7 +28,9 @@ function AssignmentCard({
   documents,
   item,
   refresh,
+  pageStart,
 }: {
+  pageStart: boolean;
   documents: InboxClient;
   item: Assignment;
   refresh: () => Promise<unknown>;
@@ -59,7 +67,7 @@ function AssignmentCard({
   });
   return (
     <article className="min-w-0">
-      <h3>
+      <h3 ref={pageStart ? revealPageStart : undefined}>
         <Button
           type="button"
           variant="muted"
@@ -212,8 +220,9 @@ export function AssignedDocuments({
               Входящие ({list.data.total})
             </h2>
           )}
-          {list.data.items.map((item) => (
+          {list.data.items.map((item, index) => (
             <AssignmentCard
+              pageStart={page > 1 && index === 0}
               documents={documents}
               key={item.id}
               item={item}

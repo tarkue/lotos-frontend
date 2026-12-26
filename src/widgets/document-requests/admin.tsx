@@ -7,7 +7,13 @@ import { Button } from "@/src/shared/ui/button";
 import { useModals } from "@/src/shared/ui/modal";
 
 import { DownloadPdf } from "@/src/features/document-requests/file";
-import { FetchError, Pages, statusLabel, useDocumentView } from "./common";
+import {
+  FetchError,
+  Pages,
+  statusLabel,
+  useDocumentView,
+  revealPageStart,
+} from "./common";
 import { Publish } from "./publish";
 
 type AdminClient = Pick<
@@ -38,8 +44,9 @@ function Recipients({
       <h3 className="font-medium">Получатели ({list.data.total})</h3>
       {!list.data.total && <p>Получателей нет</p>}
       <ul className="divide-y divide-light-gray">
-        {list.data.items.map((row) => (
+        {list.data.items.map((row, index) => (
           <li
+            ref={page > 1 && index === 0 ? revealPageStart : undefined}
             key={row.student_id}
             className="flex flex-wrap items-center justify-between gap-2 py-3"
           >
