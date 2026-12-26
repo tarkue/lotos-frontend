@@ -8,6 +8,7 @@ import { MaterialListProps } from "./props";
 export const MaterialList = ({
   materials,
   courseId,
+  currentId,
   moduleId,
 }: MaterialListProps) => {
   if (
@@ -23,12 +24,15 @@ export const MaterialList = ({
 
   return (
     <ScrollArea className="h-full overflow-y-hidden w-full pr-3">
-      {materials
+      {[...materials]
         .sort((a, b) => a.position - b.position)
-        .map((material, index) => (
+        .map((material) => (
           <MaterialCard
             material={material}
-            key={index}
+            key={material.id}
+            current={
+              currentId === undefined ? undefined : material.id === currentId
+            }
             href={generateHref(material)}
           />
         ))}

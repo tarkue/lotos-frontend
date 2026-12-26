@@ -1,8 +1,8 @@
 import { HomeworkSubmissionFormat } from "@/src/shared/api/enum/homework-submission-format.enum";
 import { CodeSolution } from "@/src/features/code-homework";
-import { MediaTools } from "@/src/features/media";
-import { Material } from "@/src/entity/material";
-import { MaterialContent } from "@/src/entity/material/ui/content";
+import { LessonMedia } from "@/src/features/media";
+import { isMediaLesson, type Material } from "@/src/entity/material";
+import { MaterialContent } from "@/src/entity/material/content";
 import {
   FooterContentMaterialAction,
   MaterialAction,
@@ -153,6 +153,23 @@ export async function MaterialPage({
     fetchHomework(courseId, moduleId, materialId),
   ]);
 
+  const mediaLesson = isMediaLesson(material);
+  const media = <LessonMedia material={material} manage={manage} />;
+  const actions = (
+    <MaterialAction
+      nextMaterial={nextMaterial}
+      material={material}
+      courseId={slug[0]}
+    />
+  );
+  const footer = (
+    <FooterContentMaterialAction
+      homework={homework}
+      material={material}
+      courseId={slug[0]}
+    />
+  );
+
   const submissions = await fetchSubmissions(
     courseId,
     moduleId,
@@ -168,32 +185,14 @@ export async function MaterialPage({
   return (
     <div className="w-full min-h-full flex flex-col mt-9 gap-6">
       <MaterialContent
-        showTranscript={false}
+        media={mediaLesson ? media : undefined}
         material={material}
         homework={homework}
         test={test}
-        headerAction={
-          <MaterialAction
-            nextMaterial={nextMaterial}
-            material={material}
-            courseId={slug[0]}
-          />
-        }
+        headerAction={!mediaLesson && actions}
         bodyAction={
           <>
-            {material.files?.map(({ file_id, file }, index) => {
-              const video = index === 0 && material.type === "video";
-              return (
-                <MediaTools
-                  key={file_id}
-                  id={file_id}
-                  name={file.original_filename}
-                  manage={manage}
-                  playerId={video ? `lesson-player-${file_id}` : undefined}
-                  legacy={video ? material.transcript : null}
-                />
-              );
-            })}
+            {!mediaLesson && media}
             {homework?.code_config && role === RoleType.STUDENT && (
               <CodeSolution
                 key={homework.id}
@@ -219,14 +218,16 @@ export async function MaterialPage({
                   />
                 </Suspense>
               )}
-            <FooterContentMaterialAction
-              homework={homework}
-              material={material}
-              courseId={slug[0]}
-            />
+            {!mediaLesson && footer}
           </>
         }
       />
+      {mediaLesson && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
+          {actions}
+          {footer}
+        </div>
+      )}
       <Suspense>
         {homework && submissions && (
           <HomeworkTable
