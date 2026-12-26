@@ -1,10 +1,6 @@
 import { Input } from "@/src/shared/ui/input";
+import { useEffect, useId, useRef } from "react";
 import { colorError, hex, keys, labels, type Palette } from "./palette";
-
-function revealError(message: HTMLParagraphElement | null) {
-  if (message?.parentElement?.contains(document.activeElement))
-    message.scrollIntoView({ block: "nearest" });
-}
 
 export function ThemeColors({
   palette,
@@ -15,10 +11,28 @@ export function ThemeColors({
   fallback: Palette;
   onChange: (palette: Palette) => void;
 }) {
+  const prefix = useId();
+  const fields = useRef<HTMLDivElement>(null);
+  const invalid = keys.filter((key) => colorError(palette, key));
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!active || !fields.current?.contains(active)) return;
+    // The background can invalidate either foreground color.
+    for (const id of active.getAttribute("aria-describedby")?.split(" ") ?? [])
+      document.getElementById(id)?.scrollIntoView({ block: "nearest" });
+  }, [palette]);
   return (
-    <div className="grid gap-5 pt-1 sm-2:grid-cols-3">
+    <div ref={fields} className="grid gap-5 pt-1 sm-2:grid-cols-3">
       {keys.map((key) => {
         const error = colorError(palette, key);
+        const description =
+          invalid
+            .filter(
+              (k) =>
+                k === key || (key === "background" && hex.test(palette[k])),
+            )
+            .map((k) => prefix + k)
+            .join(" ") || undefined;
         const update = (value: string) =>
           onChange({ ...palette, [key]: value.toUpperCase() });
         const color = hex.test(palette[key]) ? palette[key] : fallback[key];
@@ -33,6 +47,7 @@ export function ThemeColors({
                 <input
                   type="color"
                   aria-label={labels[key] + " — выбрать цвет"}
+                  aria-describedby={description}
                   className="absolute inset-0 size-full cursor-pointer opacity-0"
                   value={color}
                   onChange={(e) => update(e.target.value)}
@@ -45,14 +60,12 @@ export function ThemeColors({
                 value={palette[key]}
                 onChange={(e) => update(e.target.value)}
                 aria-invalid={!!error}
-                aria-describedby={error ? key + "-error" : undefined}
+                aria-describedby={description}
               />
             </div>
             {error && (
               <p
-                key={hex.test(palette[key]) ? "contrast" : "format"}
-                ref={revealError}
-                id={key + "-error"}
+                id={prefix + key}
                 role="alert"
                 className="scroll-mb-4 text-sm text-red"
               >

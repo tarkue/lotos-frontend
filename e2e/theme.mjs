@@ -142,6 +142,8 @@ export function themeFixture(req, res, path, send) {
       }).formData();
       const id = 33 + state.files.size;
       const file = form.get("file");
+      if (file && !/\.(png|jpe?g|webp|gif)$/i.test(file.name))
+        return reply({ detail: "File extension is not allowed" }, 400);
       if (!file || !file.size || file.size > 5 * 1024 * 1024)
         return reply({}, 422);
       state.files.set(id, file);

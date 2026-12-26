@@ -6,12 +6,13 @@ import { api } from "@/src/shared/api";
 import { ModalProvider } from "@/src/shared/ui/modal";
 import { ThemePreview, ThemeWorkspace } from "@/src/features/course-theme";
 import { Bell } from "lucide-react";
+import Link from "next/link";
 import {
   HeaderNavigation,
   ProfileRedirect,
 } from "@/src/features/header-action";
 import { Header } from "@/src/widgets/header";
-import { CourseNavigation } from "@/src/widgets/course/teacher-actions";
+import { CourseNavigation } from "@/src/widgets/course";
 import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
@@ -56,7 +57,13 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
           <Header>
             <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
               <HeaderNavigation role={2} pathname={path} />
-              <Bell className="m-2.5" />
+              <Link
+                href="/notifications"
+                aria-label="Уведомления"
+                className="grid size-11 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <Bell aria-hidden size={22} />
+              </Link>
               <ProfileRedirect path={path} />
             </div>
           </Header>
@@ -183,6 +190,22 @@ export const EmptyHistory: Story = {
 export const UnavailableLogo: Story = {
   ...Editor,
   beforeEach: mockTheme("broken"),
+};
+export const InvalidLogo: Story = {
+  ...Editor,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.upload(
+      await canvas.findByLabelText("Выбрать логотип"),
+      new File(["bad"], "logo.png", { type: "image/png" }),
+    );
+    await expect(
+      await canvas.findByText(/исправное изображение/),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Сохранить оформление" }),
+    ).toBeDisabled();
+  },
 };
 export const ContrastError: Story = {
   ...Editor,

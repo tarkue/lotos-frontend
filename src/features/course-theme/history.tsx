@@ -26,6 +26,11 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   const feedback = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (busy || !feedback.current) return;
+    if (
+      document.activeElement !== document.body &&
+      document.activeElement !== action.current
+    )
+      return;
     if (document.activeElement === document.body) action.current?.focus();
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, revision, missing, error, message]);

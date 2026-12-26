@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -95,13 +95,19 @@ function Editor({
 }: WorkspaceProps & { theme: Theme }) {
   const router = useRouter();
   const { addModal, removeModal } = useModals();
+  const closeReset = useRef<(() => void) | null>(null);
+  useEffect(() => () => closeReset.current?.(), []);
   const picker = useRef<HTMLDivElement>(null);
+  const logoAlert = useRef<HTMLParagraphElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
-  const pendingAction = useRef<HTMLButtonElement | null>(null);
+  const pendingAction = useRef<{
+    button: HTMLButtonElement | null;
+    source: Element | null;
+  } | null>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const cache = useQueryClient();
-  const draftKey = ["theme-input", id, userId];
+  const draftKey = useMemo(() => ["theme-input", id, userId], [id, userId]);
   const [saved] = useState(() =>
     cache.getQueryData<{ palette: Palette; file?: File; remove: boolean }>(
       draftKey,
@@ -122,6 +128,7 @@ function Editor({
     };
   }, [file]);
   const [busy, setBusy] = useState(false);
+  const [logoError, setLogoError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
     saved ? "Восстановлены несохранённые изменения." : "",
@@ -130,22 +137,36 @@ function Editor({
   const logo = local || (remove ? null : logoUrl(theme));
   const dirty =
     !!file || remove || keys.some((k) => palette[k] !== theme.palette[k]);
-  const valid = !keys.some((key) => colorError(palette, key));
+  const validColors = !keys.some((key) => colorError(palette, key));
+  const valid = validColors && !logoError;
+  useEffect(() => {
+    if (!logoError || busy) return;
+    const active = document.activeElement;
+    if (active !== document.body && !picker.current?.contains(active)) return;
+    picker.current?.focus({ preventScroll: true });
+    logoAlert.current?.scrollIntoView({ block: "nearest" });
+  }, [logoError, busy]);
   useEffect(() => {
     const action = pendingAction.current;
     if (busy || !action || !feedback.current) return;
     pendingAction.current = null;
+    const active = document.activeElement;
+    if (
+      active !== document.body &&
+      active !== action.source &&
+      active !== action.button
+    )
+      return;
     // On failure allow a direct retry. On success the button is disabled.
-    const target = error ? action : feedback.current;
+    const target = error && action.button ? action.button : feedback.current;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest" });
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, error, notice]);
   useEffect(() => {
-    const key = ["theme-input", id, userId];
-    if (dirty) cache.setQueryData(key, { palette, file, remove });
-    else cache.removeQueries({ queryKey: key, exact: true });
-  }, [cache, id, userId, dirty, palette, file, remove]);
+    if (dirty) cache.setQueryData(draftKey, { palette, file, remove });
+    else cache.removeQueries({ queryKey: draftKey, exact: true });
+  }, [cache, draftKey, dirty, palette, file, remove]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -182,9 +203,19 @@ function Editor({
     setError("");
     setNotice("");
   }
+  function cancelLogo(message = "") {
+    clear();
+    setFile(undefined);
+    setLocal("");
+    setRemove(false);
+    setLogoError(message);
+  }
   async function selectLogo([next]: File[]) {
     if (!next) return;
+    if (next.type && !/^image\/(png|jpeg|webp|gif)$/i.test(next.type))
+      return cancelLogo("Выберите изображение PNG, JPEG, WebP или GIF.");
     clear();
+    setLogoError("");
     const url = URL.createObjectURL(next);
     setBusy(true);
     try {
@@ -196,7 +227,7 @@ function Editor({
       setFile(next);
       setRemove(false);
     } catch {
-      setError("Выберите исправное изображение до 4096 × 4096 пикселей.");
+      cancelLogo("Выберите исправное изображение до 4096 × 4096 пикселей.");
     } finally {
       URL.revokeObjectURL(url);
       setBusy(false);
@@ -222,7 +253,7 @@ function Editor({
             className="px-3"
             onClick={() => {
               removeModal(modalId);
-              void submit(true);
+              if (resetButton.current?.isConnected) void submit(true);
             }}
           >
             Сбросить
@@ -230,9 +261,14 @@ function Editor({
         </div>
       ),
     });
+    closeReset.current = () => removeModal(modalId);
   }
   async function submit(reset = false, back = false) {
-    pendingAction.current = reset ? resetButton.current : saveButton.current;
+    const submitted = cache.getQueryData(draftKey);
+    pendingAction.current = {
+      button: reset ? resetButton.current : saveButton.current,
+      source: document.activeElement,
+    };
     clear();
     setBusy(true);
     try {
@@ -243,12 +279,16 @@ function Editor({
             palette,
             file ? await uploadLogo(file) : remove ? null : theme.logo_file_id,
           );
-      cache.removeQueries({ queryKey: draftKey, exact: true });
+      // A return through browser history can already have produced a newer draft.
+      if (cache.getQueryData(draftKey) === submitted)
+        cache.removeQueries({ queryKey: draftKey, exact: true });
+      if (!saveButton.current?.isConnected) {
+        void cache.invalidateQueries({ queryKey: ["course-theme", id] });
+        return;
+      }
       cache.setQueryData(["course-theme", id], result);
       setPalette(result.palette);
-      setFile(undefined);
-      setLocal("");
-      setRemove(false);
+      cancelLogo();
       setNotice(reset ? "Оформление сброшено." : "Оформление сохранено.");
       if (back && leave) {
         pendingAction.current = null;
@@ -298,8 +338,8 @@ function Editor({
         <ThemePreview
           title={title}
           logo={logo}
-          caption={valid ? undefined : "Исходные цвета"}
-          palette={valid ? palette : theme.palette}
+          caption={validColors ? undefined : "Исходные цвета"}
+          palette={validColors ? palette : theme.palette}
         />
         <ThemeColors
           palette={palette}
@@ -321,27 +361,40 @@ function Editor({
             aria-label="Выбрать логотип"
             multiple={false}
             disabled={busy}
-            accept="image/png,image/jpeg,image/webp,image/gif"
+            accept=".png,.jpg,.jpeg,.webp,.gif"
             maxSize={5 * 1024 * 1024}
             formatHint="PNG, JPEG, WebP или GIF до 5 МиБ и 4096 × 4096 пикселей"
             onFilesSelected={selectLogo}
+            onFilesRejected={cancelLogo}
           />
+          {logoError && (
+            <p
+              ref={logoAlert}
+              role="alert"
+              className="scroll-mb-4 text-sm text-red"
+            >
+              {logoError}
+            </p>
+          )}
           {file && (
             <p className="text-sm [overflow-wrap:anywhere]">{file.name}</p>
           )}
-          {(file || logo || remove) && (
+          {(file || logo || remove || logoError) && (
             <Button
               variant="muted"
               className="max-w-full h-auto min-h-11 whitespace-normal px-3"
               onClick={() => {
-                clear();
-                setFile(undefined);
-                setLocal("");
-                setRemove(!remove && !!theme.logo_file_id);
+                cancelLogo();
+                if (!logoError && !remove && theme.logo_file_id)
+                  setRemove(true);
                 picker.current?.focus();
               }}
             >
-              {remove ? "Вернуть логотип" : "Убрать логотип"}
+              {logoError
+                ? "Отменить выбор"
+                : remove
+                  ? "Вернуть логотип"
+                  : "Убрать логотип"}
             </Button>
           )}
         </section>
