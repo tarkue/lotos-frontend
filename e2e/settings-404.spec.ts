@@ -45,19 +45,7 @@ test("До загрузки скриптов и после неё остаётс
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   for (const path of [foreign, about]) {
-    const gate = Promise.withResolvers<void>();
-    await page.route("**/_next/static/**", async (route) => {
-      if (route.request().resourceType() === "script") await gate.promise;
-      await route.continue();
-    });
-    try {
-      const response = await page.goto(path, { waitUntil: "commit" });
-      await check404(page, response);
-    } finally {
-      gate.resolve();
-    }
-    await page.waitForLoadState("load");
-    await page.unroute("**/_next/static/**");
+    await beforeScripts(page, path, (response) => check404(page, response));
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.locator("main")).toHaveCount(1);
     await expect(
@@ -69,4 +57,44 @@ test("До загрузки скриптов и после неё остаётс
     await expect(page).toHaveURL(/\/catalog\/all$/);
   }
   expect(errors).toEqual([]);
+});
+
+async function beforeScripts(
+  page: Page,
+  path: string,
+  check: (response: Response | null) => Promise<void>,
+) {
+  const gate = Promise.withResolvers<void>();
+  await page.route("**/_next/static/**", async (route) => {
+    if (route.request().resourceType() === "script") await gate.promise;
+    await route.continue();
+  });
+  try {
+    const response = await page.goto(path, { waitUntil: "commit" });
+    await check(response);
+  } finally {
+    gate.resolve();
+  }
+  await page.waitForLoadState("load");
+  await page.unroute("**/_next/static/**");
+}
+
+test("У преподавателя настройки видны до запуска скриптов и после него", async ({
+  page,
+}) => {
+  for (const [path, title] of [
+    ["/api/theme-demo", "Оформление курса"],
+    [about, "Настройки"],
+  ]) {
+    const heading = page.getByRole("heading", { name: title, exact: true });
+    const fallback = page.getByRole("heading", { name: "Страница не найдена" });
+    await beforeScripts(page, path, async (response) => {
+      expect(response?.status()).toBe(200);
+      await expect(heading).toBeVisible();
+      await expect(fallback).toHaveCount(0);
+    });
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(heading).toBeVisible();
+    await expect(fallback).toHaveCount(0);
+  }
 });
