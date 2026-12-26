@@ -1,0 +1,17 @@
+course-versions--draft 320px
+course-versions--unsaved 320px
+course-versions--material-title 320px
+course-versions--published 320px
+course-versions--review 320px
+course-versions--history-and-comparison 320px
+course-versions--no-publications 320px
+course-versions--loading-history 320px
+course-versions--failed-history 320px
+course-versions--revision-conflict 320px
+course-versions--publish 320px
+course-versions--restore-failure 320px
+course-versions--new-course 320px
+material-title checked
+new-course checked
+history-and-comparison checked
+restore-failure checked
