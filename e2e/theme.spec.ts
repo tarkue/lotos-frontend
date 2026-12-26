@@ -28,8 +28,22 @@ async function returnFromSettings(page: Page) {
   await page.goForward();
   await expect(page.getByLabel("Основной", { exact: true })).toBeVisible();
 }
+const sectionButton = (page: Page) =>
+  page.getByRole("button", { name: "Разделы курса, Настройки курса" });
+async function showCourseMenu(page: Page) {
+  if (
+    page.viewportSize()!.width < 985 &&
+    new URL(page.url()).pathname === path
+  ) {
+    const button = sectionButton(page);
+    await expect(button).toBeVisible();
+    if ((await button.getAttribute("aria-expanded")) === "false")
+      await button.click();
+  }
+}
 async function openFromSettings(page: Page) {
   await page.goto("/api/theme-demo");
+  await showCourseMenu(page);
   await page.getByRole("link", { name: "Настройки курса" }).click();
   await page.getByRole("link", { name: /Оформление курса/ }).click();
   await expect(page.getByLabel("Основной", { exact: true })).toHaveValue(
@@ -69,6 +83,7 @@ test("Контраст, логотип, публикация и сброс", asy
   await expect(page.getByText(/Контраст с фоном/)).toBeVisible();
   await expect(button).toBeDisabled();
   await primary.fill("#124578");
+  await showCourseMenu(page);
   await courseLink(page).click();
   await page.getByRole("alertdialog").getByText("Отмена").click();
   await page.getByLabel("Выбрать логотип").setInputFiles(png);
@@ -81,6 +96,10 @@ test("Контраст, логотип, публикация и сброс", asy
     palette: { primary: "#124578", background: "#FFFFFF", accent: "#7E22CE" },
     logo_file_id: 33,
   });
+  await expect(page.getByAltText("Логотип курса")).toHaveAttribute(
+    "src",
+    /\/919\/theme\/logo/,
+  );
   await expect(page.getByText("Оформление сохранено.")).toBeFocused();
   await expect(page.getByText("Оформление сохранено.")).toBeInViewport({
     ratio: 1,
@@ -226,7 +245,10 @@ test("Оформление видно на странице курса", async (
     .fill("#123456");
   await page.getByRole("button", { name: save }).click();
   await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  await showCourseMenu(page);
   await courseLink(page).click();
+  await expect(page).toHaveURL(/courses\/919$/);
+  await expect(page.getByText("Обзор", { exact: true })).toBeVisible();
   await expect(
     page
       .locator("main")
@@ -327,6 +349,7 @@ test("Клавиатурный фокус и переход по истории"
     await check.hover();
     await expect(check).not.toHaveCSS("background-color", before);
   }
+  await showCourseMenu(page);
   await courseLink(page).click();
   await expect(page).toHaveURL(/courses\/919$/);
   await page.goBack();
@@ -357,6 +380,7 @@ test("Из каталога в настройки и обратно через �
   await settings.click();
   await page.getByRole("link", { name: /Оформление курса/ }).click();
   await expect(page).toHaveURL(new RegExp(path + "$"));
+  await showCourseMenu(page);
   await expect(settings).toHaveAttribute("aria-current", "page");
   await expect(
     page.getByRole("heading", { name: "История оформления" }),
@@ -365,6 +389,7 @@ test("Из каталога в настройки и обратно через �
   await expect(
     page.getByRole("textbox", { name: "Название курса" }),
   ).toHaveValue("Основы композиции");
+  await showCourseMenu(page);
   await courseLink(page).click();
   await expect(page).toHaveURL(/courses\/919$/);
 });
@@ -463,6 +488,7 @@ test("Отказ чтения не открывает историю и форм
   await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
   await expect(page.getByRole("button", { name: save })).toHaveCount(0);
   expect(calls).toEqual([]);
+  await showCourseMenu(page);
   await courseLink(page).click();
   await expect(page).toHaveURL(/courses\/919$/);
 });
@@ -608,6 +634,7 @@ test("Отмена из шапки возвращает фокус, ошибка
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Отмена" }).click();
   await expect(mobile ? menu : link).toBeFocused();
+  await showCourseMenu(page);
   await courseLink(page).click();
   await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.getByText(/Недостаточно прав/)).toBeInViewport({
@@ -878,5 +905,69 @@ test("Обратный Tab к цветам не скрывает поле за �
         ),
       )
       .toBe(true);
+  }
+});
+
+test("Возврат из версий сохраняет публикацию и требует новой проверки черновика", async ({
+  page,
+}) => {
+  await page.goto("/api/theme-demo");
+  await chooseVersion(page, 2);
+  const check = page.getByRole("button", { name: "Проверить черновик" });
+  await check.click();
+  await expect(page.getByText(/редакция 3/)).toBeVisible();
+  await showCourseMenu(page);
+  await page.getByRole("link", { name: "Версии курса" }).click();
+  await expect(page).toHaveURL(/catalog\/versions\/919$/);
+  const changed = await page.request.post(
+    "/api/courses/919/versions/12/restore-theme",
+    {
+      headers: { Authorization: "Bearer theme-teacher" },
+      data: { expected_revision: 3 },
+    },
+  );
+  expect(changed.ok()).toBeTruthy();
+  await page.goBack();
+  await expect(page.getByText("Весенний курс", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Восстановить в черновик" }),
+  ).toHaveCount(0);
+  await check.click();
+  await expect(page.getByText(/редакция 4/)).toBeVisible();
+});
+
+test("Компактное меню редактора открывается, возвращает фокус и ведёт в настройки", async ({
+  page,
+}, info) => {
+  const mobile = info.project.name === "mobile";
+  for (const width of mobile ? [320, 390, 768] : [984, 985, 1440]) {
+    await page.setViewportSize({ width, height: width < 985 ? 640 : 900 });
+    await page.goto("/api/theme-demo");
+    const toggle = sectionButton(page);
+    const active = page.getByRole("link", { name: "Настройки курса" });
+    await expect(page.getByLabel("Основной", { exact: true })).toBeVisible();
+    if (width < 985) {
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(active).toBeHidden();
+      expect(
+        (await page.getByRole("complementary").boundingBox())!.height,
+      ).toBeLessThanOrEqual(64);
+      await toggle.press("Enter");
+      await expect(active).toHaveAttribute("aria-current", "page");
+      await active.press("Escape");
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      if (mobile) await toggle.tap();
+      else await toggle.click();
+    } else await expect(toggle).toBeHidden();
+    await expect(active).toHaveAttribute("aria-current", "page");
+    if (mobile) await active.tap();
+    else await active.click();
+    await expect(page).toHaveURL(/settings\/about$/);
+    await expect(
+      page.getByRole("textbox", { name: "Название курса" }),
+    ).toHaveValue("Основы композиции");
+    await expect(toggle).toHaveCount(0);
+    await expect(active).toHaveAttribute("aria-current", "page");
   }
 });

@@ -38,7 +38,12 @@ export function CourseNavigation({
     <SidebarNavigation label="Разделы курса" current={current} items={items} />
   );
   const section = items.find(([href]) => href === current);
-  if (!section || current === root || current === settings) return navigation;
+  if (
+    !section ||
+    current === root ||
+    (current === settings && pathname !== root + "/settings/theme")
+  )
+    return navigation;
   return (
     <SectionMenu key={current} title={section[1]}>
       {navigation}

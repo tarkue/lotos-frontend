@@ -201,6 +201,9 @@ function Editor({
   useEffect(() => {
     const action = pendingAction.current;
     if (busy || !action || !feedback.current) return;
+    // The query can notify the editor one render after the local file clears.
+    // Wait for the published logo and its controls to occupy their final space.
+    if (!error && cache.getQueryData(["course-theme", id]) !== theme) return;
     pendingAction.current = null;
     const active = document.activeElement;
     if (
@@ -212,9 +215,10 @@ function Editor({
     // On failure allow a direct retry. On success the button is disabled.
     const target = error && action.button ? action.button : feedback.current;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "nearest" });
+    if (target !== feedback.current)
+      target.scrollIntoView({ block: "nearest" });
     feedback.current.scrollIntoView({ block: "nearest" });
-  }, [busy, error, notice]);
+  }, [busy, error, notice, cache, id, theme]);
   useEffect(() => {
     if (!dirty) return;
     const guard = (event: BeforeUnloadEvent) => event.preventDefault();

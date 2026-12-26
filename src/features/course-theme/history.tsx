@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
@@ -16,7 +16,13 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const [version, setVersion] = useState(0);
+  // Remember only the selected publication. A draft revision always needs a fresh check.
+  const cache = useQueryClient();
+  const selectionKey = ["theme-version", id, userId];
+  const { data: version = 0 } = useQuery<number>({
+    queryKey: selectionKey,
+    queryFn: skipToken,
+  });
   const [revision, setRevision] = useState<number>();
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +46,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
     value: String(v.id),
   }));
   function choose(id: number) {
-    setVersion(id);
+    cache.setQueryData(selectionKey, id);
     setRevision(undefined);
     setMessage("");
     setError("");
