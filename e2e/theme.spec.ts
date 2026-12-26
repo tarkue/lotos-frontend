@@ -1068,3 +1068,51 @@ test("Увеличение текста сохраняет значения, п�
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await checkLayout(320);
 });
+
+test("Список версий виден под шапкой при удвоенном размере текста", async ({
+  page,
+}, info) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/api/theme-demo");
+  const field = page.getByText("Выберите версию");
+  const combo = page.getByRole("combobox", { name: "Версия курса" });
+  const options = page.getByRole("option");
+  await expect(field).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const checkOptions = async () => {
+    await expect(options).toHaveText([
+      "Версия 2 · Весенний курс",
+      "Версия 1 · Первая публикация",
+    ]);
+    const header = await page.getByRole("banner").boundingBox();
+    for (const option of await options.all()) {
+      await expect(option).toBeInViewport({ ratio: 1 });
+      expect((await option.boundingBox())!.y).toBeGreaterThanOrEqual(
+        header!.y + header!.height,
+      );
+    }
+  };
+  if (info.project.name === "mobile") {
+    await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await field.tap();
+    await checkOptions();
+    await options.last().tap();
+    await expect(
+      page.getByText("Первая публикация", { exact: true }),
+    ).toBeVisible();
+  } else {
+    for (let tab = 0; tab < 30; tab++) {
+      await page.keyboard.press("Tab");
+      if (await combo.evaluate((node) => node.matches(":focus"))) break;
+    }
+    await expect(combo).toBeFocused();
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowUp"]) {
+      await page.keyboard.press(key);
+      await checkOptions();
+    }
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Весенний курс", { exact: true })).toBeVisible();
+  }
+});

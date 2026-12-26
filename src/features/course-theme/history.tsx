@@ -142,7 +142,8 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                   onFocus: ({ label, isAppleDevice }) =>
                     isAppleDevice ? label : "",
                 }}
-                menuPlacement="auto"
+                menuPlacement="bottom"
+                menuShouldScrollIntoView
                 options={options}
                 value={
                   options?.find((o) => o.value === String(version)) ?? null
@@ -154,10 +155,16 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                     minHeight: 48,
                     paddingInline: 12,
                   }),
+                  // Leave room for the fixed header and a two-line control.
+                  menuList: (base) => ({
+                    ...base,
+                    maxHeight: "min(24rem, 100dvh - var(--header-height) - 5rem)",
+                  }),
                   singleValue: (base) => ({ ...base, whiteSpace: "normal" }),
                   option: (base) => ({
                     ...base,
                     minHeight: 44,
+                    paddingInline: 8,
                     overflowWrap: "anywhere",
                   }),
                 }}

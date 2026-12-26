@@ -232,6 +232,16 @@ export const Reset: Story = {
     ).toBeVisible();
   },
 };
+export const ChooseVersion: Story = {
+  ...Editor,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByText("Выберите версию");
+    field.scrollIntoView({ block: "center" });
+    await userEvent.click(field);
+    await expect(await canvas.findAllByRole("option")).toHaveLength(2);
+  },
+};
 export const Restore: Story = {
   ...Editor,
   play: async ({ canvasElement }) => {
