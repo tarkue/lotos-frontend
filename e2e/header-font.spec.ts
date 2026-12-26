@@ -84,3 +84,43 @@ for (const standard of [16, 32]) {
     }
   });
 }
+
+test("Счётчик 99+ не перекрывает правый край меню", async ({
+  page,
+  context,
+  browserName,
+  hasTouch,
+}) => {
+  test.skip(
+    browserName !== "chromium" || !hasTouch,
+    "Нужны Chromium и касания",
+  );
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await page.route("**/api/notifications/unread-count", (route) =>
+    route.fulfill({ json: { unread: 123 } }),
+  );
+  await page.goto("/api/theme-demo");
+  await page.goto("/catalog/courses/919/settings/about");
+  const header = page.getByRole("banner");
+  const menu = header.getByLabel("Меню", { exact: true });
+  const bell = header.getByRole("link", { name: /Уведомления.*123/ });
+  const count = bell.getByText("99+");
+  await expect(count).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 768]) {
+    await page.setViewportSize({ width, height: 640 });
+    const target = (await bell.boundingBox())!;
+    const badge = (await count.boundingBox())!;
+    expect(badge.x).toBeGreaterThanOrEqual(target.x);
+    expect(badge.x + badge.width).toBeLessThanOrEqual(target.x + target.width);
+    const box = (await menu.boundingBox())!;
+    await page.touchscreen.tap(
+      box.x + box.width - 2,
+      badge.y + badge.height / 2,
+    );
+    await expect(header.getByRole("navigation")).toBeVisible();
+    await menu.tap();
+    await expect(header.getByRole("navigation")).toBeHidden();
+  }
+});
