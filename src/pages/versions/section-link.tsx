@@ -18,9 +18,14 @@ export function useRestoreSection(ready: boolean, historyReady: boolean) {
       return;
     const listeners = new AbortController();
     let frame: number;
-    function cancel() {
+    const portal = new MutationObserver(restore);
+    function stop() {
       listeners.abort();
+      portal.disconnect();
       cancelAnimationFrame(frame);
+    }
+    function cancel() {
+      stop();
       const state = { ...window.history.state };
       delete state.versionsSection;
       window.history.replaceState(state, "");
@@ -38,17 +43,21 @@ export function useRestoreSection(ready: boolean, historyReady: boolean) {
         passive: true,
       });
     }
-    if (marker.target !== "history" || historyReady) {
+    function restore() {
+      // SidebarPortal mounts after the editor and adds a row on narrow screens.
+      if (!document.querySelector("aside")) return;
+      portal.disconnect();
       frame = requestAnimationFrame(() => {
         cancel();
         const section = document.getElementById(marker.target);
         if (section) reveal(section);
       });
     }
-    return () => {
-      listeners.abort();
-      cancelAnimationFrame(frame);
-    };
+    if (marker.target !== "history" || historyReady) {
+      portal.observe(document.body, { childList: true, subtree: true });
+      restore();
+    }
+    return stop;
   }, [ready, historyReady]);
 }
 

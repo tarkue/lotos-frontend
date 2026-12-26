@@ -828,12 +828,25 @@ test("К сохранению → каталог из шапки → Назад 
   await expect(
     page.getByRole("heading", { name: "Каталог курсов" }),
   ).toBeVisible();
-  await page.goBack();
-  await expect(title).toHaveValue("Вариант с правками", { timeout: 3000 });
-  await expect(page).toHaveURL("/catalog/versions/819");
-  await expect
-    .poll(async () => (await save.boundingBox())?.y, { timeout: 3000 })
-    .toBeCloseTo(saveTop, 0);
+  // Let the editor mount a frame before the course menu, as on a slower phone.
+  const slow =
+    page.viewportSize()!.width === 320 &&
+    page.context().browser()?.browserType().name() === "chromium"
+      ? await page.context().newCDPSession(page)
+      : null;
+  await slow?.send("Emulation.setCPUThrottlingRate", { rate: 5 });
+  try {
+    await page.goBack();
+    await expect(title).toHaveValue("Вариант с правками");
+    await expect(page).toHaveURL("/catalog/versions/819");
+    await expect(page.getByRole("complementary")).toBeVisible();
+    await expect
+      .poll(async () => (await save.boundingBox())?.y, { timeout: 3000 })
+      .toBeCloseTo(saveTop, 0);
+  } finally {
+    await slow?.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    await slow?.detach();
+  }
   if (page.viewportSize()!.width === 320) {
     await page.getByRole("link", { name: "История публикаций" }).press("Enter");
     const history = page.locator("#history");
@@ -1126,4 +1139,55 @@ test("Медленное чтение истории после возврата
   );
   await expect(title).toBeFocused({ timeout: 2000 });
   await expect(title).toHaveValue("Продолжаю ввод");
+});
+
+test("Добавление материала и модуля с клавиатуры переводит фокус в новые названия", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  await page.goto("/catalog/versions/819");
+  await page.getByRole("button", { name: "Добавить материал" }).press("Enter");
+  const material = page.getByLabel("Материал 2.4", { exact: true });
+  await expect(material).toBeFocused({ timeout: 3000 });
+  await expect(material).toBeInViewport({ ratio: 1 });
+  expect((await material.boundingBox())!.y).toBeGreaterThanOrEqual(73);
+  await page.keyboard.type("Acropolis");
+  await expect(material).toHaveValue("Acropolis");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Текст материала").last()).toBeFocused();
+  await page.getByRole("button", { name: "Добавить модуль" }).press("Enter");
+  const unit = page.getByLabel("Модуль 3");
+  await expect(unit).toBeFocused({ timeout: 3000 });
+  await expect(unit).toBeInViewport({ ratio: 1 });
+});
+
+test("Ошибка названия ведёт из сохранения в конкретное поле и снимается при исправлении", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  await page.goto("/catalog/versions/819");
+  const material = page.getByLabel("Материал 2.3", { exact: true });
+  await material.fill(" ");
+  await expect(material).toHaveAttribute("aria-invalid", "true", {
+    timeout: 2500,
+  });
+  await expect(material).toHaveAccessibleDescription(
+    "Введите название материала.",
+  );
+  await page.getByRole("link", { name: "К сохранению" }).press("Enter");
+  const save = page.getByRole("button", { name: "Сохранить черновик" });
+  await expect(save).toBeDisabled();
+  await page
+    .getByRole("button", { name: "К полю «Материал 2.3»" })
+    .press("Enter");
+  await expect(material).toBeFocused();
+  await expect(material).toBeInViewport({ ratio: 1 });
+  expect((await material.boundingBox())!.y).toBeGreaterThanOrEqual(73);
+  await material.fill("Колоннада");
+  await expect(material).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Введите название материала.")).toHaveCount(0);
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.getByText("Черновик сохранён.")).toBeVisible();
+  await expect(material).toHaveValue("Колоннада");
 });

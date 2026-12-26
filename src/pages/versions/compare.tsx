@@ -47,11 +47,13 @@ export function Changes({
   other,
   otherName,
   localName = "Мой черновик",
+  conflict = false,
 }: {
   local: Content;
   other: Content;
   otherName: string;
   localName?: string;
+  conflict?: boolean;
 }) {
   const left = fields(local),
     right = fields(other);
@@ -87,8 +89,10 @@ export function Changes({
         </div>
       ))}
       <p className="text-sm text-dark-gray">
-        Сравниваются тексты и структура курса. Восстановление также затрагивает
-        файлы, оформление и настройки.
+        Сравниваются тексты и структура курса.{" "}
+        {conflict
+          ? "Загрузка черновика не изменит опубликованный курс."
+          : "Восстановление также затрагивает файлы, оформление и настройки."}
       </p>
       <details>
         <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-hover hover:underline">

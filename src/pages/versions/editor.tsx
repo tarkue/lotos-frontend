@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { SectionLink } from "./section-link";
 import { Plus } from "lucide-react";
 import { Input } from "@/src/shared/ui/input";
@@ -74,6 +75,73 @@ function Tests({
     </details>
   ));
 }
+function titleField(unit?: number, item?: number) {
+  if (item !== undefined)
+    return {
+      id: "material-title-" + unit + "-" + item,
+      label: "Материал " + unit + "." + item,
+      error: "Введите название материала.",
+    };
+  if (unit !== undefined)
+    return {
+      id: "module-title-" + unit,
+      label: "Модуль " + unit,
+      error: "Введите название модуля.",
+    };
+  return {
+    id: "course-title",
+    label: "Название курса",
+    error: "Введите название курса.",
+  };
+}
+
+export function firstMissingTitle(content: Content) {
+  if (!content.title.trim()) return titleField();
+  for (const unit of content.modules) {
+    if (!unit.title.trim()) return titleField(unit.position);
+    const item = unit.materials.find((m) => !m.title.trim());
+    if (item) return titleField(unit.position, item.position);
+  }
+}
+
+export function focusTitle(id: string) {
+  const field = document.getElementById(id);
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: "center" });
+}
+
+function TitleInput({
+  field,
+  value,
+  change,
+}: {
+  field: ReturnType<typeof titleField>;
+  value: string;
+  change: (title: string) => void;
+}) {
+  const invalid = !value.trim();
+  const errorId = field.id + "-error";
+  return (
+    <div className="grid gap-2">
+      <Input
+        id={field.id}
+        label={field.label}
+        required
+        maxLength={255}
+        value={value}
+        onChange={(e) => change(e.target.value)}
+        isValid={!invalid}
+        aria-describedby={invalid ? errorId : undefined}
+      />
+      {invalid && (
+        <p id={errorId} className="text-sm text-red">
+          {field.error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function Editor({
   original,
   content,
@@ -91,6 +159,11 @@ export function Editor({
   revision?: number;
   conflict?: boolean;
 }) {
+  const addedTitle = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (addedTitle.current) focusTitle(addedTitle.current);
+    addedTitle.current = null;
+  }, [content]);
   function update(index: number, module: Module) {
     change({
       ...content,
@@ -105,12 +178,10 @@ export function Editor({
             Черновик · ревизия {revision}
           </Typography.Subtitle>
         )}
-        <Input
-          label="Название курса"
-          required
-          maxLength={255}
+        <TitleInput
+          field={titleField()}
           value={content.title}
-          onChange={(e) => change({ ...content, title: e.target.value })}
+          change={(title) => change({ ...content, title })}
         />
         <TextArea
           label="Описание"
@@ -128,12 +199,10 @@ export function Editor({
       </div>
       {content.modules.map((m, i) => (
         <section className={panel} key={m.position}>
-          <Input
-            label={`Модуль ${m.position}`}
-            required
-            maxLength={255}
+          <TitleInput
+            field={titleField(m.position)}
             value={m.title}
-            onChange={(e) => update(i, { ...m, title: e.target.value })}
+            change={(title) => update(i, { ...m, title })}
           />
           {m.materials.map((a, j) => {
             function patch(values: Partial<Material>) {
@@ -159,12 +228,10 @@ export function Editor({
                 key={a.position}
                 className="space-y-3 border-t border-base-border pt-4"
               >
-                <Input
-                  label={`Материал ${m.position}.${a.position}`}
-                  required
-                  maxLength={255}
+                <TitleInput
+                  field={titleField(m.position, a.position)}
                   value={a.title}
-                  onChange={(e) => patch({ title: e.target.value })}
+                  change={(title) => patch({ title })}
                 />
                 {a.type === "text" && (
                   <TextArea
@@ -231,7 +298,9 @@ export function Editor({
             className={action}
             disabled={m.materials.length >= 500}
             variant="muted"
-            onClick={() =>
+            onClick={() => {
+              const position = nextPosition(m.materials);
+              addedTitle.current = titleField(m.position, position).id;
               update(i, {
                 ...m,
                 materials: [
@@ -239,12 +308,12 @@ export function Editor({
                   {
                     type: "text",
                     title: "",
-                    position: nextPosition(m.materials),
+                    position,
                     text_content: "",
                   },
                 ],
-              })
-            }
+              });
+            }}
           >
             <Plus size={18} aria-hidden />
             Добавить материал
@@ -269,19 +338,21 @@ export function Editor({
         disabled={content.modules.length >= 100}
         variant="secondary"
         className={action}
-        onClick={() =>
+        onClick={() => {
+          const position = nextPosition(content.modules);
+          addedTitle.current = titleField(position).id;
           change({
             ...content,
             modules: [
               ...content.modules,
               {
                 title: "",
-                position: nextPosition(content.modules),
+                position,
                 materials: [],
               },
             ],
-          })
-        }
+          });
+        }}
       >
         <Plus size={18} aria-hidden />
         Добавить модуль

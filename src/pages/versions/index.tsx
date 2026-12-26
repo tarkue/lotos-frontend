@@ -12,7 +12,7 @@ import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
 import { Alert, History, ReleaseDialog } from "./history";
-import { Editor, Preview } from "./editor";
+import { Editor, Preview, firstMissingTitle, focusTitle } from "./editor";
 import { Changes } from "./compare";
 import { SectionLink, useRestoreSection } from "./section-link";
 import { NewDraft } from "./new-draft";
@@ -69,7 +69,7 @@ function Workspace({
   const w = useWorkspace(user, course);
   const { draft, content, initial, history, preview, conflict, latest, edit } =
     w;
-  useRestoreSection(!!draft, !history.isPending);
+  useRestoreSection(!!draft && !w.forbidden, !history.isPending);
   const comparison = useRef<HTMLElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -87,12 +87,7 @@ function Workspace({
     initial.error.response?.status === 404 &&
     initial.error.response.data?.detail === "Open a course draft first";
   const issue = publicationIssue(content);
-  const invalid =
-    content &&
-    (!content.title.trim() ||
-      content.modules.some(
-        (m) => !m.title.trim() || m.materials.some((a) => !a.title.trim()),
-      ));
+  const invalid = content && firstMissingTitle(content);
   return (
     <>
       {draft && (
@@ -183,6 +178,7 @@ function Workspace({
                     <Changes
                       local={content}
                       other={latest.content}
+                      conflict
                       localName={edit ? "Мои правки" : "Мой черновик"}
                       otherName={"На сервере · ревизия " + latest.revision}
                     />
@@ -271,9 +267,18 @@ function Workspace({
                       : "Изменения видны ученикам только после публикации."}
                 </p>
                 {invalid && edit && (
-                  <p role="alert" className="text-red">
-                    Заполните все названия.
-                  </p>
+                  <div className="space-y-2">
+                    <p role="alert" className="text-red">
+                      {invalid.error}
+                    </p>
+                    <Button
+                      className={action}
+                      variant="secondary"
+                      onClick={() => focusTitle(invalid.id)}
+                    >
+                      К полю «{invalid.label}»
+                    </Button>
+                  </div>
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap min-[1200px]:flex-col">
                   <Button

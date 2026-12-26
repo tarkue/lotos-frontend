@@ -69,6 +69,28 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Draft: Story = {};
 export const Unsaved: Story = { args: { locked: true } };
+export const MaterialTitle: Story = {
+  name: "Новое название и ошибка ввода",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Добавить материал" }),
+    );
+    const title = canvas.getByLabelText("Материал 2.4");
+    await expect(title).toHaveFocus();
+    await expect(title).toHaveAccessibleDescription(
+      "Введите название материала.",
+    );
+    await userEvent.type(title, "Акрополь");
+    await expect(title).not.toHaveAttribute("aria-invalid", "true");
+    await userEvent.tab();
+    await expect(
+      canvas.getAllByLabelText("Текст материала").at(-1),
+    ).toHaveFocus();
+    await userEvent.clear(title);
+    await expect(title).toHaveAttribute("aria-invalid", "true");
+  },
+};
 export const Published: Story = { render: () => <Preview content={content} /> };
 
 export const Review: Story = {
@@ -200,6 +222,7 @@ export const RevisionConflict: Story = {
           <Changes
             local={value}
             other={previous}
+            conflict
             localName="Мои правки"
             otherName="На сервере · ревизия 5"
           />
