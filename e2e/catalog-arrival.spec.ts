@@ -5,14 +5,8 @@ for (const standard of [16, 32]) {
     test(
       "Из меню в начало каталога и обратно — " + action + " " + standard,
       async ({ page, hasTouch }) => {
-        test.skip(
-          !hasTouch && standard === 32,
-          "Увеличенный шрифт проверяем на 320 px",
-        );
-        if (hasTouch) {
-          const cdp = await page.context().newCDPSession(page);
-          await cdp.send("Page.setFontSizes", { fontSizes: { standard } });
-        }
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Page.setFontSizes", { fontSizes: { standard } });
         await page.goto("/api/theme-demo");
         const field = page.getByLabel("Основной", { exact: true });
         await expect(field).toHaveValue("#1D4ED8");
