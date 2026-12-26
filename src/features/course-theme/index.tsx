@@ -96,6 +96,10 @@ function Editor({
   const router = useRouter();
   const { addModal, removeModal } = useModals();
   const picker = useRef<HTMLDivElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const pendingAction = useRef<HTMLButtonElement | null>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
   const cache = useQueryClient();
   const draftKey = ["theme-input", id, userId];
   const [saved] = useState(() =>
@@ -122,11 +126,21 @@ function Editor({
   const [notice, setNotice] = useState(
     saved ? "Восстановлены несохранённые изменения." : "",
   );
-  const [leave, setLeave] = useState("");
+  const [leave, setLeave] = useState<HTMLAnchorElement | null>(null);
   const logo = local || (remove ? null : logoUrl(theme));
   const dirty =
     !!file || remove || keys.some((k) => palette[k] !== theme.palette[k]);
   const valid = !keys.some((key) => colorError(palette, key));
+  useEffect(() => {
+    const action = pendingAction.current;
+    if (busy || !action || !feedback.current) return;
+    pendingAction.current = null;
+    // On failure allow a direct retry. On success the button is disabled.
+    const target = error ? action : feedback.current;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+    feedback.current.scrollIntoView({ block: "nearest" });
+  }, [busy, error, notice]);
   useEffect(() => {
     const key = ["theme-input", id, userId];
     if (dirty) cache.setQueryData(key, { palette, file, remove });
@@ -156,7 +170,7 @@ function Editor({
         return;
       event.preventDefault();
       event.stopPropagation();
-      if (!busy) setLeave(link.href);
+      if (!busy) setLeave(link);
     };
     document.addEventListener("click", intercept, true);
     return () => {
@@ -218,6 +232,7 @@ function Editor({
     });
   }
   async function submit(reset = false, back = false) {
+    pendingAction.current = reset ? resetButton.current : saveButton.current;
     clear();
     setBusy(true);
     try {
@@ -235,7 +250,10 @@ function Editor({
       setLocal("");
       setRemove(false);
       setNotice(reset ? "Оформление сброшено." : "Оформление сохранено.");
-      if (back) router.push(leave);
+      if (back && leave) {
+        pendingAction.current = null;
+        router.push(leave.href);
+      }
     } catch (e) {
       setError(
         isAxiosError(e) &&
@@ -258,11 +276,17 @@ function Editor({
           canSave={valid}
           onDiscard={() => {
             cache.removeQueries({ queryKey: draftKey, exact: true });
-            router.push(leave);
+            router.push(leave.href);
           }}
-          onCancel={() => setLeave("")}
+          onCancel={() => {
+            // Opening the dialog collapses the mobile navigation.
+            (
+              leave.closest("details")?.querySelector("summary") ?? leave
+            ).focus();
+            setLeave(null);
+          }}
           onSave={() => {
-            setLeave("");
+            setLeave(null);
             void submit(false, true);
           }}
         />
@@ -332,7 +356,8 @@ function Editor({
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
-              className="max-w-full h-auto min-h-11 whitespace-normal px-3"
+              ref={saveButton}
+              className="max-w-full h-auto min-h-11 whitespace-normal px-3 scroll-mt-24"
               loading={busy}
               disabled={!valid || !dirty}
               onClick={() => submit()}
@@ -340,7 +365,9 @@ function Editor({
               Сохранить оформление
             </Button>
             <Button
+              ref={resetButton}
               variant="secondary"
+              className="scroll-mt-24"
               disabled={theme.is_default && !dirty}
               onClick={confirmReset}
             >
@@ -349,11 +376,24 @@ function Editor({
             </Button>
           </div>
           {error && (
-            <p role="alert" className="text-red [overflow-wrap:anywhere]">
+            <p
+              ref={feedback}
+              role="alert"
+              className="scroll-mb-4 text-red [overflow-wrap:anywhere]"
+            >
               {error}
             </p>
           )}
-          {notice && <p role="status">{notice}</p>}
+          {notice && (
+            <p
+              ref={feedback}
+              tabIndex={-1}
+              role="status"
+              className="scroll-mt-24 scroll-mb-4 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
+            >
+              {notice}
+            </p>
+          )}
         </div>
       </fieldset>
     </>

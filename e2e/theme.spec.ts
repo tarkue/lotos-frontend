@@ -42,7 +42,19 @@ test("Контраст, логотип, публикация и сброс", asy
     palette: { primary: "#124578", background: "#FFFFFF", accent: "#7E22CE" },
     logo_file_id: 33,
   });
-  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  await expect(page.getByText("Оформление сохранено.")).toBeFocused();
+  await expect(page.getByText("Оформление сохранено.")).toBeInViewport({
+    ratio: 1,
+  });
+  await chooseVersion(page, 2);
+  await page.getByRole("button", { name: "Проверить черновик" }).click();
+  await expect(page.getByText(/Заменить тему черновика/)).toBeInViewport({
+    ratio: 1,
+  });
+  await page.getByRole("button", { name: "Восстановить в черновик" }).click();
+  await expect(page.getByText(/Оформление восстановлено/)).toBeInViewport({
+    ratio: 1,
+  });
   await page.reload();
   await expect(primary).toHaveValue("#124578");
   await expect(page.getByAltText("Логотип курса")).toHaveJSProperty(
@@ -76,6 +88,7 @@ test("Контраст, логотип, публикация и сброс", asy
       .getByRole("dialog")
       .getByRole("button", { name: "Сбросить", exact: true })
       .click();
+    await expect(page.getByText("Оформление сброшено.")).toBeFocused();
     await expect(primary).toHaveValue("#1D4ED8");
     await expect(page.getByAltText("Логотип курса")).toHaveCount(0);
     const refreshed = student.waitForResponse(endpoint);
@@ -137,6 +150,7 @@ test("Отказ в записи сохраняет ввод", async ({ page }) 
   await field.fill("#112233");
   await page.getByRole("button", { name: save }).click();
   await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
+  await expect(page.getByRole("button", { name: save })).toBeFocused();
   await expect(field).toHaveValue("#112233");
 });
 test("Ученик не получает редактор", async ({ page }) => {
@@ -507,4 +521,28 @@ test("Без переполнения на семи ширинах и при с�
       }
     }
   }
+});
+
+test("Отмена из шапки возвращает фокус, ошибка при выходе видна рядом с повтором", async ({
+  page,
+}, info) => {
+  await page.goto("/api/theme-demo?mode=denied");
+  const field = page.getByLabel("Основной", { exact: true });
+  await field.fill("#124578");
+  const menu = page.getByLabel("Меню", { exact: true });
+  const mobile = info.project.name === "mobile";
+  if (mobile) await menu.tap();
+  const link = page.getByRole("link", { name: "Каталог курсов" });
+  await link.click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Отмена" }).click();
+  await expect(mobile ? menu : link).toBeFocused();
+  await courseLink(page).click();
+  await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(page.getByText(/Недостаточно прав/)).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.getByRole("button", { name: save })).toBeFocused();
+  await expect(field).toHaveValue("#124578");
+  await expect(page).toHaveURL(new RegExp(path + "$"));
 });

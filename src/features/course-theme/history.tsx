@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
@@ -23,6 +23,12 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const action = useRef<HTMLButtonElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (busy || !feedback.current) return;
+    if (document.activeElement === document.body) action.current?.focus();
+    feedback.current.scrollIntoView({ block: "nearest" });
+  }, [busy, revision, missing, error, message]);
   const selected = history.data?.find((v) => v.id === version);
   const options = history.data?.map((v) => ({
     label: "Версия " + v.number + (v.message ? " · " + v.message : ""),
@@ -71,9 +77,6 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
       }
     } finally {
       setBusy(false);
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body) action.current?.focus();
-      });
     }
   }
   return (
@@ -149,14 +152,22 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                   {selected.message}
                 </p>
               )}
-              {missing && (
-                <p role="status">
+              {missing && !error && (
+                <p
+                  ref={feedback}
+                  className="scroll-mt-24 scroll-mb-4"
+                  role="status"
+                >
                   Черновика нет. При открытии курс перейдёт на работу с
                   версиями.
                 </p>
               )}
               {revision && (
-                <p role="status">
+                <p
+                  ref={feedback}
+                  className="scroll-mt-24 scroll-mb-4"
+                  role="status"
+                >
                   Заменить тему черновика (редакция {revision}) темой из версии{" "}
                   {selected?.number}?
                 </p>
@@ -193,11 +204,23 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
             </div>
           </div>
           {error && (
-            <p role="alert" className="text-red [overflow-wrap:anywhere]">
+            <p
+              ref={feedback}
+              role="alert"
+              className="scroll-mt-24 scroll-mb-4 text-red [overflow-wrap:anywhere]"
+            >
               {error}
             </p>
           )}
-          {message && <p role="status">{message}</p>}
+          {message && (
+            <p
+              ref={feedback}
+              className="scroll-mt-24 scroll-mb-4"
+              role="status"
+            >
+              {message}
+            </p>
+          )}
         </>
       )}
     </section>
