@@ -1,5 +1,6 @@
 "use client";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
+import { Timeline } from "./timeline";
 import {
   MediaCaptionsButton,
   MediaControlBar,
@@ -8,8 +9,6 @@ import {
   MediaMuteButton,
   MediaPlaybackRateButton,
   MediaPlayButton,
-  MediaTimeDisplay,
-  MediaTimeRange,
   MediaVolumeRange,
 } from "media-chrome/react";
 import { En } from "media-chrome/dist/lang/en.js";
@@ -18,7 +17,6 @@ import { addTranslation, setLanguage } from "media-chrome/dist/utils/i18n.js";
 addTranslation("ru", {
   ...En,
   "video player": "Видеоплеер",
-  "playback time": "Время воспроизведения",
   play: "Воспроизвести",
   Play: "Воспроизвести",
   pause: "Пауза",
@@ -38,7 +36,6 @@ addTranslation("ru", {
   "Playback rate {playbackRate}": "Скорость воспроизведения {playbackRate}",
   "current playback rate": "Скорость воспроизведения",
   volume: "Громкость",
-  seek: "Перемотка",
 });
 setLanguage("ru");
 
@@ -59,6 +56,18 @@ export default function Player({
   onReady?: () => void;
 }) {
   const correctedBoundary = useRef<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const attach = useCallback(
+    (element: HTMLVideoElement | null) => {
+      videoRef.current = element;
+      if (!element) return;
+      // Short clips can finish loading while the dynamic player is mounting.
+      if (element.error) onDecodeError?.();
+      else if (element.readyState >= HTMLMediaElement.HAVE_METADATA)
+        onReady?.();
+    },
+    [onDecodeError, onReady],
+  );
   return (
     <MediaController
       className="@container block w-full rounded-xl bg-black [&:fullscreen>video]:h-[calc(100%-88px)]"
@@ -70,13 +79,7 @@ export default function Player({
         onError={({ target, currentTarget }) => {
           if (target === currentTarget) onDecodeError?.();
         }}
-        ref={(video) => {
-          if (!video) return;
-          // Short clips can finish loading while the dynamic player is mounting.
-          if (video.error) onDecodeError?.();
-          else if (video.readyState >= HTMLMediaElement.HAVE_METADATA)
-            onReady?.();
-        }}
+        ref={attach}
         onLoadedMetadata={onReady}
         onSeeked={({ currentTarget: video }) => {
           // Some Chromium versions retain an expired cue at an exact VTT
@@ -114,11 +117,7 @@ export default function Player({
         )}
       </video>
       <MediaControlBar className="w-full items-center bg-black px-2">
-        <MediaTimeRange className="h-11 min-w-0 flex-1" />
-        <MediaTimeDisplay
-          showDuration
-          className="font-ui text-sm tabular-nums"
-        />
+        <Timeline videoRef={videoRef} />
       </MediaControlBar>
       <MediaControlBar className="w-full justify-between items-center bg-black px-1 @sm:justify-start @sm:gap-2">
         <MediaPlayButton className={control} />

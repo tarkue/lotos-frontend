@@ -148,3 +148,32 @@ test("у ученика пропавший конспект сохраняет �
   await row.getByRole("button", { name: /Обновить/ }).click();
   await expect(row.getByText("Готово")).toBeVisible();
 });
+
+test("перемотка сообщает позицию в секундах и то же время, что видит ученик", async ({
+  page,
+}) => {
+  await page.goto("/api/media-student");
+  const seek = page.getByRole("slider", { name: "Перемотка" });
+  const clock = page.getByRole("timer");
+  const check = async (second: number) => {
+    const phrase = "0:0" + second + " из 0:05";
+    await expect(seek).toHaveAttribute("aria-valuetext", phrase);
+    await expect(seek).toHaveAccessibleDescription(phrase);
+    await expect(clock).toHaveAccessibleName(phrase);
+    await expect(clock).toHaveText("0:0" + second + " / 0:05");
+    await expect
+      .poll(async () => Number(await seek.inputValue()))
+      .toBeCloseTo(second, 2);
+  };
+  await check(0);
+  await seek.press("End");
+  await check(5);
+  await expect(seek).toBeFocused();
+  await seek.press("Home");
+  await check(0);
+  await seek.press("ArrowRight");
+  await check(1);
+  await page.getByRole("button", { name: "Открыть · Расшифровка" }).click();
+  await page.getByRole("button", { name: "Перейти к 00:02" }).click();
+  await check(2);
+});

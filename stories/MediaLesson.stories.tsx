@@ -1,91 +1,106 @@
-import Link from "next/link";
 import type { Meta } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
-import { Bell, ArrowLeft } from "lucide-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, spyOn, userEvent, within } from "storybook/test";
 import { api } from "@/src/shared/api";
-import { LessonMedia } from "@/src/features/media";
-import { MaterialList } from "@/src/entity/material";
-import { Header } from "@/src/widgets/header";
+import { AuthProvider } from "@/src/shared/api/context/auth-context";
+import { RoleType } from "@/src/shared/api/exports";
 import {
-  HeaderNavigation,
-  ProfileRedirect,
-} from "@/src/features/header-action";
+  getClientSideCookie,
+  deleteClientSideCookie,
+  setCookie,
+} from "@/src/shared/libs/cookie";
+import { LessonMedia } from "@/src/features/media";
+import { MaterialContent } from "@/src/entity/material/content";
+import { Header } from "@/src/widgets/header";
+import { ModuleSidebar } from "@/src/pages/course/module-sidebar";
+import {
+  MaterialAction,
+  FooterContentMaterialAction,
+  NavigationMaterialAction,
+} from "@/src/features/material-action";
 import { Container } from "@/src/shared/ui/container";
-import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
-import { Typography } from "@/src/shared/ui/typography";
-
+import { ModalProvider } from "@/src/shared/ui/modal";
+import { SidebarProvider } from "@/src/shared/ui/sidebar";
 import { Footer } from "@/src/widgets/footer";
+
+const courseModule = {
+  id: 71,
+  course_id: 717,
+  title: "Гидросфера",
+  position: 1,
+};
+const materials = [
+  {
+    id: 701,
+    position: 1,
+    title: "Круговорот воды",
+    type: "presentation",
+    module: courseModule,
+  },
+  {
+    id: 702,
+    position: 2,
+    title: "Видеоурок",
+    type: "video",
+    module: courseModule,
+  },
+];
+const route = "/catalog/courses/717/71/";
 
 export default {
   title: "Media/Lesson",
   beforeEach: mockMedia,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { navigation: { pathname: route + "701" } },
+    docs: { story: { inline: false } },
+  },
 } satisfies Meta;
 function Frame({ video, children }: { video?: boolean; children: ReactNode }) {
-  const root = "/catalog/courses/717/71/";
-  const pathname = root + (video ? 702 : 701);
-  const role = video ? 1 : 2;
   const [client] = useState(() => new QueryClient());
+  const material = materials[video ? 1 : 0];
+  const actions = { courseId: "717", material };
   return (
-    <div className="min-h-screen bg-base-gray text-black">
-      <Header>
-        <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
-          <HeaderNavigation pathname={pathname} role={role} />
-          <Link href="/notifications" aria-label="Уведомления">
-            <Bell className="m-2.5" />
-          </Link>
-          <ProfileRedirect path={pathname} />
-        </div>
-      </Header>
-      <div className="pt-(--header-height)">
-        <SidebarProvider>
-          <SidebarPortal>
-            <Link
-              className="flex gap-2 items-center p-2 rounded-xl bg-base-gray"
-              href="/catalog/courses/717"
-            >
-              <ArrowLeft size={20} />
-              <div>
-                <span className="text-sm text-dark-gray">Модуль 1</span>
-                <Typography.Subtitle>Гидросфера</Typography.Subtitle>
-              </div>
-            </Link>
-            <MaterialList
-              currentId={video ? 702 : 701}
-              courseId={717}
-              moduleId={71}
-              materials={[
-                {
-                  id: 701,
-                  position: 1,
-                  title: "Круговорот воды",
-                  type: "presentation",
-                },
-                { id: 702, position: 2, title: "Видеоурок", type: "video" },
-              ]}
-            />
-          </SidebarPortal>
-          <Container
-            component="main"
-            className="flex-col gap-4 py-5 md:py-9 md:gap-6"
-          >
-            <div className="flex items-center flex-wrap gap-2 justify-between">
-              <Typography.Heading>
-                {video ? "Видеоурок" : "Круговорот воды"}
-              </Typography.Heading>
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <ModalProvider>
+          <div className="min-h-screen bg-base-gray text-black">
+            <Header />
+            <div className="pt-(--header-height)">
+              <SidebarProvider>
+                <ModuleSidebar
+                  module={{ ...courseModule, materials }}
+                  currentId={material.id}
+                  mediaLesson
+                />
+                <Container
+                  component="main"
+                  className="flex flex-col gap-6 items-center px-2.5 pb-4 min-h-[calc(100dvh-var(--footer-height-and-padding))] h-max"
+                >
+                  <div className="w-full min-h-full flex flex-col mt-9 gap-6">
+                    <MaterialContent material={material} media={children} />
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
+                      <MaterialAction
+                        {...actions}
+                        nextMaterial={video ? undefined : materials[1]}
+                      />
+                      <FooterContentMaterialAction {...actions} />
+                    </div>
+                    <NavigationMaterialAction
+                      {...actions}
+                      prevMaterial={video ? materials[0] : undefined}
+                      nextMaterial={video ? undefined : materials[1]}
+                    />
+                  </div>
+                </Container>
+                <Footer />
+              </SidebarProvider>
             </div>
-            <div className="rounded-2xl bg-white p-4 md:p-6 divide-y divide-base-border">
-              <QueryClientProvider client={client}>
-                {children}
-              </QueryClientProvider>
-            </div>
-          </Container>
-          <Footer />
-        </SidebarProvider>
-      </div>
-    </div>
+          </div>
+        </ModalProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -104,11 +119,27 @@ function file(id: number, name: string) {
     },
   };
 }
-function mockMedia() {
+function mockMedia({ id }: { id: string }) {
+  const previousRole = getClientSideCookie("role");
+  const session = spyOn(api, "isAuthenticated").mockReturnValue(true);
+  const profile = spyOn(api.users, "getMyProfile").mockResolvedValue({
+    id: 717,
+    email: "demo@example.com",
+    first_name: "Анна",
+    last_name: "Иванова",
+    created_at: "2026-01-01T00:00:00Z",
+    role_id: id.endsWith("--video") ? RoleType.STUDENT : RoleType.TEACHER,
+  });
+  const complete = spyOn(api.student, "completeMaterial").mockResolvedValue({
+    id: 1,
+    lesson_id: 702,
+    completed_at: "2026-01-01T00:00:00Z",
+  });
   let retried = false;
   const done = { status: "done" };
   const mock = spyOn(api, "request").mockImplementation(
     async ({ url, method }) => {
+      if (url?.endsWith("/unread-count")) return { unread: 0 };
       if (url === "/organization")
         return { features: { lecture_summaries: true } };
       if (url === "/files/711/download")
@@ -173,7 +204,14 @@ function mockMedia() {
       throw new Error("Неизвестная операция");
     },
   );
-  return () => mock.mockRestore();
+  return () => {
+    mock.mockRestore();
+    complete.mockRestore();
+    profile.mockRestore();
+    session.mockRestore();
+    if (previousRole) setCookie("role", previousRole);
+    else deleteClientSideCookie("role");
+  };
 }
 
 export const Teacher = () => (
@@ -192,6 +230,7 @@ export const Teacher = () => (
   </Frame>
 );
 export const Video = {
+  parameters: { nextjs: { navigation: { pathname: route + "702" } } },
   render: () => (
     <Frame video>
       <LessonMedia
@@ -206,6 +245,15 @@ export const Video = {
   ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("link", { name: "Вернуться к курсу" }),
+    ).toHaveAttribute("href", "/catalog/courses/717");
+    await expect(
+      await canvas.findByRole("link", { name: "Назад" }),
+    ).toHaveAttribute("href", route + "701#lesson-heading");
+    await expect(
+      await canvas.findByRole("button", { name: "Отметить изученным" }),
+    ).toBeEnabled();
     await userEvent.click(
       await canvas.findByRole("button", { name: "Открыть · Расшифровка" }),
     );

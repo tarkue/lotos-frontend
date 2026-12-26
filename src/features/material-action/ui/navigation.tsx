@@ -48,12 +48,27 @@ export function NavigationMaterialAction({
   useEffect(() => {
     // The module list mounts above the heading after the initial mobile layout.
     if (location.hash !== "#lesson-heading") return;
-    const frame = requestAnimationFrame(() =>
-      document
-        .getElementById("lesson-heading")
-        ?.scrollIntoView({ block: "start", behavior: "instant" }),
-    );
-    return () => cancelAnimationFrame(frame);
+    const heading = document.getElementById("lesson-heading");
+    if (!heading) return;
+    const align = () => {
+      const current = document.querySelector<HTMLAnchorElement>(
+        'aside a[aria-current="page"]',
+      );
+      if (current?.pathname !== location.pathname) return false;
+      heading.scrollIntoView({ block: "start", behavior: "instant" });
+      return true;
+    };
+    if (align()) return;
+    const observer = new MutationObserver(() => {
+      if (align()) observer.disconnect();
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["aria-current"],
+    });
+    return () => observer.disconnect();
   }, [material.id]);
   return (
     <div className="flex flex-wrap gap-2 justify-between items-center">

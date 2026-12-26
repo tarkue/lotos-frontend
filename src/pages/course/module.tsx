@@ -1,4 +1,3 @@
-import { TeacherAddLesson } from "@/src/features/create-lesson";
 import { api } from "@/src/shared/api";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
@@ -9,15 +8,10 @@ import { ModuleNotFound } from "@/src/widgets/module-not-found";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ModuleManagement } from "./module-management";
 import { MaterialPage } from "./material";
 import TestPage from "./test";
-import { SidebarPortal } from "@/src/shared/ui/sidebar";
-import { Typography } from "@/src/shared/ui/typography";
-import Link from "next/link";
-import { Icon } from "@/src/shared/ui/icon";
-import { isMediaLesson, MaterialList } from "@/src/entity/material";
-import { ModuleAction } from "@/src/features/module-action";
+import { ModuleSidebar } from "./module-sidebar";
+import { isMediaLesson } from "@/src/entity/material";
 
 export async function fetchModule(slug: [string, string]) {
   const cookieStore = await cookies();
@@ -85,51 +79,13 @@ export async function ModulePage({ slug }: { slug: string[] }) {
     return material && { ...material, module_id: moduleFromCourse.id };
   };
 
-  const management = (
-    <>
-      <TeacherAddLesson module={moduleFromCourse} />
-      <ModuleAction.Edit
-        module={moduleFromCourse}
-        courseId={moduleFromCourse.course_id}
-      />
-    </>
-  );
-  const mediaLesson = isMediaLesson(currentMaterial);
   return (
     <>
-      <SidebarPortal>
-        <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
-          <Link
-            aria-label="Вернуться к курсу"
-            href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
-            className="flex size-11 shrink-0 items-center justify-center hover:bg-base-sunken rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
-          >
-            <Icon glyph="arrow-left" color="light-gray" size="20" />
-          </Link>
-          <div className="flex flex-col gap-1 min-w-0 [overflow-wrap:anywhere]">
-            <Typography.Caption className="text-light-gray">
-              Модуль {moduleFromCourse.position}
-            </Typography.Caption>
-            <Typography.Subtitle className="text-dark-gray">
-              {moduleFromCourse.title}
-            </Typography.Subtitle>
-          </div>
-        </div>
-
-        {moduleFromCourse.materials && (
-          <MaterialList
-            materials={moduleFromCourse.materials}
-            currentId={currentMaterial?.id}
-            moduleId={moduleFromCourse.id}
-            courseId={moduleFromCourse.course_id}
-          />
-        )}
-        {mediaLesson ? (
-          <ModuleManagement>{management}</ModuleManagement>
-        ) : (
-          management
-        )}
-      </SidebarPortal>
+      <ModuleSidebar
+        module={moduleFromCourse}
+        currentId={currentMaterial.id}
+        mediaLesson={isMediaLesson(currentMaterial)}
+      />
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
         <div className="min-w-0 flex flex-col gap-8 flex-1">

@@ -42,7 +42,15 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
             {material.title}
           </Typography.Body>
         </div>
-        {material.is_completed && <Icon glyph="done" className="bg-success" />}
+        {material.is_completed && (
+          <Icon
+            glyph="done"
+            color="green"
+            size="20"
+            role="img"
+            aria-label="Изучено"
+          />
+        )}
         {material.is_locked && (
           <Icon
             glyph="lock"

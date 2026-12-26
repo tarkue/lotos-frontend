@@ -273,6 +273,22 @@ test("ученик возвращается в курс с отметкой то
   await expect(done).toBeDisabled();
   await page.reload();
   await expect(done).toBeDisabled();
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  const completed = page.getByRole("link", { name: "Видеоурок Изучено" });
+  const checkCourse = async () => {
+    const mark = completed.getByRole("img", { name: "Изучено" });
+    await expect(mark).toBeVisible();
+    await expect(mark).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(
+      page.getByRole("link", { name: "Круговорот воды", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("img", { name: "Изучено" })).toHaveCount(1);
+  };
+  await checkCourse();
+  await page.reload();
+  await checkCourse();
+  await completed.click();
+  await expect(done).toBeDisabled();
   await page.getByRole("link", { name: "Назад", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Отметить изученным" }),
