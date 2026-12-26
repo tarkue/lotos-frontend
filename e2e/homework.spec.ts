@@ -32,9 +32,13 @@ test("Решение, отказ и повторная отправка", async 
       expect(route.request().postDataJSON()).toEqual({ source: "print(5)" });
       const json =
         action === "run"
-          ? [{ hidden: false, status: "wrong_answer", stdout: "4" }]
+          ? [
+              { hidden: false, status: "passed" },
+              { hidden: false, status: "wrong_answer", stdout: "5" },
+            ]
           : [
               { hidden: false, status: "passed" },
+              { hidden: false, status: "wrong_answer", stdout: "5" },
               { hidden: true, status: "runtime_error", diagnostic: "SECRET" },
             ];
       await route.fulfill({ json });
@@ -42,9 +46,9 @@ test("Решение, отказ и повторная отправка", async 
   }
   await run.click();
   await expect(page.getByText("Неверный ответ")).toBeVisible();
-  await expect(page.getByText("Скрытый пример 2")).toHaveCount(0);
+  await expect(page.getByText("Скрытый пример 3")).toHaveCount(0);
   await page.getByRole("button", { name: "Отправить решение" }).click();
-  await expect(page.getByText("Скрытый пример 2")).toBeVisible();
+  await expect(page.getByText("Скрытый пример 3")).toBeVisible();
   await expect(page.getByText("SECRET")).toHaveCount(0);
   expect(calls).toEqual(["run", "submit"]);
   await expect(editor).not.toBeEditable();
@@ -66,7 +70,10 @@ test("Создание задания с открытыми и скрытыми 
   await page.goto("/api/homework-teacher");
   await page.getByRole("button", { name: "Создать урок" }).click();
   await page.getByPlaceholder("Название урока").fill("Сумма");
-  await page.getByText("Домашнее задание", { exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .getByText("Домашнее задание", { exact: true })
+    .click();
   await page.getByRole("button", { name: "Далее" }).click();
   await page.getByRole("button", { name: "Код", exact: true }).click();
   await expect(
@@ -137,7 +144,7 @@ test("Сохранённое решение и изолированный про
   await expect(editor).not.toBeFocused();
   await expect(editor).not.toBeEditable();
   await expect(
-    page.getByRole("main").getByText("Пройдено 1 из 1"),
+    page.getByRole("main").getByText("Пройдено 0 из 2"),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Отправить решение" }),

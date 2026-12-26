@@ -1,171 +1,170 @@
 "use client";
-import { HomeworkSubmissionResponseDTO } from "@/src/shared/api/exports";
-import { api } from "@/src/shared/api";
-import { Button } from "@/src/shared/ui/button";
-import { Icon } from "@/src/shared/ui/icon";
-import { useModals } from "@/src/shared/ui/modal";
-import { toast } from "@/src/shared/ui/toast";
-import { Typography } from "@/src/shared/ui/typography";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { SubmissionContent } from "@/src/entity/homework";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import {
-  createFieldProps,
-  createFieldRadioProps,
-} from "@/src/shared/libs/form-utils";
-import { Input } from "@/src/shared/ui/input";
-import { RadioGroup } from "@/src/shared/ui/radio/group";
-import { HomeworkReviewResult } from "@/src/shared/api/enum/homework-review-result.enum";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import z from "zod";
+  HomeworkReviewResult,
+  type HomeworkResponseDTO,
+  type HomeworkSubmissionResponseDTO,
+} from "@/src/shared/api/exports";
+import { Button } from "@/src/shared/ui/button";
+import {
+  ModalSaveButton,
+  useModalDraft,
+  useModals,
+} from "@/src/shared/ui/modal";
+import { RadioField } from "@/src/shared/ui/radio";
+import { TextArea } from "@/src/shared/ui/textarea";
+import { Typography } from "@/src/shared/ui/typography";
 
-const { fieldContext, formContext } = createFormHookContexts();
+export type CheckSubmission = (
+  submission: HomeworkSubmissionResponseDTO,
+) => Promise<"current" | "changed" | "missing">;
 
-const { useAppForm } = createFormHook({
-  fieldComponents: {
-    Input,
-  },
-  formComponents: {
-    Button,
-  },
-  fieldContext,
-  formContext,
-});
-
-interface ReviewFormProps {
-  courseId: number;
-  moduleId: number;
-  materialId: number;
+type ReviewProps = {
+  homework: HomeworkResponseDTO;
   submission: HomeworkSubmissionResponseDTO;
-}
+  onReviewed: () => void;
+  checkVersion: CheckSubmission;
+};
 
-const ReviewHomeworkForm: React.FC<ReviewFormProps> = ({
-  courseId,
-  moduleId,
-  materialId,
+function ReviewForm({
+  homework,
   submission,
-}) => {
-  const { clear } = useModals();
-  const form = useAppForm({
-    defaultValues: {
-      review_result: HomeworkReviewResult.CREDIT,
-      review_comment: "",
+  onReviewed,
+  checkVersion,
+}: ReviewProps) {
+  const [result, setResult] = useState(submission.review_result ?? null);
+  const [comment, setComment] = useState(submission.review_comment ?? "");
+  const dirty =
+    result !== (submission.review_result ?? null) ||
+    comment !== (submission.review_comment ?? "");
+  const review = useMutation({
+    mutationFn: async (review_result: HomeworkReviewResult) => {
+      const version = await checkVersion(submission);
+      if (version !== "current") return version;
+      return api.teacher.reviewHomework(
+        homework.course_id,
+        homework.module_id,
+        homework.material_id,
+        homework.id,
+        submission.id,
+        { review_result, review_comment: comment.trim() || null },
+      );
     },
-    validators: {
-      onChange: z.object({
-        review_result: z.enum([
-          HomeworkReviewResult.CREDIT,
-          HomeworkReviewResult.NO_CREDIT,
-        ]),
-        review_comment: z.string(),
-      }),
-    },
-    onSubmit: async ({ value }) => {
-      try {
-        await api.teacher.reviewHomework(
-          courseId,
-          moduleId,
-          materialId,
-          submission.assignment_id,
-          submission.id,
-          value,
-        );
-        clear();
-        toast({
-          title: "Работа проверена",
-          description: "Оценка успешно выставлена",
-          variant: "success",
-        });
-      } catch {
-        toast({
-          title: "Ошибка проверки",
-          description: "Не удалось отправить оценку. Попробуйте позже.",
-          variant: "error",
-        });
-      }
+    retry: false,
+    onSuccess: (saved) => {
+      if (typeof saved === "string") return;
+      close();
+      onReviewed();
     },
   });
-
+  const outdated = typeof review.data === "string";
+  const close = useModalDraft(dirty, review.isPending);
   return (
     <form
-      className="flex flex-col gap-4 w-full"
-      onSubmit={async (e) => {
+      className="min-w-0 space-y-2 sm:space-y-4 [overflow-wrap:anywhere]"
+      onSubmit={(e) => {
         e.preventDefault();
-        e.stopPropagation();
-        await form.handleSubmit();
+        if (result && dirty && !review.isPending && !outdated)
+          review.mutate(result);
       }}
     >
-      <div className="flex flex-col gap-3 w-full">
-        <div className="flex flex-col gap-2">
-          <Typography.Body bold className="text-dark-gray select-none">
-            Результат проверки
-          </Typography.Body>
-          <RadioGroup>
-            <form.AppField
-              {...createFieldRadioProps(
-                "review_result",
-                HomeworkReviewResult.CREDIT,
-                "Зачёт",
-              )}
-            />
-            <form.AppField
-              {...createFieldRadioProps(
-                "review_result",
-                HomeworkReviewResult.NO_CREDIT,
-                "Не зачёт",
-              )}
-            />
-          </RadioGroup>
-        </div>
-
-        <form.AppField
-          {...createFieldProps(
-            "review_comment",
-            "Комментарий (необязательно)",
-            "text",
-          )}
-        />
+      <div>
+        <Typography.Body bold>
+          {submission.full_name || "Ученик"}
+        </Typography.Body>
+        <p className="text-sm text-dark-gray">
+          {submission.group_name && `Группа ${submission.group_name} · `}
+          {new Date(submission.submitted_at).toLocaleDateString("ru-RU")}
+        </p>
       </div>
-
-      <form.AppForm>
-        <form.Button type="submit" className="w-min">
-          Отправить
-        </form.Button>
-      </form.AppForm>
+      <SubmissionContent submission={submission} />
+      <fieldset
+        disabled={review.isPending}
+        className="min-w-0 space-y-2 sm:space-y-3"
+      >
+        <legend className="font-semibold">Результат проверки</legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 sm:grid sm:grid-cols-2 [&>label]:w-auto">
+          {(
+            [
+              [HomeworkReviewResult.CREDIT, "Зачёт"],
+              [HomeworkReviewResult.NO_CREDIT, "На доработку"],
+            ] as const
+          ).map(([value, label]) => (
+            <RadioField
+              key={value}
+              field={
+                <span className="flex min-h-11 grow items-center pl-1">
+                  {label}
+                </span>
+              }
+              name="review_result"
+              value={value}
+              checked={result === value}
+              onChange={() => setResult(value)}
+            />
+          ))}
+        </div>
+        <TextArea
+          label="Комментарий"
+          placeholder="Что получилось и что можно улучшить"
+          value={comment}
+          rows={2}
+          maxLength={5000}
+          onChange={(event) => setComment(event.currentTarget.value)}
+        />
+      </fieldset>
+      {outdated && (
+        <p role="alert" className="text-red">
+          {review.data === "changed"
+            ? "Работа изменилась."
+            : "Работа больше не на этой странице."}{" "}
+          Закройте окно и найдите актуальный ответ в списке.
+        </p>
+      )}
+      {review.isError && (
+        <p role="alert" className="text-red">
+          {getApiErrorMessage(review.error)}
+        </p>
+      )}
+      <div className="flex justify-end">
+        <ModalSaveButton
+          type="submit"
+          disabled={!result || !dirty || outdated}
+          loading={review.isPending}
+        >
+          Сохранить оценку
+        </ModalSaveButton>
+      </div>
     </form>
   );
-};
-
-export interface AnswerSubmissionProps {
-  submission: HomeworkSubmissionResponseDTO;
-  courseId: number;
-  moduleId: number;
-  materialId: number;
 }
 
-export const AnswerSubmission: React.FC<AnswerSubmissionProps> = ({
-  submission,
-  courseId,
-  moduleId,
-  materialId,
-}) => {
+export function ReviewSubmission({
+  refreshing,
+  ...props
+}: ReviewProps & { refreshing?: boolean }) {
   const { addModal } = useModals();
-
-  const handle = () => {
-    addModal({
-      title: "Проверка работы",
-      maxWidth: "500px",
-      fields: (
-        <ReviewHomeworkForm
-          courseId={courseId}
-          moduleId={moduleId}
-          materialId={materialId}
-          submission={submission}
-        />
-      ),
-    });
-  };
-
+  const { submission } = props;
+  const label = submission.status === "reviewed" ? "Открыть" : "Проверить";
   return (
-    <Button variant="ghost" size="small" onClick={handle} type="button">
-      <Icon size="20" glyph="comment" color="black" />
+    <Button
+      type="button"
+      variant="secondary"
+      aria-label={`${label} работу · ${submission.full_name || "Ученик"}`}
+      aria-disabled={refreshing}
+      onClick={() =>
+        !refreshing &&
+        addModal({
+          title: "Проверка работы",
+          maxWidth: "600px",
+          fields: <ReviewForm {...props} />,
+        })
+      }
+    >
+      {label}
     </Button>
   );
-};
+}

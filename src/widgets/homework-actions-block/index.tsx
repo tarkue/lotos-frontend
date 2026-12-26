@@ -1,38 +1,137 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  canAnswerHomework,
+  HomeworkDescription,
+  SubmissionContent,
+} from "@/src/entity/homework";
+import { CodeSolution } from "@/src/features/code-homework";
+import { HomeworkSubmissionAction } from "@/src/features/homework-action";
+import {
+  HomeworkSubmissionFormat,
+  type HomeworkStudentItemResponseDTO,
+  type HomeworkSubmissionResponseDTO,
+} from "@/src/shared/api/exports";
+import { Button } from "@/src/shared/ui/button";
+import { cn } from "@/src/shared/libs/utils";
 
-import { HomeworkAction } from "@/src/features/homework-action";
-import { HomeworkStudentItemResponseDTO } from "@/src/shared/api/exports";
-import { Typography } from "@/src/shared/ui/typography";
-import { useState } from "react";
+export function HomeworkLoadError({
+  message,
+  submissions = false,
+}: {
+  message: string;
+  submissions?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <div className="mb-5 space-y-3">
+      <p role="alert" className="text-red">
+        {submissions
+          ? "Не удалось загрузить работы."
+          : "Не удалось загрузить задания."}{" "}
+        {message}
+      </p>
+      <Button
+        variant="secondary"
+        loading={pending}
+        onClick={() => start(() => router.refresh())}
+      >
+        Повторить
+      </Button>
+    </div>
+  );
+}
 
 export function HomeworkActionsBlock({
   homework,
-  courseId,
-  moduleId,
-  materialId,
+  student,
+  executionEnabled = false,
+  title = "Домашнее задание",
+  children,
 }: {
   homework: HomeworkStudentItemResponseDTO;
-  courseId: number;
-  moduleId: number;
-  materialId: number;
+  student: boolean;
+  executionEnabled?: boolean;
+  title?: string;
+  children?: ReactNode;
 }) {
-  const hasSubmission = !!homework.submission;
-  const isReviewed = homework.status === "reviewed";
-  const canResubmit = homework.can_resubmit && isReviewed;
-
-  const showForm = !hasSubmission || canResubmit;
-
+  const router = useRouter();
+  const revision = homework.submission?.updated_at;
+  const [submitted, setSubmitted] = useState<{
+    revision?: string;
+    answer: HomeworkSubmissionResponseDTO;
+  }>();
+  const receipt =
+    submitted?.revision === revision ? submitted?.answer : undefined;
+  const result = useRef<HTMLDivElement>(null);
+  const current = receipt
+    ? {
+        ...homework,
+        submission: receipt,
+        status: receipt.status,
+        can_resubmit: false,
+      }
+    : homework;
+  const { submission, code_config, h5p_activity, allowed_formats } = current;
+  const canAnswer = canAnswerHomework(current);
+  const regular =
+    student &&
+    !h5p_activity &&
+    !code_config &&
+    !allowed_formats.includes(HomeworkSubmissionFormat.CODE);
   return (
-    <div className="flex flex-col w-full gap-4">
-      {showForm && (
-        <HomeworkAction.Send
-          courseId={courseId}
-          moduleId={moduleId}
-          materialId={materialId}
-          assignmentId={homework.submission?.assignment_id ?? homework.id}
-          allowedFormats={homework.allowed_formats}
-        />
-      )}
-    </div>
+    <section aria-label={title} className="@container min-w-0 space-y-5">
+      <div
+        className={cn(
+          "grid min-w-0 gap-5",
+          student &&
+            code_config &&
+            "@3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:gap-8",
+        )}
+      >
+        <HomeworkDescription homework={current} title={title} />
+        {student && code_config && (
+          <CodeSolution
+            homework={current}
+            executionEnabled={executionEnabled}
+          />
+        )}
+        {student &&
+          !code_config &&
+          !h5p_activity &&
+          allowed_formats.includes(HomeworkSubmissionFormat.CODE) && (
+            <p role="status">
+              Не удалось получить параметры задания по программированию.
+            </p>
+          )}
+        {regular &&
+          submission &&
+          (!canAnswer || submission.files.length > 0) && (
+            <div
+              ref={result}
+              tabIndex={-1}
+              className="scroll-mt-[calc(var(--header-height)+1rem)] rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <SubmissionContent submission={submission} />
+            </div>
+          )}
+        {regular && canAnswer && (
+          <HomeworkSubmissionAction
+            homework={current}
+            onSuccess={(answer) => {
+              setSubmitted({ revision, answer });
+              requestAnimationFrame(() => {
+                if (document.activeElement === document.body)
+                  result.current?.focus();
+              });
+              router.refresh();
+            }}
+          />
+        )}
+      </div>
+      {children}
+    </section>
   );
 }

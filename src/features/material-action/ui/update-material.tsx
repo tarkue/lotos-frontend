@@ -8,7 +8,7 @@ import { EditLectureForm } from "./edit-lecture-form";
 import { EditPresentationForm } from "./edit-presentation-form";
 import { EditVideoLessonForm } from "./edit-video-lesson-form";
 import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
-import { EditHomeworkDescription } from "./edit-homework-description";
+import { useEditAssignment } from "./edit-homework-description";
 import { EditTestForm } from "./edit-test-form";
 import { Icon } from "@/src/shared/ui/icon";
 
@@ -18,13 +18,7 @@ export const UpdateMaterial: React.FC<
   const editButton = useRef<HTMLButtonElement>(null);
   const { addModal } = useModals();
 
-  function editDescription(assignment: HomeworkResponseDTO) {
-    addModal({
-      title: "Изменить описание ДЗ",
-      maxWidth: "700px",
-      fields: <EditHomeworkDescription homework={assignment} />,
-    });
-  }
+  const editDescription = useEditAssignment();
 
   const handleEdit = () => {
     if (homework && !material.text_content && !material.has_tests) {
