@@ -93,7 +93,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   return (
     <section
       aria-labelledby="history-title"
-      className="space-y-3 rounded-2xl bg-white p-4 sm:p-6"
+      className="space-y-3 rounded-2xl bg-white p-[16px] sm:p-6"
     >
       <Typography.Subtitle component="h2" id="history-title">
         История оформления
@@ -105,7 +105,11 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
           <p role="alert" className="text-red [overflow-wrap:anywhere]">
             {getApiErrorMessage(history.error)}
           </p>
-          <Button variant="secondary" onClick={() => history.refetch()}>
+          <Button
+            variant="secondary"
+            className="h-auto min-h-11 max-w-full whitespace-normal px-[12px]"
+            onClick={() => history.refetch()}
+          >
             Повторить
           </Button>
         </>
@@ -119,7 +123,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
             Восстановите тему из версии курса в черновик. Учеников это не
             затронет.
           </p>
-          <div className="flex flex-col gap-3 sm-2:flex-row sm-2:items-start">
+          <div className="flex flex-col gap-3 @min-[38rem]:flex-row @min-[38rem]:items-start">
             <div className="min-w-0 flex-1 space-y-2">
               <Select
                 aria-label="Версия курса"
@@ -145,7 +149,12 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                 }
                 onChange={(option) => choose(Number(option?.value))}
                 styles={{
-                  control: (base) => ({ ...base, minHeight: 48 }),
+                  control: (base) => ({
+                    ...base,
+                    minHeight: 48,
+                    paddingInline: 12,
+                  }),
+                  singleValue: (base) => ({ ...base, whiteSpace: "normal" }),
                   option: (base) => ({
                     ...base,
                     minHeight: 44,
@@ -187,7 +196,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <Button
                 ref={action}
-                className="max-w-full h-auto min-h-12 whitespace-normal px-3 focus:outline-2 focus:outline-offset-2 focus:outline-primary-hover"
+                className="max-w-full h-auto min-h-12 whitespace-normal px-[12px] focus:outline-2 focus:outline-offset-2 focus:outline-primary-hover"
                 variant="secondary"
                 disabled={!selected}
                 loading={busy}
@@ -202,7 +211,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
               {(revision || missing) && (
                 <Button
                   variant="muted"
-                  className="h-12"
+                  className="h-auto max-w-full min-h-12 whitespace-normal px-[12px]"
                   disabled={busy}
                   onClick={() => {
                     choose(version);

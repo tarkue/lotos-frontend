@@ -971,3 +971,100 @@ test("Компактное меню редактора открывается, �
     await expect(active).toHaveAttribute("aria-current", "page");
   }
 });
+
+test("Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей", async ({
+  page,
+}, info) => {
+  const resize = (width: number) =>
+    page.setViewportSize({ width, height: 760 });
+  await resize(985);
+  await page.goto("/api/theme-demo");
+  const neighbor = info.project.name === "desktop";
+  if (neighbor) await page.goto("/catalog/versions/919");
+  const current = neighbor ? "Версии курса" : "Настройки курса";
+  const versions = page.getByRole("link", { name: "Версии курса" });
+  await page.getByRole("link", { name: "Банк вопросов" }).press("Tab");
+  await expect(versions).toBeFocused();
+  const toggle = page.getByRole("button", {
+    name: "Разделы курса, " + current,
+  });
+  await resize(768);
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  await expect(versions).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await resize(985);
+  await expect(page.getByRole("link", { name: current })).toBeFocused();
+  if (neighbor) return;
+
+  const input = page.getByRole("textbox", { name: "Основной", exact: true });
+  await input.focus();
+  await resize(768);
+  await expect(toggle).toBeVisible();
+  await expect(input).toBeFocused();
+
+  await input.fill("#124578");
+  await resize(985);
+  await versions.click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await resize(768);
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+});
+
+test("Увеличение текста сохраняет значения, подписи и действия целиком", async ({
+  page,
+}, info) => {
+  const standard = info.project.name === "mobile" ? 32 : 16;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard } });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/api/theme-demo");
+  const primary = page.getByRole("textbox", { name: "Основной", exact: true });
+  await expect(primary).toHaveValue("#1D4ED8");
+  await expect(primary).toHaveCSS("font-size", standard + "px");
+  await expect(page.getByText("Выберите версию")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const checkLayout = async (width: number) => {
+    await page.setViewportSize({ width, height: 640 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+    const clipped = await page
+      .locator(
+        "main, main h1, main fieldset, main label, main input[type=text], main button, main p, main [id$=-placeholder], dialog[open], dialog[open] button",
+      )
+      .evaluateAll((elements) =>
+        elements
+          .filter(
+            (el) =>
+              el.clientWidth &&
+              (el.scrollWidth > el.clientWidth + 1 ||
+                (el.matches("label, button, h1") &&
+                  el.scrollHeight > el.clientHeight + 1)),
+          )
+          .map((el) =>
+            el instanceof HTMLInputElement
+              ? el.value
+              : el.textContent?.slice(0, 45),
+          ),
+      );
+    expect(clipped, "Обрезанный текст на ширине " + width).toEqual([]);
+  };
+  for (const width of [320, 390, 740, 985, 1440, 320]) await checkLayout(width);
+  await primary.fill("#124578");
+  await chooseVersion(page, 2);
+  await page.getByRole("button", { name: "Проверить черновик" }).click();
+  await expect(page.getByText(/редакция 3/)).toBeVisible();
+  await checkLayout(320);
+  await page.getByRole("button", { name: reset }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await checkLayout(320);
+  await page.keyboard.press("Escape");
+  await showCourseMenu(page);
+  await courseLink(page).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await checkLayout(320);
+});

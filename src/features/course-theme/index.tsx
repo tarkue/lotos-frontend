@@ -25,6 +25,8 @@ import { ThemeHistory } from "./history";
 
 export { ThemePreview };
 type Props = { id: number; title: string };
+const actionSize = "h-auto min-h-11 max-w-full whitespace-normal px-[12px]";
+
 function useTheme(id: number) {
   return useQuery({
     queryKey: ["course-theme", id],
@@ -71,16 +73,20 @@ export function ThemeWorkspace(props: WorkspaceProps) {
         <p className="text-red" role="alert">
           {getApiErrorMessage(theme.error)}
         </p>
-        <Button variant="secondary" onClick={() => theme.refetch()}>
+        <Button
+          variant="secondary"
+          className={actionSize}
+          onClick={() => theme.refetch()}
+        >
           Повторить
         </Button>
       </div>
     );
   return (
-    <>
+    <div className="@container space-y-4 hyphens-auto [overflow-wrap:anywhere] [&_dialog]:p-[20px] [&_dialog_button]:h-auto [&_dialog_button]:max-w-full [&_dialog_button]:whitespace-normal [&_dialog_button]:px-[12px] [&_dialog_button]:py-[2px] [&_dialog_button]:min-h-[44px]">
       <Editor {...props} theme={theme.data} />
       <ThemeHistory id={props.id} userId={props.userId} />
-    </>
+    </div>
   );
 }
 
@@ -121,7 +127,13 @@ function useThemeInput(id: number, userId: number, theme: Theme) {
 
 function restoreLinkFocus(link: HTMLAnchorElement) {
   const header = link.closest("nav")?.closest("header");
-  if (!header) return link.focus();
+  if (!header) {
+    if (link.getClientRects().length) return link.focus();
+    return link
+      .closest("aside")
+      ?.querySelector<HTMLButtonElement>("button[aria-controls]")
+      ?.focus();
+  }
   const menu = header.querySelector("summary");
   if (menu?.getClientRects().length) return menu.focus();
   Array.from(header.querySelectorAll("nav a"))
@@ -287,20 +299,21 @@ function Editor({
     const modalId = addModal({
       title: "Сбросить тему?",
       maxWidth: "480px",
+      className: "p-[20px] [overflow-wrap:anywhere]",
       description:
         "Ученики сразу увидят стандартные цвета без логотипа. Несохранённые изменения будут потеряны. Тема черновика останется прежней.",
       buttons: (
         <div className="flex w-full flex-wrap justify-end gap-2">
           <Button
             variant="secondary"
-            className="px-3"
+            className={actionSize}
             onClick={() => removeModal(modalId)}
           >
             Отмена
           </Button>
           <Button
             variant="danger"
-            className="px-3"
+            className={actionSize}
             onClick={() => {
               removeModal(modalId);
               if (resetButton.current?.isConnected) void submit(true);
@@ -382,7 +395,7 @@ function Editor({
       )}
       <fieldset
         disabled={busy}
-        className="min-w-0 space-y-5 rounded-2xl bg-white p-4 sm:p-6"
+        className="min-w-0 space-y-5 rounded-2xl bg-white p-[16px] sm:p-6"
       >
         <ThemePreview
           title={title}
@@ -431,7 +444,7 @@ function Editor({
           {(file || logo || remove || logoError) && (
             <Button
               variant="muted"
-              className="max-w-full h-auto min-h-11 whitespace-normal px-3"
+              className={actionSize}
               onClick={() => {
                 cancelLogo("", !logoError && !remove && !!theme.logo_file_id);
                 picker.current?.focus();
@@ -453,7 +466,7 @@ function Editor({
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               ref={saveButton}
-              className="max-w-full h-auto min-h-11 whitespace-normal px-3 scroll-mt-24"
+              className={actionSize + " scroll-mt-24"}
               loading={busy}
               disabled={writing || !valid || !dirty}
               onClick={() => submit()}
@@ -463,11 +476,11 @@ function Editor({
             <Button
               ref={resetButton}
               variant="secondary"
-              className="scroll-mt-24"
+              className={actionSize + " gap-[8px] scroll-mt-24 sm:px-5"}
               disabled={writing || (theme.is_default && !dirty)}
               onClick={confirmReset}
             >
-              <RotateCcw size={18} aria-hidden />
+              <RotateCcw className="shrink-0" size={18} aria-hidden />
               Сбросить тему
             </Button>
           </div>

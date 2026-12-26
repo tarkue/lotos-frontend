@@ -37,7 +37,7 @@ export function ThemePreview({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-4 sm:p-5"
+      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-[16px] [overflow-wrap:anywhere] sm:p-5"
       style={{
         backgroundColor: palette.background,
         borderLeftColor: palette.accent,

@@ -79,7 +79,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
                 component="main"
                 className="flex-col gap-4 pb-6 pt-5 md:pt-9"
               >
-                <Typography.Heading className="max-sm:text-2xl">
+                <Typography.Heading className="hyphens-auto [overflow-wrap:anywhere] max-sm:text-2xl max-sm:leading-normal">
                   Оформление курса
                 </Typography.Heading>
                 {children}

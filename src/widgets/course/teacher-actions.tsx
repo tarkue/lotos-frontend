@@ -74,6 +74,15 @@ function SectionMenu({
   return (
     <div
       className="-my-3 md:my-0"
+      onBlurCapture={(event) => {
+        // The breakpoint can hide the focused link or the menu button.
+        if (event.relatedTarget || event.target.getClientRects().length) return;
+        if (trigger.current?.getClientRects().length) trigger.current.focus();
+        else
+          event.currentTarget
+            .querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+            ?.focus();
+      }}
       onKeyDown={(event) => {
         if (expanded && event.key === "Escape") {
           event.preventDefault();

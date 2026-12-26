@@ -12,7 +12,7 @@ export default async function ThemePage({ slug }: { slug: string }) {
   return (
     <div className="w-full min-w-0 space-y-4 pt-5 md:pt-9 text-black">
       <TeacherCourseSidebar courseId={course.id} title={course.title} />
-      <Typography.Heading className="max-sm:text-2xl">
+      <Typography.Heading className="hyphens-auto [overflow-wrap:anywhere] max-sm:text-2xl max-sm:leading-normal">
         Оформление курса
       </Typography.Heading>
       <ThemeEditor key={course.id} id={course.id} title={course.title} />

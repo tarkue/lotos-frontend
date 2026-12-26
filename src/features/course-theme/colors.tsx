@@ -24,7 +24,7 @@ export function ThemeColors({
   return (
     <div
       ref={fields}
-      className="grid gap-5 pt-1 sm-2:grid-cols-3 [&_input]:scroll-mt-28"
+      className="grid gap-5 pt-1 @min-[38rem]:grid-cols-3 [&_input]:scroll-mt-28"
       onFocusCapture={(e) => e.target.scrollIntoView({ block: "nearest" })}
     >
       {keys.map((key) => {
@@ -42,8 +42,8 @@ export function ThemeColors({
         const color = hex.test(palette[key]) ? palette[key] : fallback[key];
         return (
           <div key={key} className="min-w-0 space-y-2">
-            <div className="flex gap-2">
-              <label className="relative size-12 shrink-0 rounded-lg border border-base-border p-1 hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-hover">
+            <div className="flex flex-wrap gap-x-2 gap-y-4">
+              <label className="relative size-12 @max-[13rem]:h-[48px] @max-[13rem]:w-full shrink-0 rounded-lg border border-base-border p-1 hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-hover">
                 <span
                   className="block size-full rounded-md border border-black/15"
                   style={{ backgroundColor: color }}
@@ -58,7 +58,7 @@ export function ThemeColors({
                 />
               </label>
               <Input
-                className="flex-1"
+                className="flex-[1_1_7.25rem] px-[12px] [--field-label-start:8px]"
                 label={labels[key]}
                 spellCheck={false}
                 value={palette[key]}
