@@ -1,6 +1,28 @@
 import { Typography } from "@/src/shared/ui/typography";
 import Image from "next/image";
+import { useState } from "react";
 import { ink, type Palette } from "./palette";
+
+function Logo({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span role="status" className="text-sm">
+        Логотип недоступен
+      </span>
+    );
+  return (
+    <Image
+      unoptimized
+      width={56}
+      height={56}
+      alt="Логотип курса"
+      src={src}
+      className="size-14 rounded-lg object-contain"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
 export function ThemePreview({
   title,
@@ -15,37 +37,23 @@ export function ThemePreview({
 }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-4 rounded-2xl border border-base-border p-5"
+      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-4 sm:p-5"
       style={{
         backgroundColor: palette.background,
+        borderLeftColor: palette.accent,
         color: ink(palette.background),
       }}
     >
-      {logo && (
-        <Image
-          unoptimized
-          width={56}
-          height={56}
-          alt="Логотип курса"
-          src={logo}
-          className="size-14 rounded-lg object-contain"
-        />
-      )}
+      {logo && <Logo key={logo} src={logo} />}
       <div className="min-w-0 flex-1 basis-36">
         <span className="text-sm">{preview ? "Предпросмотр" : "Обзор"}</span>
         <Typography.Title
-          className="text-lg/6 font-semibold [overflow-wrap:anywhere]"
+          className="[overflow-wrap:anywhere] max-sm:text-lg max-sm:leading-6"
           style={{ color: palette.primary }}
         >
           {title}
         </Typography.Title>
       </div>
-      <span
-        className="rounded-lg px-4 py-2 font-semibold"
-        style={{ backgroundColor: palette.accent, color: ink(palette.accent) }}
-      >
-        Курс
-      </span>
     </div>
   );
 }

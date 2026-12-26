@@ -7,19 +7,41 @@ const defaults = {
   is_default: true,
 };
 const sessions = new Map();
+const course = {
+  id: 919,
+  title: "Основы композиции",
+  description: "Работа с формой и цветом",
+  modules: [],
+  img_url: null,
+  created_at: "2026-01-01T00:00:00Z",
+};
+const access = { teacher: 2, admin: 3, foreign: 2, student: 1 };
+const page = { page: 1, page_size: 10, total: 0, total_pages: 0 };
 export function themeFixture(req, res, path, send) {
   if (path === "/api/theme-demo") {
     const key = crypto.randomUUID();
     if (sessions.size >= 64) sessions.delete(sessions.keys().next().value);
-    sessions.set(key, { theme: defaults, revision: 3, draftTheme: null });
+    const params = new URL(req.url, "http://localhost").searchParams;
+    const selected = params.get("role");
+    const role = Object.hasOwn(access, selected) ? selected : "teacher";
+    sessions.set(key, {
+      theme: defaults,
+      revision: 3,
+      draftTheme: null,
+      files: new Map(),
+      mode: params.get("mode"),
+    });
     res.writeHead(302, {
       "Set-Cookie": [
         `theme_demo=${key}; Path=/`,
-        "access_token=media-teacher; Path=/",
+        `access_token=theme-${role}; Path=/`,
         "refresh_token=refresh_token-test; Path=/",
-        "role=2; Path=/",
+        `role=${access[role]}; Path=/`,
       ],
-      Location: "/catalog/courses/919/settings/theme",
+      Location:
+        params.get("start") === "catalog"
+          ? "/catalog/all?q=theme-demo"
+          : "/catalog/courses/919/settings/theme",
     });
     res.end();
     return true;
@@ -27,40 +49,76 @@ export function themeFixture(req, res, path, send) {
   const state = sessions.get(
     req.headers.cookie?.match(/theme_demo=([^;]+)/)?.[1],
   );
-  const reply = (data) => {
-    send(200, data);
+  const reply = (data, status = 200) => {
+    send(status, data);
     return true;
   };
+  const token = req.headers.authorization;
+  const role = token?.match(
+    /^Bearer theme-(teacher|admin|student|foreign)$/,
+  )?.[1];
+  const canEdit = role === "teacher" || role === "admin";
+  const denied = () => reply({ detail: "Access denied" }, 403);
   if (
-    ["/api/teacher/courses/919", "/api/students/my-courses/919"].includes(
-      path,
-    ) &&
-    ["Bearer media-teacher", "Bearer access_token-test"].includes(
-      req.headers.authorization,
-    )
+    path === "/api/public/courses" &&
+    new URL(req.url, "http://localhost").searchParams.get("search") ===
+      "theme-demo"
   )
+    return reply({ ...page, courses: [course], total: 1, total_pages: 1 });
+  if (role && path === "/api/users/profile")
     return reply({
-      id: 919,
-      title: "Основы композиции",
-      modules: [],
-      description: "Работа с формой и цветом",
+      id: access[role],
+      first_name: "Анна",
+      last_name: "Лотова",
+      email: "anna@example.test",
+      role_id: access[role],
+      created_at: course.created_at,
     });
+  if (role && path === "/api/teacher/courses" && canEdit)
+    return reply({ ...page, courses: [course], total: 1, total_pages: 1 });
+  const settings = path.match(
+    /^\/api\/teacher\/courses\/919(?:\/(editors|applications|students))?$/,
+  );
+  if (settings && req.method === "GET") {
+    if (!canEdit) return denied();
+    return reply(settings[1] ? { ...page, [settings[1]]: [] } : course);
+  }
+  if (
+    path === "/api/students/my-courses/919" &&
+    (role === "student" || token === "Bearer access_token-test")
+  )
+    return reply(course);
   if (!state) return false;
+  if (canEdit && path === "/api/files/storage")
+    return reply({
+      available_bytes: 12582912,
+      limit_bytes: 12582912,
+      reserved_bytes: 0,
+      used_bytes: 0,
+      over_quota: false,
+    });
   if (path === "/api/organization")
     return reply({
       id: 1,
       name: "Лотос",
       plan: "Pro",
-      features: { theme_versions: true },
+      features: {
+        theme_versions: state.mode !== "basic",
+        lecture_summaries: true,
+      },
     });
   const root = "/api/courses/919";
   if (path === root + "/theme") {
-    if (req.method === "DELETE") state.theme = defaults;
+    if (req.method === "GET") return reply(state.theme);
+    if (!canEdit || state.mode === "denied") return denied();
+    if (req.method === "DELETE") return reply((state.theme = defaults));
     if (req.method === "PUT") {
       let body = "";
       req.on("data", (chunk) => (body += chunk));
       req.on("end", () => {
         const data = JSON.parse(body);
+        if (data.logo_file_id && !state.files.has(data.logo_file_id))
+          return reply({ detail: "You cannot attach this file" }, 403);
         state.theme = {
           ...defaults,
           ...data,
@@ -72,43 +130,77 @@ export function themeFixture(req, res, path, send) {
       });
       return true;
     }
-    return reply(state.theme);
+    return reply({}, 405);
   }
-  if (path === "/api/teacher/files/upload") {
+  if (path === "/api/teacher/files/upload" && req.method === "POST") {
+    if (!canEdit) return denied();
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", async () => {
       const form = await new Response(Buffer.concat(chunks), {
         headers: { "Content-Type": req.headers["content-type"] },
       }).formData();
-      state.file = form.get("file");
-      reply({ id: 33 });
+      const id = 33 + state.files.size;
+      const file = form.get("file");
+      if (!file || !file.size || file.size > 5 * 1024 * 1024)
+        return reply({}, 422);
+      state.files.set(id, file);
+      reply(
+        {
+          id,
+          original_filename: file.name,
+          file_url: "/api/files/" + id + "/download",
+        },
+        201,
+      );
     });
     return true;
   }
-  if (path === root + "/theme/logo" && state.file) {
+  if (path === root + "/theme/logo") {
+    const file = state.files.get(state.theme.logo_file_id);
+    if (!file) return reply({ detail: "Course logo not found" }, 404);
     res.writeHead(200, {
-      "Content-Type": state.file.type,
+      "Content-Type": file.type,
       "X-Content-Type-Options": "nosniff",
     });
-    state.file.arrayBuffer().then((b) => res.end(Buffer.from(b)));
+    file.arrayBuffer().then((b) => res.end(Buffer.from(b)));
     return true;
   }
-  if (path === root + "/versions")
-    return reply([
-      { id: 17, number: 2, message: "Весенний курс" },
-      { id: 12, number: 1, message: "Первая публикация" },
-    ]);
+  if (!path.startsWith(root + "/")) return false;
+  if (!canEdit) return denied();
+  if (path === root + "/versions" && req.method === "GET")
+    return reply(
+      state.mode === "empty"
+        ? []
+        : [
+            { id: 17, number: 2, message: "Весенний курс" },
+            { id: 12, number: 1, message: "Первая публикация" },
+          ].map((v) => ({
+            ...v,
+            course_id: 919,
+            restored_from: null,
+            published_by: 3,
+            created_at: course.created_at,
+          })),
+    );
   const draft = () => ({
     course_id: 919,
     revision: state.revision,
-    content: { theme: state.draftTheme },
+    content: {
+      schema_version: 1,
+      title: course.title,
+      description: course.description,
+      modules: [],
+      theme: state.draftTheme,
+    },
   });
-  if (path === root + "/draft") return reply(draft());
+  if (path === root + "/draft" && ["GET", "POST"].includes(req.method))
+    return reply(draft());
   const version = [17, 12].find(
     (v) => path === root + "/versions/" + v + "/restore-theme",
   );
   if (version && req.method === "POST") {
+    if (state.mode === "basic" || state.mode === "denied") return denied();
     let body = "";
     req.on("data", (chunk) => (body += chunk));
     req.on("end", () => {

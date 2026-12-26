@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
+import { Typography } from "@/src/shared/ui/typography";
+import { Select } from "@/src/shared/ui/select";
 import { themeApi } from "./api";
 
-export function ThemeHistory({ id }: { id: number }) {
+export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   const client = themeApi(id);
   const history = useQuery({
-    queryKey: ["theme-history", id],
+    queryKey: ["theme-history", id, userId],
     queryFn: client.history,
     retry: false,
     gcTime: 0,
+    refetchOnWindowFocus: false,
   });
   const [version, setVersion] = useState(0);
   const [revision, setRevision] = useState<number>();
@@ -19,15 +22,29 @@ export function ThemeHistory({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const action = useRef<HTMLButtonElement>(null);
+  const selected = history.data?.find((v) => v.id === version);
+  const options = history.data?.map((v) => ({
+    label: "Версия " + v.number + (v.message ? " · " + v.message : ""),
+    value: String(v.id),
+  }));
+  function choose(id: number) {
+    setVersion(id);
+    setRevision(undefined);
+    setMessage("");
+    setError("");
+    setMissing(false);
+  }
   async function act() {
+    if (!selected || busy) return;
     setBusy(true);
     setError("");
     setMessage("");
     try {
       if (revision) {
-        await client.restore(version, revision);
+        const restored = await client.restore(version, revision);
         setMessage(
-          "Оформление восстановлено в черновике. Опубликовать черновик для учеников может администратор.",
+          `Оформление восстановлено в черновике из версии ${selected.number} (редакция ${restored.revision}). Опубликовать черновик для учеников может администратор.`,
         );
         setRevision(undefined);
       } else {
@@ -47,23 +64,33 @@ export function ThemeHistory({ id }: { id: number }) {
       else {
         setError(
           isAxiosError(e) && e.response?.status === 409
-            ? "Черновик изменился. Проверьте его и повторите выбор версии."
+            ? "Черновик изменился. Проверьте его ещё раз перед восстановлением."
             : getApiErrorMessage(e),
         );
         setRevision(undefined);
       }
     } finally {
       setBusy(false);
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) action.current?.focus();
+      });
     }
   }
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-4 sm:p-6">
-      <h2 className="text-lg/6 font-semibold">Оформление из версии</h2>
+    <section
+      aria-labelledby="history-title"
+      className="space-y-3 rounded-2xl bg-white p-4 sm:p-6"
+    >
+      <Typography.Subtitle component="h2" id="history-title">
+        История оформления
+      </Typography.Subtitle>
       {history.isPending ? (
-        <p>Загружаем версии…</p>
+        <p role="status">Загружаем версии…</p>
       ) : history.isError ? (
         <>
-          <p role="alert">{getApiErrorMessage(history.error)}</p>
+          <p role="alert" className="text-red [overflow-wrap:anywhere]">
+            {getApiErrorMessage(history.error)}
+          </p>
           <Button variant="secondary" onClick={() => history.refetch()}>
             Повторить
           </Button>
@@ -74,69 +101,103 @@ export function ThemeHistory({ id }: { id: number }) {
         <p>Пока нет опубликованных версий.</p>
       ) : (
         <>
-          <p>
-            Заменится только оформление в черновике. Опубликованный курс
-            останется прежним.
+          <p className="text-sm text-dark-gray">
+            Восстановите тему из версии курса в черновик. Учеников это не
+            затронет.
           </p>
-          <select
-            aria-label="Версия курса"
-            className="h-12 w-full focus:outline-2 focus:outline-primary-hover rounded-lg border border-base-border px-3"
-            disabled={busy}
-            value={version}
-            onChange={(e) => {
-              setVersion(Number(e.target.value));
-              setRevision(undefined);
-              setMessage("");
-              setError("");
-              setMissing(false);
-            }}
-          >
-            <option value={0}>Выберите версию</option>
-            {history.data.map((v) => (
-              <option key={v.id} value={v.id}>
-                Версия {v.number} · {v.message}
-              </option>
-            ))}
-          </select>
-          {missing && (
-            <p>
-              Черновика нет. При открытии курс перейдёт на работу с версиями.
-            </p>
-          )}
-          {revision && (
-            <p>
-              Заменить тему черновика (редакция {revision}) выбранной версией?
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              className="max-w-full whitespace-normal px-3 focus:outline-2 focus:outline-offset-2 focus:outline-primary-hover"
-              variant="secondary"
-              disabled={!version}
-              loading={busy}
-              onClick={act}
-            >
-              {revision
-                ? "Восстановить в черновик"
-                : missing
-                  ? "Открыть черновик"
-                  : "Проверить черновик"}
-            </Button>
-            {(revision || missing) && (
-              <Button
-                variant="muted"
-                disabled={busy}
-                onClick={() => {
-                  setRevision(undefined);
-                  setMissing(false);
+          <div className="flex flex-col gap-3 sm-2:flex-row sm-2:items-start">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Select
+                aria-label="Версия курса"
+                instanceId="theme-version"
+                placeholder="Выберите версию"
+                isDisabled={busy}
+                isSearchable={false}
+                screenReaderStatus={({ count }) => "Всего версий — " + count}
+                ariaLiveMessages={{
+                  guidance: ({ context }) =>
+                    context === "menu"
+                      ? "Стрелки перемещают по списку. Enter выбирает версию, Escape закрывает список."
+                      : "Нажмите стрелку вниз для выбора версии.",
+                  onFilter: ({ resultsMessage }) => resultsMessage,
+                  onChange: ({ label }) => (label ? "Выбрана " + label : ""),
+                  onFocus: ({ label, isAppleDevice }) =>
+                    isAppleDevice ? label : "",
                 }}
+                menuPlacement="auto"
+                options={options}
+                value={
+                  options?.find((o) => o.value === String(version)) ?? null
+                }
+                onChange={(option) => choose(Number(option?.value))}
+                styles={{
+                  control: (base) => ({ ...base, minHeight: 48 }),
+                  option: (base) => ({
+                    ...base,
+                    minHeight: 44,
+                    overflowWrap: "anywhere",
+                  }),
+                }}
+                formatOptionLabel={(option, { context }) =>
+                  context === "value" && selected
+                    ? "Версия " + selected.number
+                    : option.label
+                }
+              />
+              {selected?.message && (
+                <p className="text-sm text-dark-gray [overflow-wrap:anywhere]">
+                  {selected.message}
+                </p>
+              )}
+              {missing && (
+                <p role="status">
+                  Черновика нет. При открытии курс перейдёт на работу с
+                  версиями.
+                </p>
+              )}
+              {revision && (
+                <p role="status">
+                  Заменить тему черновика (редакция {revision}) темой из версии{" "}
+                  {selected?.number}?
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button
+                ref={action}
+                className="max-w-full h-auto min-h-12 whitespace-normal px-3 focus:outline-2 focus:outline-offset-2 focus:outline-primary-hover"
+                variant="secondary"
+                disabled={!selected}
+                loading={busy}
+                onClick={act}
               >
-                Отмена
+                {revision
+                  ? "Восстановить в черновик"
+                  : missing
+                    ? "Открыть черновик"
+                    : "Проверить черновик"}
               </Button>
-            )}
+              {(revision || missing) && (
+                <Button
+                  variant="muted"
+                  className="h-12"
+                  disabled={busy}
+                  onClick={() => {
+                    choose(version);
+                    action.current?.focus();
+                  }}
+                >
+                  Отмена
+                </Button>
+              )}
+            </div>
           </div>
-          {error && <p role="alert">{error}</p>}
-          <p role="status">{message}</p>
+          {error && (
+            <p role="alert" className="text-red [overflow-wrap:anywhere]">
+              {error}
+            </p>
+          )}
+          {message && <p role="status">{message}</p>}
         </>
       )}
     </section>

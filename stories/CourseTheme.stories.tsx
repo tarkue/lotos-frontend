@@ -1,6 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { ThemePreview } from "@/src/features/course-theme";
-
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { expect, spyOn, userEvent, within } from "storybook/test";
+import { api } from "@/src/shared/api";
+import { ModalProvider } from "@/src/shared/ui/modal";
+import { ThemePreview, ThemeWorkspace } from "@/src/features/course-theme";
+import { Bell } from "lucide-react";
+import {
+  HeaderNavigation,
+  ProfileRedirect,
+} from "@/src/features/header-action";
+import { Header } from "@/src/widgets/header";
+import { CourseNavigation } from "@/src/widgets/course/teacher-actions";
+import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
+import { Container } from "@/src/shared/ui/container";
+import { Typography } from "@/src/shared/ui/typography";
 const meta = {
   title: "Паттерны/Оформление курса",
   component: ThemePreview,
@@ -30,4 +44,184 @@ export const Narrow: Story = {
 };
 export const Published: Story = {
   args: { preview: false, logo: "/logo.svg" },
+};
+
+const path = "/catalog/courses/919/settings/theme";
+function Shell({ title, children }: { title: string; children: ReactNode }) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <ModalProvider>
+        <div className="min-h-screen bg-base-gray">
+          <Header>
+            <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+              <HeaderNavigation role={2} pathname={path} />
+              <Bell className="m-2.5" />
+              <ProfileRedirect path={path} />
+            </div>
+          </Header>
+          <div className="pt-(--header-height)">
+            <SidebarProvider>
+              <SidebarPortal>
+                <Typography.Subtitle className="hidden px-3 md:block">
+                  {title}
+                </Typography.Subtitle>
+                <CourseNavigation courseId={919} pathname={path} />
+              </SidebarPortal>
+              <Container
+                component="main"
+                className="flex-col gap-4 pb-6 pt-5 md:pt-9"
+              >
+                <Typography.Heading className="max-sm:text-2xl">
+                  Оформление курса
+                </Typography.Heading>
+                {children}
+              </Container>
+            </SidebarProvider>
+          </div>
+        </div>
+      </ModalProvider>
+    </QueryClientProvider>
+  );
+}
+
+const versions = [
+  { id: 17, number: 2, message: "Весенний курс" },
+  { id: 12, number: 1, message: "Первая публикация" },
+];
+const initial = {
+  palette: meta.args.palette,
+  logo_file_id: null,
+  logo_url: null,
+  is_default: true,
+};
+const mockTheme =
+  (
+    mode:
+      | "standard"
+      | "dark"
+      | "empty"
+      | "denied"
+      | "loading"
+      | "broken" = "standard",
+  ) =>
+  () => {
+    const files = new Map<number, string>();
+    const upload = spyOn(api.teacher, "uploadFile").mockImplementation(
+      async (file) => {
+        const id = files.size + 1;
+        const url = URL.createObjectURL(file);
+        files.set(id, url);
+        return {
+          id,
+          filename: file.name,
+          original_filename: file.name,
+          file_url: url,
+          file_size: file.size,
+          mime_type: file.type,
+          uploaded_at: new Date().toISOString(),
+        };
+      },
+    );
+    const file = spyOn(api, "getFile").mockImplementation((url) => url + "#");
+    const request = spyOn(api, "request").mockImplementation(
+      async ({ url, method, data }) => {
+        if (url === "/organization")
+          return { features: { theme_versions: true } };
+        if (url?.endsWith("/versions")) return mode === "empty" ? [] : versions;
+        if (url?.endsWith("/draft")) return { revision: 3 };
+        if (url?.endsWith("/restore-theme")) return { revision: 4 };
+        if (mode === "denied")
+          throw { isAxiosError: true, response: { status: 403 } };
+        if (mode === "loading") return new Promise(() => {});
+        if (method === "DELETE") return initial;
+        if (method === "PUT")
+          return {
+            ...data,
+            logo_url: files.get(data.logo_file_id) ?? null,
+            is_default: false,
+          };
+        if (mode === "dark")
+          return { ...initial, palette: Dark.args?.palette, is_default: false };
+        if (mode === "broken")
+          return {
+            ...initial,
+            logo_file_id: 7,
+            logo_url: "/missing-logo.png",
+            is_default: false,
+          };
+        return initial;
+      },
+    );
+    return () => {
+      files.forEach((url) => URL.revokeObjectURL(url));
+      file.mockRestore();
+      upload.mockRestore();
+      request.mockRestore();
+    };
+  };
+export const Editor: Story = {
+  parameters: { layout: "fullscreen" },
+  beforeEach: mockTheme(),
+  render: ({ title }) => (
+    <Shell title={title}>
+      <ThemeWorkspace id={919} userId={2} title={title} />
+    </Shell>
+  ),
+};
+export const EditorDark: Story = {
+  ...Editor,
+  args: Dark.args,
+  beforeEach: mockTheme("dark"),
+};
+export const Loading: Story = { ...Editor, beforeEach: mockTheme("loading") };
+export const Denied: Story = { ...Editor, beforeEach: mockTheme("denied") };
+export const EmptyHistory: Story = {
+  ...Editor,
+  beforeEach: mockTheme("empty"),
+};
+export const UnavailableLogo: Story = {
+  ...Editor,
+  beforeEach: mockTheme("broken"),
+};
+export const ContrastError: Story = {
+  ...Editor,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = await canvas.findByRole("textbox", { name: "Основной" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "#777777");
+    await expect(field).toHaveAccessibleDescription(/4,47/);
+    await expect(
+      canvas.getByRole("button", { name: "Сохранить оформление" }),
+    ).toBeDisabled();
+  },
+};
+export const Reset: Story = {
+  ...EditorDark,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Сбросить тему" }),
+    );
+    await expect(
+      await canvas.findByRole("dialog", { name: "Сбросить тему?" }),
+    ).toBeVisible();
+  },
+};
+export const Restore: Story = {
+  ...Editor,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByText("Выберите версию"));
+    await userEvent.click(
+      await canvas.findByRole("option", { name: /Весенний курс/ }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Проверить черновик" }),
+    );
+    await expect(
+      await canvas.findByRole("button", { name: "Восстановить в черновик" }),
+    ).toBeEnabled();
+  },
 };

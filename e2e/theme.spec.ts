@@ -1,7 +1,17 @@
+import type { Page } from "@playwright/test";
 import { test, expect, mockSession } from "./fixtures";
 const path = "/catalog/courses/919/settings/theme";
 const endpoint = "**/api/courses/919/theme";
 const save = "Сохранить оформление";
+const reset = "Сбросить тему";
+const courseLink = (page: Page) =>
+  page.getByRole("link", { name: "О курсе", exact: true });
+async function chooseVersion(page: Page, number: number) {
+  await page.getByText("Выберите версию", { exact: true }).click();
+  await page
+    .getByRole("option", { name: new RegExp("^Версия " + number) })
+    .click();
+}
 
 test("Контраст, логотип, публикация и сброс", async ({ page }) => {
   await page.goto("/api/theme-demo");
@@ -13,7 +23,7 @@ test("Контраст, логотип, публикация и сброс", asy
   await expect(page.getByText(/Контраст с фоном/)).toBeVisible();
   await expect(button).toBeDisabled();
   await primary.fill("#124578");
-  await page.getByText("← К курсу").click();
+  await courseLink(page).click();
   await page.getByRole("alertdialog").getByText("Отмена").click();
   await page.getByLabel("Выбрать логотип").setInputFiles({
     name: "logo.png",
@@ -61,9 +71,10 @@ test("Контраст, логотип, публикация и сброс", asy
       "naturalWidth",
       1,
     );
-    page.once("dialog", (d) => d.accept());
+    await page.getByRole("button", { name: reset }).click();
     await page
-      .getByRole("button", { name: "Вернуть стандартную тему" })
+      .getByRole("dialog")
+      .getByRole("button", { name: "Сбросить", exact: true })
       .click();
     await expect(primary).toHaveValue("#1D4ED8");
     await expect(page.getByAltText("Логотип курса")).toHaveCount(0);
@@ -80,7 +91,7 @@ test("Восстановление только в черновик с повт�
   page,
 }) => {
   await page.goto("/api/theme-demo");
-  await page.getByLabel("Версия курса").selectOption("17");
+  await chooseVersion(page, 2);
   const check = page.getByRole("button", { name: "Проверить черновик" });
   const restore = page.getByRole("button", { name: "Восстановить в черновик" });
   await check.click();
@@ -88,7 +99,10 @@ test("Восстановление только в черновик с повт�
   const root = "/api/courses/919";
   const concurrent = await page.request.post(
     root + "/versions/12/restore-theme",
-    { data: { expected_revision: 3 } },
+    {
+      headers: { Authorization: "Bearer theme-teacher" },
+      data: { expected_revision: 3 },
+    },
   );
   expect(concurrent.ok()).toBeTruthy();
   await restore.click();
@@ -100,8 +114,13 @@ test("Восстановление только в черновик с повт�
   expect((await req).postDataJSON()).toEqual({ expected_revision: 4 });
   await expect(page.getByText(/Оформление восстановлено/)).toBeVisible();
   expect(
-    (await (await page.request.get(root + "/draft")).json()).content.theme
-      .palette.primary,
+    (
+      await (
+        await page.request.get(root + "/draft", {
+          headers: { Authorization: "Bearer theme-teacher" },
+        })
+      ).json()
+    ).content.theme.palette.primary,
   ).toBe("#123456");
   expect(
     (await (await page.request.get(root + "/theme")).json()).palette.primary,
@@ -154,7 +173,7 @@ test("Оформление видно на странице курса", async (
     .fill("#123456");
   await page.getByRole("button", { name: save }).click();
   await expect(page.getByText("Оформление сохранено.")).toBeVisible();
-  await page.getByText("← К курсу").click();
+  await courseLink(page).click();
   await expect(
     page
       .locator("main")
@@ -186,7 +205,7 @@ test("Для создания черновика требуется отдель
       : r.fulfill({ json: { revision: 1 } });
   });
   await page.goto("/api/theme-demo");
-  await page.getByLabel("Версия курса").selectOption("12");
+  await chooseVersion(page, 1);
   await page.getByRole("button", { name: "Проверить черновик" }).click();
   await expect(page.getByText(/Черновика нет/)).toBeVisible();
   expect(calls).toEqual(["GET"]);
@@ -229,19 +248,17 @@ test("Отказ при прикреплении логотипа не удал�
 test("Клавиатурный фокус и переход по истории", async ({ page }) => {
   await page.goto("/api/theme-demo");
   const select = page.getByLabel("Версия курса");
-  await select.selectOption("17");
+  await chooseVersion(page, 2);
   await select.focus();
   await page.keyboard.press("Tab");
   const check = page.getByRole("button", { name: "Проверить черновик" });
   await expect(check).toBeFocused();
   await expect(check).toHaveCSS("outline-style", "solid");
   await expect(check).toHaveCSS("outline-width", "2px");
-  await test
-    .info()
-    .attach("keyboard-focus", {
-      body: await page.screenshot(),
-      contentType: "image/png",
-    });
+  await test.info().attach("keyboard-focus", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
   if (test.info().project.name === "desktop") {
     const before = await check.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
@@ -249,7 +266,7 @@ test("Клавиатурный фокус и переход по истории"
     await check.hover();
     await expect(check).not.toHaveCSS("background-color", before);
   }
-  await page.getByText("← К курсу").click();
+  await courseLink(page).click();
   await expect(page).toHaveURL(/courses\/919$/);
   await page.goBack();
   const field = page.getByRole("textbox", { name: "Основной", exact: true });
@@ -264,10 +281,230 @@ test("Неизвестный курс не предлагает создание
     r.fulfill({ status: 404, json: { detail: "Course not found" } }),
   );
   await page.goto("/api/theme-demo");
-  await page.getByLabel("Версия курса").selectOption("12");
+  await chooseVersion(page, 1);
   await page.getByRole("button", { name: "Проверить черновик" }).click();
   await expect(page.getByText(/Не удалось выполнить запрос/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Открыть черновик" }),
   ).toHaveCount(0);
+});
+
+test("Из каталога в настройки и обратно через меню курса", async ({ page }) => {
+  await page.goto("/api/theme-demo?start=catalog");
+  await page.getByRole("link", { name: /Основы композиции/ }).click();
+  const settings = page.getByRole("link", { name: "Настройки курса" });
+  await settings.click();
+  await page.getByRole("link", { name: /Оформление курса/ }).click();
+  await expect(page).toHaveURL(new RegExp(path + "$"));
+  await expect(settings).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("heading", { name: "История оформления" }),
+  ).toBeVisible();
+  await settings.click();
+  await expect(
+    page.getByRole("textbox", { name: "Название курса" }),
+  ).toHaveValue("Основы композиции");
+  await courseLink(page).click();
+  await expect(page).toHaveURL(/courses\/919$/);
+});
+
+test("Контраст по границе API и читаемое превью при ошибке", async ({
+  page,
+}) => {
+  await page.goto("/api/theme-demo");
+  const heading = page
+    .locator("main")
+    .getByRole("heading", { name: "Основы композиции" });
+  const button = page.getByRole("button", { name: save });
+  for (const name of ["Основной", "Акцент"]) {
+    const field = page.getByRole("textbox", { name, exact: true });
+    await field.fill("#777777");
+    await expect(field).toHaveAccessibleDescription(/4,47.*4,5/);
+    await expect(button).toBeDisabled();
+    await expect(heading).not.toHaveCSS("color", "rgb(119, 119, 119)");
+    await field.fill("#767676");
+    await expect(button).toBeEnabled();
+  }
+  await page.getByLabel("Фон", { exact: true }).fill("#767676");
+  await expect(button).toBeDisabled();
+  await expect(heading).not.toHaveCSS("color", "rgb(118, 118, 118)");
+  await page.getByLabel("Фон", { exact: true }).fill("#000000");
+  await expect(button).toBeEnabled();
+  await page.getByLabel("Акцент", { exact: true }).fill("#12");
+  await expect(
+    page.getByLabel("Акцент", { exact: true }),
+  ).toHaveAccessibleDescription(/HEX/);
+  await expect(button).toBeDisabled();
+});
+
+test("Отмена сброса возвращает фокус, отказ сохраняет локальные изменения", async ({
+  page,
+}) => {
+  let deletes = 0;
+  await page.route(endpoint, (r) => {
+    if (r.request().method() !== "DELETE") return r.continue();
+    deletes++;
+    return r.fulfill({ status: 403, json: {} });
+  });
+  await page.goto("/api/theme-demo");
+  const field = page.getByLabel("Акцент", { exact: true });
+  await field.fill("#112233");
+  const button = page.getByRole("button", { name: reset });
+  await button.press("Enter");
+  const dialog = page.getByRole("dialog", { name: /Сбросить/ });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  expect(deletes).toBe(0);
+  await button.click();
+  await dialog.getByRole("button", { name: "Сбросить", exact: true }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText(
+    "Недостаточно прав",
+  );
+  expect(deletes).toBe(1);
+  await expect(field).toHaveValue("#112233");
+  await expect(page.getByText("Оформление сброшено.")).toHaveCount(0);
+});
+
+test("Отказ чтения не открывает историю и форму, можно вернуться к курсу", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith("919/versions")) calls.push(req.url());
+  });
+  await page.route(endpoint, (r) => r.fulfill({ status: 403, json: {} }));
+  await page.goto("/api/theme-demo");
+  await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
+  await expect(page.getByRole("button", { name: save })).toHaveCount(0);
+  expect(calls).toEqual([]);
+  await courseLink(page).click();
+  await expect(page).toHaveURL(/courses\/919$/);
+});
+
+test("Отказ чужому преподавателю и некорректный адрес", async ({ page }) => {
+  const reads: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/courses\/919\/(theme|versions)/.test(r.url()))
+      reads.push(r.url());
+  });
+  await page.goto("/api/theme-demo?role=foreign");
+  await expect(
+    page.getByText(/404|Страница не найдена/i).first(),
+  ).toBeVisible();
+  await page.goto("/api/theme-demo?start=catalog");
+  await page.goto(path.replace("919", "919extra"));
+  await expect(
+    page.getByText(/404|Страница не найдена/i).first(),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: save })).toHaveCount(0);
+  expect(reads).toEqual([]);
+});
+
+test("Администратор меняет тему при пустой истории", async ({ page }) => {
+  await page.goto("/api/theme-demo?role=admin&mode=empty");
+  await expect(page.getByText("Пока нет опубликованных версий.")).toBeVisible();
+  await page.getByLabel("Основной", { exact: true }).fill("#123456");
+  await page.getByRole("button", { name: save }).click();
+  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Основной", { exact: true })).toHaveValue(
+    "#123456",
+  );
+});
+
+test("История после отказа сохраняет выбор и не объявляет успех", async ({
+  page,
+}) => {
+  await page.goto("/api/theme-demo?mode=denied");
+  const selector = page.getByRole("combobox", { name: "Версия курса" });
+  await selector.press("ArrowDown");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await selector.press("Escape");
+  await expect(selector).toBeFocused();
+  await selector.press("ArrowDown");
+  await selector.press("Enter");
+  const check = page.getByRole("button", { name: "Проверить черновик" });
+  await check.click();
+  await page.getByRole("button", { name: "Восстановить в черновик" }).click();
+  await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
+  await expect(page.getByText("Весенний курс", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Оформление восстановлено/)).toHaveCount(0);
+  await expect(check).toBeEnabled();
+});
+
+test("Без переполнения на семи ширинах и при смене контраста системы", async ({
+  page,
+}, info) => {
+  const long = "Композиция".repeat(50);
+  await page.route("**/api/courses/919/versions", (route) =>
+    route.fulfill({ json: [{ id: 17, number: 2, message: long }] }),
+  );
+  await page.goto("/api/theme-demo");
+  await chooseVersion(page, 2);
+  await expect(page.getByText(long, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Проверить черновик" }).click();
+  await expect(
+    page.getByRole("button", { name: "Восстановить в черновик" }),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const dark of [false, true]) {
+      const [primary, bg, accent] = dark
+        ? ["#BFD7FF", "#112136", "#FFCE73"]
+        : ["#1D4ED8", "#FFFFFF", "#7E22CE"];
+      await page.getByLabel("Основной", { exact: true }).fill(primary);
+      await page.getByLabel("Фон", { exact: true }).fill(bg);
+      await page.getByLabel("Акцент", { exact: true }).fill(accent);
+      await expect(page.getByText("Предпросмотр", { exact: true })).toHaveCSS(
+        "color",
+        dark ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)",
+      );
+      await expect(
+        page
+          .locator("main")
+          .getByRole("heading", { name: "Основы композиции" }),
+      ).toHaveCSS("color", dark ? "rgb(191, 215, 255)" : "rgb(29, 78, 216)");
+      for (const width of info.project.name === "mobile"
+        ? [320, 390]
+        : [768, 1024, 1159, 1160, 1440]) {
+        await page.setViewportSize({ width, height: width < 768 ? 640 : 900 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() => {
+                const main = document.querySelector("main")!;
+                const header = document
+                  .querySelector("header")!
+                  .getBoundingClientRect();
+                const box = main.getBoundingClientRect();
+                const controls = Array.from(
+                  main.querySelectorAll(
+                    "button, [role=button], input[type=color]",
+                  ),
+                );
+                return [
+                  document.documentElement.scrollWidth <= innerWidth,
+                  main.scrollWidth <= main.clientWidth,
+                  box.top >= header.bottom,
+                  controls.every((el) => {
+                    const rect = el.getBoundingClientRect();
+                    return (
+                      rect.width >= 44 &&
+                      rect.height >= 44 &&
+                      rect.right <= innerWidth &&
+                      rect.left >= 0 &&
+                      el.scrollWidth <= el.clientWidth + 1
+                    );
+                  }),
+                ];
+              }),
+            { message: "Ширина " + width + " в режиме " + colorScheme },
+          )
+          .toEqual([true, true, true, true]);
+      }
+    }
+  }
 });
