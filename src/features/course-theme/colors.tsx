@@ -1,6 +1,11 @@
 import { Input } from "@/src/shared/ui/input";
 import { colorError, hex, keys, labels, type Palette } from "./palette";
 
+function revealError(message: HTMLParagraphElement | null) {
+  if (message?.parentElement?.contains(document.activeElement))
+    message.scrollIntoView({ block: "nearest" });
+}
+
 export function ThemeColors({
   palette,
   fallback,
@@ -44,7 +49,13 @@ export function ThemeColors({
               />
             </div>
             {error && (
-              <p id={key + "-error"} role="alert" className="text-sm text-red">
+              <p
+                key={hex.test(palette[key]) ? "contrast" : "format"}
+                ref={revealError}
+                id={key + "-error"}
+                role="alert"
+                className="scroll-mb-4 text-sm text-red"
+              >
                 {error}
               </p>
             )}

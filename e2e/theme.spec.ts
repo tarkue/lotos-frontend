@@ -322,6 +322,30 @@ test("Из каталога в настройки и обратно через �
   await expect(page).toHaveURL(/courses\/919$/);
 });
 
+test("Неверный цвет не сдвигает поле, подсказка остаётся в окне", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/api/theme-demo");
+  const primary = page.getByLabel("Основной", { exact: true });
+  await expect(primary).toHaveValue("#1D4ED8");
+  await page.evaluate(() => document.fonts.ready);
+  const position = () =>
+    primary.evaluate((input) => input.getBoundingClientRect().top + scrollY);
+  const before = await position();
+  await primary.selectText();
+  await primary.pressSequentially("#777777");
+  await expect(primary).toHaveAccessibleDescription(/4,47.*4,5/);
+  expect(await position()).toBe(before);
+  await expect(primary).toBeFocused();
+  await expect(primary).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/Контраст с фоном/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Исходные цвета")).toBeVisible();
+  await primary.fill("#767676");
+  await expect(page.getByText("Предпросмотр")).toBeVisible();
+  expect(await position()).toBe(before);
+});
+
 test("Контраст по границе API и читаемое превью при ошибке", async ({
   page,
 }) => {

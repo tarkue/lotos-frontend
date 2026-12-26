@@ -43,7 +43,7 @@ export const Narrow: Story = {
   ],
 };
 export const Published: Story = {
-  args: { preview: false, logo: "/logo.svg" },
+  args: { caption: "Обзор", logo: "/logo.svg" },
 };
 
 const path = "/catalog/courses/919/settings/theme";

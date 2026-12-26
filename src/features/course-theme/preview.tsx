@@ -28,9 +28,9 @@ export function ThemePreview({
   title,
   palette,
   logo,
-  preview = true,
+  caption = "Предпросмотр",
 }: {
-  preview?: boolean;
+  caption?: string;
   title: string;
   palette: Palette;
   logo?: string | null;
@@ -46,7 +46,7 @@ export function ThemePreview({
     >
       {logo && <Logo key={logo} src={logo} />}
       <div className="min-w-0 flex-1 basis-36">
-        <span className="text-sm">{preview ? "Предпросмотр" : "Обзор"}</span>
+        <span className="text-sm">{caption}</span>
         <Typography.Title
           className="[overflow-wrap:anywhere] max-sm:text-lg max-sm:leading-6"
           style={{ color: palette.primary }}

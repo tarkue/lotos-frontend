@@ -39,7 +39,7 @@ export function PublishedTheme({ id, title }: Props) {
     );
   return (
     <ThemePreview
-      preview={false}
+      caption="Обзор"
       title={title}
       palette={data.palette}
       logo={logoUrl(data)}
@@ -298,13 +298,9 @@ function Editor({
         <ThemePreview
           title={title}
           logo={logo}
+          caption={valid ? undefined : "Исходные цвета"}
           palette={valid ? palette : theme.palette}
         />
-        {!valid && (
-          <p className="text-sm text-dark-gray">
-            Пока в палитре есть ошибки, в примере показаны сохранённые цвета.
-          </p>
-        )}
         <ThemeColors
           palette={palette}
           fallback={theme.palette}
