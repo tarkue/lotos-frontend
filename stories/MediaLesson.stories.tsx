@@ -57,9 +57,27 @@ export default {
     docs: { story: { inline: false } },
   },
 } satisfies Meta;
-function Frame({ video, children }: { video?: boolean; children: ReactNode }) {
+function Frame({
+  video,
+  long,
+  children,
+}: {
+  video?: boolean;
+  long?: boolean;
+  children: ReactNode;
+}) {
   const [client] = useState(() => new QueryClient());
-  const material = materials[video ? 1 : 0];
+  const lessons = long
+    ? [
+        {
+          ...materials[0],
+          title:
+            "Круговорот воды · Как связаны процессы испарения, переноса влаги в атмосфере и выпадения осадков на территории Урала и Западной Сибири в разные сезоны года",
+        },
+        materials[1],
+      ]
+    : materials;
+  const material = lessons[video ? 1 : 0];
   const actions = { courseId: "717", material };
   return (
     <QueryClientProvider client={client}>
@@ -70,7 +88,7 @@ function Frame({ video, children }: { video?: boolean; children: ReactNode }) {
             <div className="pt-(--header-height)">
               <SidebarProvider>
                 <ModuleSidebar
-                  module={{ ...courseModule, materials }}
+                  module={{ ...courseModule, materials: lessons }}
                   currentId={material.id}
                   mediaLesson
                 />
@@ -262,22 +280,41 @@ export const Video = {
     ).toBeVisible();
   },
 };
-export const LongFilename = () => (
-  <Frame>
-    <LessonMedia
-      manage
-      material={{
-        type: "presentation",
-        files: [
-          file(
-            713,
-            "Практикум_Многолетние_наблюдения_за_атмосферными_осадками_в_Свердловской_области.pdf",
-          ),
-        ],
-      }}
-    />
-  </Frame>
-);
+const reportName =
+  "Многолетние_наблюдения_за_атмосферными_осадками_в_Свердловской_области_";
+export const LongFilename = {
+  render: () => (
+    <Frame long>
+      <LessonMedia
+        manage
+        material={{
+          type: "presentation",
+          files: [
+            file(711, reportName + "Лекция.mp3"),
+            file(712, reportName + "Облака.pptx"),
+            file(713, reportName + "Практикум.pdf"),
+          ],
+        }}
+      />
+    </Frame>
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const canvas = within(canvasElement);
+    const pdf = canvas.getByRole("region", {
+      name: /Обработка файла .*Практикум.pdf/,
+    });
+    const toggle = await within(pdf).findByRole("button", {
+      name: "Показать полное имя файла",
+    });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(within(pdf).getByRole("heading")).toHaveTextContent(
+      reportName + "Практикум.pdf",
+    );
+    await userEvent.keyboard("{Escape}");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  },
+};
 export const Empty = () => (
   <Frame>
     <LessonMedia manage material={{ type: "presentation", files: [] }} />

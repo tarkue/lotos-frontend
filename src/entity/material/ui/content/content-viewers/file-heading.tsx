@@ -3,7 +3,7 @@ import { Download, FileAudio, FileText, Presentation } from "lucide-react";
 import { useState } from "react";
 import { downloadFile } from "@/src/shared/ui/private-file";
 import { Button } from "@/src/shared/ui/button";
-import { Typography } from "@/src/shared/ui/typography";
+import { MediaHeading } from "../media-heading";
 
 export function MaterialFileHeading({
   id,
@@ -20,11 +20,13 @@ export function MaterialFileHeading({
       : FileText;
   return (
     <div className="mb-1 flex flex-wrap items-center gap-2 sm-2:gap-6">
-      <div className="flex items-center gap-2 min-w-0 sm-2:w-72">
-        <FileIcon aria-hidden size={22} className="shrink-0 text-primary" />
-        <Typography.Subtitle component="h2" className="min-w-0">
-          {name}
-        </Typography.Subtitle>
+      <div className="flex items-start gap-2 min-w-0 sm-2:w-72">
+        <FileIcon
+          aria-hidden
+          size={22}
+          className="mt-px shrink-0 text-primary"
+        />
+        <MediaHeading name={name} className="flex-1" />
       </div>
       <Button
         type="button"

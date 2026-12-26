@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/src/shared/ui/button";
 import { useFileUrl } from "@/src/shared/ui/private-file";
-import { Typography } from "@/src/shared/ui/typography";
+import { MediaHeading } from "../media-heading";
 
 const Player = dynamic(() => import("@/src/shared/ui/player"), {
   ssr: false,
@@ -67,9 +67,7 @@ export function MaterialVideoViewer({
       )}
       {filename && (
         <div className="flex flex-wrap items-center gap-2 sm-2:gap-6">
-          <Typography.Subtitle component="h2" className="min-w-0 sm-2:w-72">
-            {filename}
-          </Typography.Subtitle>
+          <MediaHeading name={filename} className="sm-2:w-72" />
           {fileId && url && (
             <a
               href={url}

@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { test, expect, mockSession, organization } from "./fixtures";
 
 const root = "/catalog/courses/717/71/";
@@ -484,4 +485,90 @@ test("повреждённый конспект не разрешает запу
     ).toHaveCount(0);
   }
   expect(writes).toBe(0);
+});
+
+test("длинные названия не оттесняют видео и сохраняют доступ к полному имени", async ({
+  page,
+  isMobile,
+}) => {
+  const widths = isMobile ? [320, 390] : [1440];
+  const root = page.getByRole("main");
+  const title = root.getByRole("heading", { level: 1 });
+  const expandTitle = root.getByRole("button", {
+    name: "Показать полное название урока",
+  });
+  const reveal = async (control: Locator) => {
+    await expect(control).toHaveAttribute("aria-expanded", "false");
+    const box = await control.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    if (isMobile) await control.tap();
+    else await control.press("Enter");
+  };
+  const fits = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  for (const role of ["demo", "student"]) {
+    await page.goto("/api/media-" + role + "?state=long");
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: isMobile ? 800 : 900 });
+      await expect(expandTitle).toBeVisible();
+      await expect(title).toHaveAccessibleName(/осадкиосадки/);
+      await expect
+        .poll(async () => (await title.boundingBox())!.height)
+        .toBeLessThanOrEqual(72);
+      await fits();
+      if (role === "student") {
+        const play = root.getByRole("button", { name: "Воспроизвести" });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(play).toBeInViewport({ ratio: 1 });
+        if (isMobile) await play.tap();
+        else await play.press("Enter");
+        await root.getByRole("button", { name: "Пауза" }).click();
+      }
+      await reveal(expandTitle);
+      await expect(
+        root.getByRole("button", { name: "Свернуть название урока" }),
+      ).toHaveAttribute("aria-expanded", "true");
+      await expect
+        .poll(async () => (await title.boundingBox())!.height)
+        .toBeGreaterThan(72);
+      await fits();
+      await page.keyboard.press("Escape");
+      await expect(expandTitle).toBeFocused();
+      const suffixes =
+        role === "student" ? ["Осадки.mp4"] : ["Облака.pptx", "Практикум.pdf"];
+      for (const suffix of suffixes) {
+        const name = "практикум".repeat(24) + suffix;
+        const section = root.getByRole("region", {
+          name: "Обработка файла " + name,
+          exact: true,
+        });
+        const heading = section.getByRole("heading", {
+          level: 2,
+          name,
+          exact: true,
+        });
+        const show = section.getByRole("button", {
+          name: "Показать полное имя файла",
+        });
+        await expect(show).toBeVisible();
+        expect((await heading.boundingBox())!.height).toBeLessThanOrEqual(48);
+        await expect(show).toHaveAccessibleDescription(name);
+        await reveal(show);
+        await expect(heading).toHaveText(name);
+        await expect
+          .poll(async () => (await heading.boundingBox())!.height)
+          .toBeGreaterThan(48);
+        await fits();
+        await section
+          .getByRole("button", { name: "Свернуть имя файла" })
+          .click();
+        await expect(show).toHaveAttribute("aria-expanded", "false");
+      }
+    }
+  }
 });
