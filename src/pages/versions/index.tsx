@@ -1,41 +1,59 @@
 "use client";
-import { TeacherCourseSidebar } from "@/src/widgets/course";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { replaceEqualDeep, useQuery } from "@tanstack/react-query";
+import { useLayoutEffect, useRef } from "react";
+import Link from "next/link";
+import { History as HistoryIcon } from "lucide-react";
 import { isAxiosError } from "axios";
-import { api, getApiErrorMessage } from "@/src/shared/api";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
+import { getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import { Container } from "@/src/shared/ui/container";
+import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
-import { History, ReleaseDialog } from "./history";
-import { Editor, Preview } from "./editor";
-import {
-  action,
-  field,
-  panel,
-  publicationIssue,
-  type Draft,
-  type Version,
-  type Content,
-} from "./model";
+import { Alert, History, ReleaseDialog } from "./history";
+import { Editor, Preview, firstMissingTitle, focusTitle } from "./editor";
+import { Changes } from "./compare";
+import { SectionLink, useRestoreSection } from "./section-link";
+import { NewDraft } from "./new-draft";
+import { useWorkspace } from "./workspace";
+import { action, jumpLink, panel, publicationIssue } from "./model";
 
 export default function Versions({ course }: { course?: number }) {
   const { user, role, isLoading } = useAuth();
-  if (isLoading) return <p role="status">Загрузка…</p>;
-  if (!user || (role !== RoleType.ADMIN && role !== RoleType.TEACHER))
-    return (
-      <p role="alert">
-        Версии доступны только преподавателям и администраторам.
-      </p>
-    );
+  const admin = role === RoleType.ADMIN;
   return (
-    <Workspace
-      key={user.id}
-      user={user.id}
-      admin={role === RoleType.ADMIN}
-      course={course}
-    />
+    <Container
+      component="main"
+      className={
+        "min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col gap-4 pt-6 pb-10 text-black sm:pt-9 [overflow-wrap:anywhere] " +
+        (course ? "" : "px-5 md:px-5")
+      }
+    >
+      {isLoading ? (
+        <p role="status">Проверяем доступ…</p>
+      ) : !user || (!admin && role !== RoleType.TEACHER) ? (
+        <Denied message="Версии доступны только преподавателям и администраторам." />
+      ) : course ? (
+        <Workspace key={user.id} user={user.id} course={course} admin={admin} />
+      ) : (
+        <>
+          <Typography.Heading>Новый черновик</Typography.Heading>
+          <NewDraft key={user.id} user={user.id} />
+        </>
+      )}
+    </Container>
+  );
+}
+function Denied({ message }: { message: string }) {
+  return (
+    <>
+      <Typography.Heading>Версии курса</Typography.Heading>
+      <p role="alert">{message}</p>
+      <Link className={jumpLink} href={Endpoint.ALL_COURSES}>
+        В каталог курсов
+      </Link>
+    </>
   );
 }
 
@@ -44,363 +62,300 @@ function Workspace({
   user,
   admin,
 }: {
-  course?: number;
+  course: number;
   user: number;
   admin: boolean;
 }) {
-  const router = useRouter();
-  const root = "/courses/" + course;
-  const [created, setCreated] = useState<number>();
-  const [title, setTitle] = useState("");
-  const [saved, setSaved] = useState<Draft>();
-  const [edit, setEdit] = useState<Content>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [stale, setStale] = useState(false);
-  const [conflict, setConflict] = useState(false);
-  const [latest, setLatest] = useState<Draft>();
-  const [confirm, setConfirm] = useState<Version | "publish">();
-
-  const options = {
-    retry: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    gcTime: 0,
-  };
-  const read = () => api.request<Draft>({ url: root + "/draft" });
-  const initial = useQuery({
-    ...options,
-    queryKey: ["course-draft", user, course],
-    enabled: !!course,
-    queryFn: read,
-  });
-  const draft = saved ?? initial.data;
-  const content = edit ?? draft?.content;
-  const history = useQuery({
-    ...options,
-    queryKey: ["course-versions", user, course],
-    enabled: !!draft,
-    queryFn: () => api.request<Version[]>({ url: root + "/versions" }),
-  });
+  const w = useWorkspace(user, course);
+  const { draft, content, initial, history, preview, conflict, latest, edit } =
+    w;
+  useRestoreSection(!!draft && !w.forbidden, !history.isPending);
+  const comparison = useRef<HTMLElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (!preview && !latest) return;
+    comparison.current?.focus({ preventScroll: true });
+    comparison.current?.scrollIntoView({ block: "start" });
+  }, [preview, latest]);
+  useLayoutEffect(() => {
+    if (w.notice && !w.stale) status.current?.focus();
+  }, [w.notice, w.stale]);
+  if (w.forbidden)
+    return <Denied message="Недостаточно прав для работы с этим курсом." />;
+  const unopened =
+    isAxiosError(initial.error) &&
+    initial.error.response?.status === 404 &&
+    initial.error.response.data?.detail === "Open a course draft first";
   const issue = publicationIssue(content);
-  const locked = !!edit || conflict;
-  useEffect(() => {
-    if (!edit) return;
-    function warn(event: BeforeUnloadEvent) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [edit]);
-  useEffect(() => {
-    if (conflict || error || stale)
-      document.querySelector<HTMLElement>("[data-version-alert]")?.focus();
-  }, [conflict, error, stale]);
-  function accept(next: Draft) {
-    setSaved(next);
-    setEdit(undefined);
-    setLatest(undefined);
-    setConflict(false);
-    setStale(false);
-  }
-  async function run(job: () => Promise<void>) {
-    if (busy) return;
-    const trigger = document.activeElement;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await job();
-    } catch (e) {
-      if (draft && isAxiosError(e) && e.response?.status === 409) {
-        setConflict(true);
-        setLatest(undefined);
-      } else
-        setError(
-          getApiErrorMessage(
-            e,
-            "Не удалось выполнить действие. Попробуйте снова.",
-          ),
-        );
-    } finally {
-      setBusy(false);
-      requestAnimationFrame(() => {
-        if (
-          document.activeElement === document.body &&
-          trigger instanceof HTMLButtonElement &&
-          trigger.isConnected
-        )
-          trigger.focus({ preventScroll: true });
-      });
-    }
-  }
-  const revision = { expected_revision: draft?.revision };
-  async function release(message: string) {
-    if (!confirm || !admin || locked) return;
-    const path = confirm === "publish" ? "publish" : confirm.id + "/restore";
-    setConfirm(undefined);
-
-    const version = await api.request<Version>({
-      url: root + "/versions/" + path,
-      method: "POST",
-      data: { ...revision, message },
-    });
-    setNotice("Опубликована версия " + version.number + ".");
-
-    void history.refetch();
-    try {
-      accept(await read());
-    } catch {
-      setStale(true);
-    }
-  }
+  const invalid = content && firstMissingTitle(content);
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4 px-3 py-5 sm:px-6">
-      {course && draft && (
+    <>
+      {draft && (
         <TeacherCourseSidebar courseId={course} title={draft.content.title} />
       )}
-      <h1 className="text-2xl font-semibold">
-        {course ? "Версии курса" : "Новый черновик"}
-      </h1>
-      <div
-        role="status"
-        className="sticky top-2 z-10 empty:hidden rounded-lg bg-base-raised px-3 py-2"
-      >
-        {busy ? "Выполняем запрос…" : notice}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <Typography.Heading id="draft" tabIndex={-1} className="scroll-mt-24">
+          Версии курса
+        </Typography.Heading>
+        {draft && !w.stale && (
+          <SectionLink className="min-[1200px]:hidden" target="history">
+            <HistoryIcon size={18} aria-hidden />
+            История публикаций
+          </SectionLink>
+        )}
       </div>
-      {error && (
-        <p data-version-alert tabIndex={-1} role="alert" className={panel}>
-          {error}
+      {w.error && !w.confirm && <Alert>{w.error}</Alert>}
+      {w.busy && !w.confirm && (
+        <p role="status" className="sr-only">
+          Выполняем запрос…
         </p>
       )}
-      <fieldset disabled={busy} className="min-w-0 space-y-4">
-        {stale ? (
-          <div className={panel}>
-            <p data-version-alert tabIndex={-1} role="alert">
-              Публикация завершена. Не удалось обновить черновик.
-            </p>
-            <Button
-              className={action}
-              onClick={() => run(async () => accept(await read()))}
-            >
-              Обновить черновик
-            </Button>
-          </div>
-        ) : !course ? (
-          <form
-            className={panel}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!created && title.trim())
-                void run(async () => {
-                  const result = await api.request<Draft>({
-                    url: "/course-drafts",
-                    method: "POST",
-                    data: { title: title.trim() },
-                  });
-                  setCreated(result.course_id);
-                  router.replace("/catalog/versions/" + result.course_id);
-                });
-            }}
-          >
-            <label className="block">
-              Название курса
-              <input
-                required
-                maxLength={255}
-                className={field}
-                disabled={!!created}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </label>
-            {created && (
-              <a
-                className="block underline"
-                href={"/catalog/versions/" + created}
-              >
-                Открыть созданный черновик
-              </a>
-            )}
-            <p>До публикации курс скрыт от учеников.</p>
-            <Button disabled={!!created || !title.trim()} className={action}>
-              Создать черновик
-            </Button>
-          </form>
-        ) : !draft || !content ? (
-          initial.isPending ? (
-            <p>Загрузка черновика…</p>
-          ) : isAxiosError(initial.error) &&
-            initial.error.response?.status === 404 &&
-            initial.error.response.data?.detail ===
-              "Open a course draft first" ? (
-            <div className={panel}>
+      {w.notice && !w.stale && (
+        <p
+          ref={status}
+          tabIndex={-1}
+          role="status"
+          className="scroll-mt-24 rounded-xl bg-status-success p-3 text-green"
+        >
+          {w.notice}
+        </p>
+      )}
+      {w.stale ? (
+        <div className={panel}>
+          <Alert>Публикация завершена. Не удалось обновить черновик.</Alert>
+          <Button className={action} loading={w.busy} onClick={w.refresh}>
+            Обновить черновик
+          </Button>
+        </div>
+      ) : !draft || !content ? (
+        <>
+          <Link className={jumpLink} href={Endpoint.COURSES + "/" + course}>
+            К курсу
+          </Link>
+          {initial.isPending ? (
+            <p role="status">Загрузка черновика…</p>
+          ) : unopened ? (
+            <section className={panel}>
               <p>
                 Включить версии для курса №{course}? Текущий курс останется
                 доступен ученикам. Дальнейшие изменения нужно будет публиковать
                 через черновик.
               </p>
-              <Button
-                className={action}
-                onClick={() =>
-                  run(async () =>
-                    accept(
-                      await api.request<Draft>({
-                        url: root + "/draft",
-                        method: "POST",
-                      }),
-                    ),
-                  )
-                }
-              >
+              <Button className={action} loading={w.busy} onClick={w.open}>
                 Включить версии
               </Button>
-            </div>
+            </section>
           ) : (
             <div className={panel}>
               <p role="alert">{getApiErrorMessage(initial.error)}</p>
               <Button onClick={() => initial.refetch()}>Повторить</Button>
             </div>
-          )
-        ) : (
-          <>
-            <div className={panel}>
-              <h2 className="font-semibold">
-                Черновик · ревизия {draft.revision}
-              </h2>
-              <p>
-                {edit
-                  ? "Есть несохранённые изменения."
-                  : "Изменения видны ученикам только после публикации."}
-              </p>
-              {!admin && (
-                <p>Публикация и восстановление доступны администратору.</p>
-              )}
-            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <fieldset
+            disabled={w.busy}
+            className="grid min-w-0 items-start gap-4"
+          >
             {conflict && (
-              <div className={panel}>
-                <p data-version-alert tabIndex={-1} role="alert">
+              <section
+                className={panel + " col-span-full"}
+                id="conflict"
+                tabIndex={-1}
+                ref={latest ? comparison : undefined}
+              >
+                <Alert>
                   Ревизия изменилась. Проверьте актуальный черновик перед
                   продолжением.
-                </p>
-                <Button
-                  className={action}
-                  onClick={() => run(async () => setLatest(await read()))}
-                >
-                  Сравнить с сервером
-                </Button>
-                {latest && (
+                </Alert>
+                {!latest ? (
+                  <Button className={action} onClick={w.compareServer}>
+                    Сравнить с сервером
+                  </Button>
+                ) : (
                   <>
-                    <h2>На сервере · ревизия {latest.revision}</h2>
-                    <Preview content={latest.content} />
+                    <Changes
+                      local={content}
+                      other={latest.content}
+                      conflict
+                      localName={edit ? "Мои правки" : "Мой черновик"}
+                      otherName={"На сервере · ревизия " + latest.revision}
+                    />
+                    {edit && (
+                      <p>
+                        Серверная версия заменит ввод в редакторе. Копия ваших
+                        правок останется до ухода со страницы.
+                      </p>
+                    )}
                     <Button
                       className={action}
-                      variant="danger"
-                      onClick={() => {
-                        accept(latest);
-                        void history.refetch();
-                      }}
+                      variant="secondary"
+                      onClick={w.replace}
                     >
-                      {edit
-                        ? "Отменить мои правки и загрузить"
-                        : "Загрузить ревизию"}
+                      {edit ? "Заменить ввод ревизией " : "Загрузить ревизию "}
+                      {latest.revision}
                     </Button>
                   </>
                 )}
-              </div>
+              </section>
             )}
-            <Editor
-              original={draft.content}
-              content={content}
-              change={(v) => {
-                setEdit(
-                  replaceEqualDeep(draft.content, v) === draft.content
-                    ? undefined
-                    : v,
-                );
-                setNotice("");
-              }}
-              locked={locked}
-              generate={(module_position, material_position) =>
-                run(async () => {
-                  accept(
-                    await api.request<Draft>({
-                      url: root + "/draft/generate-test",
-                      method: "POST",
-                      data: {
-                        ...revision,
-                        module_position,
-                        material_position,
-                        num_questions: 5,
-                      },
-                    }),
-                  );
-                  setNotice("Тест добавлен в черновик.");
-                })
-              }
-            />
-            <div className={panel}>
-              {edit &&
-              (!content.title.trim() ||
-                content.modules.some(
-                  (m) =>
-                    !m.title.trim() || m.materials.some((a) => !a.title.trim()),
-                )) ? (
-                <p role="alert">Заполните все названия.</p>
-              ) : (
-                <Button
-                  className={action}
-                  disabled={!edit || conflict}
-                  onClick={() =>
-                    run(async () => {
-                      accept(
-                        await api.request<Draft>({
-                          url: root + "/draft",
-                          method: "PUT",
-                          data: { ...revision, content },
-                        }),
-                      );
-                      setNotice("Черновик сохранён.");
+            {w.copy && (
+              <details className={panel + " col-span-full"}>
+                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-hover hover:underline">
+                  Мои правки до замены
+                </summary>
+                <p className="text-sm text-dark-gray">
+                  Копия доступна до ухода со страницы.
+                </p>
+                <Preview content={w.copy} />
+              </details>
+            )}
+            {preview && (
+              <section
+                className={panel + " col-span-full"}
+                aria-labelledby="comparison-heading"
+                ref={comparison}
+                tabIndex={-1}
+              >
+                <Typography.Title id="comparison-heading">
+                  Сравнение с версией {preview.version.number}
+                </Typography.Title>
+                <Changes
+                  local={content}
+                  other={preview.content}
+                  otherName={"Версия " + preview.version.number}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    className={action}
+                    onClick={w.closePreview}
+                  >
+                    Закрыть сравнение
+                  </Button>
+                  {admin && (
+                    <Button
+                      className={action}
+                      disabled={w.locked}
+                      onClick={() => w.requestConfirmation(preview.version)}
+                    >
+                      Восстановить версию {preview.version.number}
+                    </Button>
+                  )}
+                </div>
+                {admin && w.locked && (
+                  <p className="text-sm text-dark-gray">
+                    {conflict
+                      ? "Сначала разрешите конфликт ревизий."
+                      : "Перед восстановлением сохраните свои изменения."}
+                  </p>
+                )}
+              </section>
+            )}
+            <div className="grid min-w-0 items-start gap-4 min-[1200px]:grid-flow-row-dense min-[1200px]:grid-cols-[minmax(0,1fr)_320px] min-[1200px]:grid-rows-[auto_1fr]">
+              <section
+                id="save"
+                tabIndex={-1}
+                className={panel + " min-[1200px]:col-start-2"}
+              >
+                <p className="text-dark-gray">
+                  {conflict
+                    ? "Сначала разрешите конфликт ревизий."
+                    : edit
+                      ? "Есть несохранённые изменения."
+                      : "Изменения видны ученикам только после публикации."}
+                </p>
+                {invalid && edit && (
+                  <div className="space-y-2">
+                    <p role="alert" className="text-red">
+                      {invalid.error}
+                    </p>
+                    <Button
+                      className={action}
+                      variant="secondary"
+                      onClick={() => focusTitle(invalid.id)}
+                    >
+                      К полю «{invalid.label}»
+                    </Button>
+                  </div>
+                )}
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap min-[1200px]:flex-col">
+                  <Button
+                    id="save-draft"
+                    className={action}
+                    disabled={!edit || conflict || !!invalid}
+                    onClick={() => w.write({ content })}
+                  >
+                    Сохранить черновик
+                  </Button>
+                  {admin && (
+                    <Button
+                      className={action}
+                      variant={w.locked || issue ? "secondary" : "primary"}
+                      disabled={w.locked || !!issue}
+                      onClick={() => w.requestConfirmation("publish")}
+                    >
+                      Опубликовать
+                    </Button>
+                  )}
+                </div>
+                {admin && issue && (
+                  <p className="text-sm text-dark-gray">{issue}</p>
+                )}
+                {!admin && (
+                  <p className="text-sm text-dark-gray">
+                    Публикация и восстановление доступны администратору.
+                  </p>
+                )}
+              </section>
+              <div className="grid min-w-0 gap-4 min-[1200px]:col-start-1 min-[1200px]:row-span-2">
+                <Editor
+                  original={draft.content}
+                  content={content}
+                  revision={edit?.revision ?? draft.revision}
+                  change={w.change}
+                  locked={w.locked}
+                  conflict={conflict}
+                  generate={(module_position, material_position) =>
+                    w.write({
+                      module_position,
+                      material_position,
+                      num_questions: 5,
                     })
                   }
-                >
-                  Сохранить черновик
-                </Button>
-              )}
-              {issue && <p>{issue}</p>}
-              {admin && (
-                <Button
-                  variant="secondary"
-                  className={action}
-                  disabled={locked || !!issue}
-                  onClick={() => setConfirm("publish")}
-                >
-                  Опубликовать
-                </Button>
-              )}
-            </div>
-            <History
-              key={draft.revision}
-              history={history}
-              admin={admin}
-              locked={locked}
-              root={root}
-              setConfirm={setConfirm}
-              run={run}
-            />
-            {confirm && (
-              <ReleaseDialog
-                confirm={confirm}
-                revision={draft.revision}
-                cancel={() => setConfirm(undefined)}
-                release={(message) => run(() => release(message))}
+                />
+              </div>
+              <History
+                versions={history.data}
+                error={
+                  history.isError
+                    ? getApiErrorMessage(history.error)
+                    : undefined
+                }
+                retry={() => history.refetch()}
+                compare={w.compare}
+                selected={preview?.version.id}
               />
-            )}
-          </>
-        )}
-      </fieldset>
-    </div>
+            </div>
+          </fieldset>
+          {w.confirm && (
+            <ReleaseDialog
+              confirm={w.confirm}
+              revision={draft.revision}
+              cancel={w.cancel}
+              release={w.release}
+              busy={w.busy}
+              error={w.error}
+              initialMessage={w.initialMessage}
+            />
+          )}
+        </>
+      )}
+    </>
   );
 }
+
+export { Editor, Preview, Changes, Alert, History, ReleaseDialog };
+export { DraftForm } from "./new-draft";
+export type { Content, Version } from "./model";

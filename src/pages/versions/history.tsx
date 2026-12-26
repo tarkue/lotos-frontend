@@ -1,153 +1,177 @@
-import { useState } from "react";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { api, getApiErrorMessage } from "@/src/shared/api";
+import { useLayoutEffect, useRef, useState } from "react";
+import { ArrowUp } from "lucide-react";
 import { Button } from "@/src/shared/ui/button";
-import { Preview } from "./editor";
-import { action, field, panel, type Content, type Version } from "./model";
+import { TextArea } from "@/src/shared/ui/textarea";
+import { Typography } from "@/src/shared/ui/typography";
+import { SectionLink } from "./section-link";
+import { action, panel, type Version } from "./model";
+
+export function Alert({ children }: { children: React.ReactNode }) {
+  const target = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    target.current?.focus({ preventScroll: true });
+    target.current?.scrollIntoView({ block: "center" });
+  }, [children]);
+  return (
+    <p
+      ref={target}
+      tabIndex={-1}
+      role="alert"
+      className="scroll-mt-24 rounded-xl bg-status-error p-3 text-red"
+    >
+      {children}
+    </p>
+  );
+}
+
 export function ReleaseDialog({
   confirm,
   revision,
   cancel,
   release,
+  busy,
+  error,
+  initialMessage,
 }: {
   confirm: Version | "publish";
   revision: number;
   cancel: () => void;
   release: (message: string) => void;
+  busy: boolean;
+  error?: string;
+  initialMessage?: string;
 }) {
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage ?? "");
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const publishing = confirm === "publish";
   return (
     <dialog
+      ref={dialog}
       aria-labelledby="release-title"
-      className="m-auto w-[min(92vw,440px)] rounded-2xl p-5 backdrop:bg-black/40"
-      ref={(el) => {
-        if (el && !el.open) el.showModal();
-      }}
-      onClose={() => {
-        cancel();
+      aria-describedby="release-description"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100dvw-2rem)] max-w-lg space-y-4 rounded-3xl bg-base p-5 text-black backdrop:bg-modal backdrop:backdrop-blur-xs sm:p-6"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) cancel();
       }}
     >
-      <div className="space-y-4">
-        <h2 className="text-xl font-semibold" id="release-title">
-          {confirm === "publish"
-            ? "Опубликовать ревизию " + revision + "?"
-            : "Восстановить версию " + confirm.number + "?"}
-        </h2>
-        <p>
-          {confirm === "publish"
-            ? "Ученики увидят содержимое черновика."
-            : "Выбранная версия заменит черновик и сразу станет доступна ученикам."}
-        </p>
-        <label className="block">
-          Комментарий
-          <textarea
-            className={field}
-            maxLength={500}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-          />
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="secondary"
-            onClick={(e) => e.currentTarget.closest("dialog")?.close()}
-          >
-            Отмена
-          </Button>
-          <Button className={action} onClick={() => release(message)}>
-            {confirm === "publish"
-              ? "Опубликовать"
-              : "Восстановить и опубликовать"}
-          </Button>
-        </div>
+      <Typography.Title id="release-title">
+        {publishing
+          ? "Опубликовать ревизию " + revision + "?"
+          : "Восстановить версию " + confirm.number + "?"}
+      </Typography.Title>
+      <p id="release-description">
+        {publishing
+          ? "Ученики увидят содержимое черновика."
+          : "Выбранная версия заменит черновик и сразу станет доступна ученикам. Текущая публикация останется в истории."}
+      </p>
+      <TextArea
+        label="Комментарий"
+        rows={3}
+        maxLength={500}
+        value={message}
+        disabled={busy}
+        onChange={(e) => setMessage(e.target.value)}
+      />
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+        <Button variant="secondary" onClick={cancel} disabled={busy}>
+          Отмена
+        </Button>
+        <Button
+          className={action}
+          onClick={() => release(message)}
+          loading={busy}
+        >
+          {publishing ? "Опубликовать" : "Восстановить и опубликовать"}
+        </Button>
       </div>
     </dialog>
   );
 }
+
 export function History({
-  history,
-  admin,
-  locked,
-  root,
-  setConfirm,
-  run,
+  versions,
+  error,
+  retry,
+  compare,
+  selected,
 }: {
-  history: UseQueryResult<Version[]>;
-  admin: boolean;
-  locked: boolean;
-  root: string;
-  setConfirm: (v: Version) => void;
-  run: (job: () => Promise<void>) => void;
+  versions?: Version[];
+  error?: string;
+  retry: () => void;
+  compare: (v: Version, button: HTMLButtonElement) => void;
+  selected?: number;
 }) {
-  const [preview, setPreview] = useState<{
-    version: Version;
-    content: Content;
-  }>();
   return (
-    <section className={panel}>
-      <h2 className="text-xl font-semibold">История публикаций</h2>
-      {history.isPending ? (
-        <p>Загрузка…</p>
-      ) : history.isError ? (
+    <section
+      id="history"
+      tabIndex={-1}
+      aria-labelledby="history-heading"
+      className={panel + " min-[1200px]:col-start-2"}
+    >
+      <Typography.Subtitle component="h2" id="history-heading">
+        История публикаций
+      </Typography.Subtitle>
+      {error ? (
         <>
-          <p role="alert">{getApiErrorMessage(history.error)}</p>
-          <Button onClick={() => history.refetch()}>Повторить</Button>
+          <p role="alert" className="text-red">
+            {error}
+          </p>
+          <Button variant="secondary" onClick={retry}>
+            Повторить
+          </Button>
         </>
-      ) : !history.data.length ? (
-        <p>Публикаций пока нет.</p>
+      ) : !versions ? (
+        <p role="status">Загрузка истории…</p>
+      ) : !versions.length ? (
+        <p className="text-dark-gray">Публикаций пока нет.</p>
       ) : (
-        history.data.map((v) => (
+        versions.map((v) => (
           <article
             key={v.id}
-            className="space-y-2 border-t border-base-border pt-3"
+            className="space-y-2 border-t border-base-border pt-4"
           >
             <h3 className="font-semibold">Версия {v.number}</h3>
-            <p>{new Date(v.created_at).toLocaleString("ru-RU")}</p>
-            <p>{v.message}</p>
+            <time
+              className="block text-sm text-dark-gray"
+              dateTime={v.created_at}
+            >
+              {new Date(v.created_at).toLocaleString("ru-RU", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </time>
+            {v.message && <p>{v.message}</p>}
             {v.restored_from && (
               <p>
                 Восстановлена из{" "}
-                {history.data.find((item) => item.id === v.restored_from)
-                  ?.number ?? "архива"}
+                {versions.find((item) => item.id === v.restored_from)?.number ??
+                  "архива"}
               </p>
             )}
             <Button
-              className={action}
+              className={action + " w-full sm:w-auto min-[1200px]:w-full"}
               variant="secondary"
-              aria-expanded={preview?.version.id === v.id}
-              onClick={() =>
-                preview?.version.id === v.id
-                  ? setPreview(undefined)
-                  : run(async () =>
-                      setPreview({
-                        version: v,
-                        content: await api.request<Content>({
-                          url: root + "/versions/" + v.id,
-                        }),
-                      }),
-                    )
-              }
+              aria-expanded={selected === v.id}
+              onClick={(e) => compare(v, e.currentTarget)}
             >
-              {preview?.version.id === v.id ? "Скрыть" : "Посмотреть"} версию{" "}
-              {v.number}
+              Сравнить версию {v.number}
             </Button>
-            {preview?.version.id === v.id && (
-              <>
-                <Preview content={preview.content} />
-                {admin && (
-                  <Button
-                    className={action}
-                    disabled={locked}
-                    onClick={() => setConfirm(v)}
-                  >
-                    Восстановить версию {v.number}
-                  </Button>
-                )}
-              </>
-            )}
           </article>
         ))
       )}
+      <SectionLink target="draft">
+        <ArrowUp size={18} aria-hidden />К черновику
+      </SectionLink>
     </section>
   );
 }
