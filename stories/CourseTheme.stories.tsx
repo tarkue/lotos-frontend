@@ -55,12 +55,12 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
       <ModalProvider>
         <div className="min-h-screen bg-base-gray">
           <Header>
-            <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+            <div className="flex min-w-0 items-center gap-[4px] min-[1280px]:gap-4">
               <HeaderNavigation role={2} pathname={path} />
               <Link
                 href="/notifications"
                 aria-label="Уведомления"
-                className="grid size-11 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                className="grid size-(--header-icon-size) shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <Bell aria-hidden size={22} />
               </Link>
