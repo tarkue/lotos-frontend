@@ -269,8 +269,12 @@ export function VisualTextBlock({
 
   function openLink(current: Editor, position?: number, href?: string) {
     const { selection, doc, schema } = current.state;
-    const start =
-      position === undefined ? selection.$from : doc.resolve(position);
+    // Select all can span the document node. Link marks belong to its text.
+    const from = selection.from === 0 && doc.firstChild?.isTextblock
+      ? 1 : selection.from;
+    const to = selection.to === doc.content.size && doc.lastChild?.isTextblock
+      ? selection.to - 1 : selection.to;
+    const start = doc.resolve(position ?? from);
     const mark = schema.marks.link;
     if (!start.parent.type.allowsMarkType(mark)) return false;
 
@@ -280,15 +284,12 @@ export function VisualTextBlock({
       : undefined;
     if (position !== undefined && !matched) return false;
     const existing = Boolean(
-      matched && (position !== undefined || selection.to <= matched.to),
+      matched && (position !== undefined || to <= matched.to),
     );
     const range =
       existing && matched
         ? matched
-        : {
-            from: selection.from,
-            to: selection.to,
-          };
+        : { from, to };
     const selected = doc.textBetween(range.from, range.to, " ");
     setLink({
       range,
@@ -591,8 +592,9 @@ export function VisualTextBlock({
         previous?.from === currentCommand?.from ? currentCommand : null,
       );
     },
-    onBlur() {
+    onBlur({ event }) {
       setSlash(null);
+      if (event.relatedTarget instanceof Node && formatPopup.current?.contains(event.relatedTarget)) return;
       setTextSelection(null);
     },
   });
@@ -604,7 +606,7 @@ export function VisualTextBlock({
     open: showFormatPopup,
     itemCount: marks.length + 2,
     preferredWidth: 208,
-    maxHeight: 80,
+    maxHeight: 100,
     getAnchorRect: () =>
       editor && textSelection
         ? posToDOMRect(editor.view, textSelection.from, textSelection.to)
@@ -676,7 +678,7 @@ export function VisualTextBlock({
               aria-label="Добавить элемент"
               aria-expanded={tools}
               aria-controls={tools ? `${id}-picker` : undefined}
-              className="editor-block-control size-6 rounded-md text-dark-gray transition-opacity"
+              className="editor-block-control size-6 any-pointer-coarse:size-11 rounded-md text-dark-gray transition-opacity"
               onClick={() => {
                 setSlash(null);
                 setActiveOption(0);
@@ -810,9 +812,19 @@ export function VisualTextBlock({
       {showFormatPopup && (
         <div
           ref={formatPopup}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setTextSelection(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            setTextSelection(null);
+            editor?.commands.focus();
+          }}
           role="group"
           aria-label="Форматирование текста"
-          className="absolute z-30 flex flex-wrap items-center gap-0.5 overflow-y-auto rounded-md border border-base-border bg-base p-0.5 shadow-md"
+          className="absolute z-30 flex flex-wrap items-center gap-0.5 overflow-y-auto rounded-md border border-base-border bg-base p-0.5 shadow-md any-pointer-coarse:grid any-pointer-coarse:grid-cols-3 any-pointer-coarse:justify-items-center any-pointer-coarse:[&>button]:size-11"
         >
           {marks.map(({ name, label, Icon }, index) => (
             <Toggle

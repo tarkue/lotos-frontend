@@ -60,22 +60,24 @@ export const LectureForm: React.FC<LectureFormProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-4 w-full">
-      <RichEditor
-        label="Содержимое лекции"
-        value={textContent}
-        onChange={setTextContent}
-        rows={9}
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
+        <RichEditor
+          label="Содержимое лекции"
+          value={textContent}
+          onChange={setTextContent}
+          rows={9}
+        />
+      </div>
 
-      <div className="flex justify-end w-full gap-2">
+      <footer className="flex shrink-0 justify-end border-t border-base-border bg-base px-4 py-3 sm:px-6">
         <ModalSaveButton
           variant="primary"
           onClick={handleSave}
           disabled={!textContent.trim()}
           className="w-min"
         />
-      </div>
+      </footer>
     </div>
   );
 };

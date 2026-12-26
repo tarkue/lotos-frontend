@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Meta } from "@storybook/nextjs-vite";
+import { Button } from "@/src/shared/ui/button";
 import { AttemptSettings, defaults } from "@/src/entity/test";
 import {
   Attempt,
@@ -20,7 +21,7 @@ export function Settings() {
   );
 }
 
-import { QuestionType } from "@/src/shared/api/enum/question-type.enum";
+import { QuestionType } from "@/src/shared/api/exports";
 const question = {
   id: 12,
   type: QuestionType.SINGLE,
@@ -46,7 +47,7 @@ const exam = {
 export function Conditions() {
   return (
     <div className="max-w-80 p-4">
-      <TestSummary test={exam} left={null} />
+      <TestSummary test={{ ...exam, attempt_id: null }} left={null} />
     </div>
   );
 }
@@ -59,7 +60,7 @@ export function MobileAttempt() {
   return (
     <div className="max-w-80 p-4 [overflow-wrap:anywhere]">
       {done ? (
-        <button onClick={() => setDone(false)}>Попробовать снова</button>
+        <Button onClick={() => setDone(false)}>Попробовать снова</Button>
       ) : (
         <Attempt
           remaining={remaining}

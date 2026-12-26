@@ -353,7 +353,7 @@ export function RichEditor(props: RichEditorProps) {
             type="button"
             variant="ghost"
             size="none"
-            className="size-7 rounded-md text-dark-gray"
+            className="size-7 rounded-md text-dark-gray any-pointer-coarse:size-11"
             disabled={!past.length}
             aria-label="Отменить действие"
             title="Отменить действие"
@@ -366,7 +366,7 @@ export function RichEditor(props: RichEditorProps) {
             type="button"
             variant="ghost"
             size="none"
-            className="size-7 rounded-md text-dark-gray"
+            className="size-7 rounded-md text-dark-gray any-pointer-coarse:size-11"
             disabled={!future.length}
             aria-label="Повторить действие"
             title="Повторить действие"
@@ -432,7 +432,7 @@ export function RichEditor(props: RichEditorProps) {
             aria-label="Добавить блок"
             title={props.compact ? "Добавить блок" : undefined}
             className={cn(
-              "rounded-md text-dark-gray hover:bg-base-raised",
+              "rounded-md text-dark-gray hover:bg-base-raised any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11",
               props.compact && "h-9 w-9",
             )}
             disabled={!roomToAppend}

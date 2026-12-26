@@ -86,7 +86,7 @@ export function BlockSuggestions({
             aria-selected={index === active}
             variant="ghost"
             size="none"
-            className="min-h-8 w-full justify-start rounded-md px-2 py-1 text-left text-sm whitespace-normal hover:bg-base-sunken aria-selected:bg-primary-subtitle aria-selected:text-primary"
+            className="min-h-8 any-pointer-coarse:min-h-11 w-full justify-start rounded-md px-2 py-1 text-left text-sm whitespace-normal hover:bg-base-sunken aria-selected:bg-primary-subtitle aria-selected:text-primary"
             onPointerMove={(event) => {
               if (event.pointerType === "mouse") onHighlight(index);
             }}

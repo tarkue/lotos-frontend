@@ -1,14 +1,14 @@
 "use client";
 
 import { AttemptSettings, defaults, validateRules } from "@/src/entity/test";
-import { QuestionEditor } from "@/src/entity/question";
 import {
+  QuestionEditor,
   questionDraft,
   saveQuestions,
   validateQuestions,
   type QuestionDraft,
-} from "@/src/entity/question/models/question-draft";
-import type { Material } from "@/src/entity/material/models/material";
+} from "@/src/entity/question";
+import type { Material } from "@/src/entity/material";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
@@ -62,6 +62,11 @@ export function EditTestForm({
   });
   function setError(message: string, field = "") {
     setIssue({ message, field });
+    if (field) {
+      requestAnimationFrame(() =>
+        document.getElementById(id + "-" + field)?.focus(),
+      );
+    }
   }
   const createdId = useRef<number | undefined>(undefined);
   const scroll = useRef<HTMLDivElement>(null);
@@ -116,6 +121,7 @@ export function EditTestForm({
     setStep(next);
     setError("");
     scroll.current?.scrollTo({ top: 0 });
+    requestAnimationFrame(() => scroll.current?.focus({ preventScroll: true }));
   }
 
   function readSettings() {
@@ -132,25 +138,24 @@ export function EditTestForm({
         savedCount
           ? `Минимум ${savedCount} — столько вопросов уже сохранено.`
           : "Укажите целое число вопросов от 1.",
+        "count",
       );
       return;
     }
     if (seconds !== null && (!Number.isSafeInteger(seconds) || seconds < 60)) {
-      setError("Укажите время от 1 минуты.");
+      setError("Укажите время от 1 минуты.", "minutes");
       return;
     }
     const issue = validateRules(rules, questionCount);
     if (issue) {
       setError(issue.message, issue.field);
-      requestAnimationFrame(() =>
-        document.getElementById(id + "-" + issue.field)?.focus(),
-      );
       return;
     }
     return { questionCount, seconds };
   }
 
   function updateQuestion(updates: Partial<QuestionDraft>) {
+    setError("");
     setQuestions((previous) => {
       const next = previous.slice();
       next[index] = { ...(previous[index] ?? emptyQuestion()), ...updates };
@@ -270,7 +275,7 @@ export function EditTestForm({
           type="button"
           variant={settings ? "muted" : "ghost"}
           size="small"
-          className="rounded-md"
+          className="min-h-11 rounded-md"
           aria-current={settings ? "step" : undefined}
           onClick={() => navigate("settings")}
         >
@@ -280,7 +285,7 @@ export function EditTestForm({
           type="button"
           variant={settings ? "ghost" : "muted"}
           size="small"
-          className="rounded-md"
+          className="min-h-11 rounded-md"
           aria-current={settings ? undefined : "step"}
           onClick={() => {
             if (settings && readSettings()) navigate(0);
@@ -291,7 +296,12 @@ export function EditTestForm({
       </nav>
       <div
         ref={scroll}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+        tabIndex={-1}
+        role="region"
+        aria-label={
+          settings ? "Настройки теста" : `Вопрос ${index + 1} из ${total}`
+        }
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 focus-visible:outline-offset-[-3px] sm:px-6 sm:py-6"
       >
         {settings ? (
           <div className="mx-auto grid max-w-4xl grid-cols-1 items-start gap-5 md:grid-cols-2 md:gap-x-8">
@@ -303,11 +313,18 @@ export function EditTestForm({
                 </Label>
                 <Input
                   id={`${id}-minutes`}
+                  aria-invalid={invalid === "minutes"}
+                  aria-describedby={
+                    invalid === "minutes" ? id + "-error" : undefined
+                  }
                   inputMode="decimal"
                   value={minutes}
                   floatingLabel={false}
                   placeholder="Без ограничения"
-                  onChange={(event) => setMinutes(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setError("");
+                    setMinutes(event.currentTarget.value);
+                  }}
                 />
               </div>
               <div className="space-y-1">
@@ -315,6 +332,10 @@ export function EditTestForm({
                 <Input
                   id={`${id}-count`}
                   type="number"
+                  aria-invalid={invalid === "count"}
+                  aria-describedby={
+                    invalid === "count" ? id + "-error" : undefined
+                  }
                   min={Math.max(1, savedCount)}
                   value={count}
                   onChange={(event) => {

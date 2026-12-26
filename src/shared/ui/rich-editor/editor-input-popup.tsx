@@ -10,7 +10,7 @@ import { Button } from "../button";
 import { useEditorPopupPosition } from "./popup-position";
 
 export const popupActionClass =
-  "size-7 shrink-0 rounded-md text-dark-gray hover:bg-base-sunken focus-visible:ring-1 focus-visible:ring-primary";
+  "size-7 any-pointer-coarse:size-11 shrink-0 rounded-md text-dark-gray hover:bg-base-sunken focus-visible:ring-1 focus-visible:ring-primary";
 
 export function EditorInputPopup({
   icon: Icon,
@@ -76,7 +76,7 @@ export function EditorInputPopup({
         placeholder={placeholder}
         autoCapitalize="none"
         spellCheck={false}
-        className="h-7 min-w-0 flex-1 rounded-md bg-base-raised px-2 font-ui text-sm outline-none focus:ring-1 focus:ring-inset focus:ring-primary"
+        className="h-7 any-pointer-coarse:h-11 min-w-0 flex-1 rounded-md bg-base-raised px-2 font-ui text-sm outline-none focus:ring-1 focus:ring-inset focus:ring-primary"
         value={value}
         onChange={(event) => setValue(event.currentTarget.value)}
         onKeyDown={(event) => {

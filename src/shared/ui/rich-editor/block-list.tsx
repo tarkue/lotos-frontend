@@ -331,7 +331,7 @@ export function BlockList({
             disabled={lockActions}
             draggable={canMove}
             className={cn(
-              "editor-block-control size-6 shrink-0 rounded-md text-dark-gray transition-opacity",
+              "editor-block-control size-6 any-pointer-coarse:size-11 shrink-0 rounded-md text-dark-gray transition-opacity",
               canMove && "cursor-grab active:cursor-grabbing",
             )}
             onClick={() => toggleMenu(start)}

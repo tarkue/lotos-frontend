@@ -60,6 +60,9 @@ export default async function SuspensedModulePage({
 }
 
 export async function ModulePage({ slug }: { slug: string[] }) {
+  if (slug.length === 4)
+    return <TestPage slug={slug as [string, string, string, string]} />;
+
   const moduleFromCourse = await fetchModule([slug[0], slug[1]]);
 
   // 1. Находим текущий материал (из URL или первый в списке)
@@ -126,23 +129,14 @@ export async function ModulePage({ slug }: { slug: string[] }) {
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
         <div className="min-w-0 flex flex-col gap-8 flex-1">
-          {/* Если это тест (длина slug 4) - показываем только тест */}
-          {slug.length === 4 ? (
+          {slug.length >= 2 && currentMaterial && (
             <Suspense fallback={<Loader />}>
-              <TestPage slug={slug as [string, string, string, string]} />
+              <MaterialPage
+                slug={[slug[0], slug[1], currentMaterial.id.toString()]}
+                prevMaterial={prevMaterial}
+                nextMaterial={nextMaterial}
+              />
             </Suspense>
-          ) : (
-            /* Иначе показываем материал */
-            slug.length >= 2 &&
-            currentMaterial && (
-              <Suspense fallback={<Loader />}>
-                <MaterialPage
-                  slug={[slug[0], slug[1], currentMaterial.id.toString()]}
-                  prevMaterial={prevMaterial}
-                  nextMaterial={nextMaterial}
-                />
-              </Suspense>
-            )
           )}
         </div>
       </div>

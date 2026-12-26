@@ -100,6 +100,7 @@ export const UpdateMaterial: React.FC<
       <Button
         ref={editButton}
         aria-label="Редактировать материал"
+        className={material.has_tests ? "min-h-11 min-w-11" : undefined}
         variant="ghost"
         size="small"
         onClick={handleEdit}
