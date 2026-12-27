@@ -100,12 +100,12 @@ export const CourseSettingsForm = ({
           )}
         />
       </div>
-      <div className="flex flex-wrap gap-1 @max-[8rem]:-mx-4">
+      <div className="flex flex-wrap gap-1">
         <form.AppForm>
           <form.Button
             disabled={isUploading}
             type="submit"
-            className="w-fit @max-[8rem]:w-full @max-[8rem]:px-2"
+            className="w-fit @max-[8rem]:w-full @max-[8rem]:px-[12px]"
           >
             Изменить
           </form.Button>

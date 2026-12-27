@@ -134,11 +134,11 @@ export default async function CourseSettingsPage({
         <TeacherCourseActions course={course} />
       </SidebarPortal>
       <div className="flex flex-col gap-9 w-full mt-9">
-        <div className="flex flex-col gap-4 w-full">
+        <div className="@container flex flex-col gap-4 w-full">
           <Typography.Heading className="w-full">Настройки</Typography.Heading>
-          <div className="w-full min-h-full flex flex-col bg-white p-6 rounded-2xl">
+          <div className="w-full min-h-full flex flex-col bg-white p-6 max-sm:px-[16px] @max-[8rem]:px-[8px] rounded-2xl">
             <Link
-              className="mb-4 py-3 text-primary hover:underline"
+              className="mb-4 w-fit max-w-full scroll-mt-[calc(var(--header-height)+8px)] rounded py-3 [overflow-wrap:anywhere] @max-[8rem]:tracking-tight text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
               href={`/catalog/courses/${course.id}/settings/theme`}
             >
               Оформление курса →

@@ -395,7 +395,7 @@ function Editor({
       )}
       <fieldset
         disabled={busy}
-        className="min-w-0 space-y-5 rounded-2xl bg-white p-[16px] sm:p-6"
+        className="min-w-0 space-y-5 rounded-2xl bg-white p-[16px] sm:p-6 @max-[8rem]:px-[8px]"
       >
         <ThemePreview
           title={title}
