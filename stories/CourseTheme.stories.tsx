@@ -16,6 +16,8 @@ import { CourseNavigation } from "@/src/widgets/course";
 import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
+import styles from "./CourseTheme.module.css";
+
 const meta = {
   title: "Паттерны/Оформление курса",
   component: ThemePreview,
@@ -53,7 +55,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <ModalProvider>
-        <div className="min-h-screen bg-base-gray">
+        <div className={styles.shell + " min-h-screen bg-base-gray"}>
           <Header>
             <div className="flex min-w-0 items-center gap-[4px] min-[1280px]:gap-4">
               <HeaderNavigation role={2} pathname={path} />

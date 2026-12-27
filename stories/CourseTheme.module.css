@@ -1,0 +1,14 @@
+/* Match the fallback metrics emitted by next/font for Montserrat in src/app/layout.tsx. */
+@font-face {
+  font-family: "Course Theme Montserrat Fallback";
+  src: local(Arial);
+  ascent-override: 85.79%;
+  descent-override: 22.25%;
+  line-gap-override: 0%;
+  size-adjust: 112.83%;
+}
+
+.shell {
+  --ui-font: "Montserrat Variable", "Course Theme Montserrat Fallback";
+  font-family: var(--ui-font), system-ui, sans-serif;
+}
