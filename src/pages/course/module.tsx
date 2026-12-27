@@ -87,7 +87,9 @@ export async function ModulePage({ slug }: { slug: string[] }) {
       <ModuleSidebar
         module={moduleFromCourse}
         currentId={currentMaterial.id}
-        mediaLesson={isMediaLesson(currentMaterial)}
+        collapseManagement={
+          isMediaLesson(currentMaterial) || !!currentMaterial.has_tests
+        }
       />
 
       <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">

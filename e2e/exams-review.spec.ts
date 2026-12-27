@@ -1,11 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import { openLessonCreator } from "./exams-helpers";
 
 const materials = "**/teacher/courses/71/modules/72/materials";
 
 async function createTextLesson(page: Page) {
-  await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Создать урок" }).click();
+  await openLessonCreator(page);
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("Название урока").fill("Наблюдения");
   await dialog.getByText("Текстовый материал", { exact: true }).click();
@@ -109,9 +109,7 @@ test("Клавиатура входит в существующий текст �
   page,
 }) => {
   await page.goto("/api/exam-teacher");
-  await page
-    .getByRole("button", { name: "Редактировать материал" })
-    .press("Enter");
+  await page.getByRole("button", { name: "Редактировать тест" }).press("Enter");
   const dialog = page.getByRole("dialog");
   const handle = dialog.getByRole("button", { name: "Действия блока 1" });
   await handle.press("Enter");
@@ -375,4 +373,48 @@ test("Первое нажатие исправляет выбранную пла
   await expect(first).toContainText("Ваш ответ — Меркурий");
   await expect(first).toContainText("Балл за вопрос — 100%");
   await expect(page.getByText("67%", { exact: true })).toBeVisible();
+});
+
+test("У преподавателя правка теста видна сразу, после сохранения урок и редактор совпадают", async ({
+  page,
+}) => {
+  await page.goto("/api/exam-teacher");
+  const edit = page.getByRole("button", {
+    name: "Редактировать тест",
+    exact: true,
+  });
+  await expect(edit).toBeInViewport({ ratio: 1 });
+  await expect(edit).toHaveText("Редактировать тест");
+  await edit.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const option = dialog.getByRole("textbox", {
+    name: "Вариант ответа 1",
+    exact: true,
+  });
+  await expect(option).toHaveValue("Венера");
+  await option.fill("Марс");
+  await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
+  const saved = page
+    .getByRole("listitem")
+    .getByText("Тест сохранён", { exact: true });
+  await expect(saved).toBeVisible();
+  await expect(saved).toHaveCSS("color", "rgb(42, 42, 42)");
+  await expect(edit).toBeFocused();
+  const preview = page.getByRole("main").getByText("Марс", { exact: true });
+  await expect(preview).toBeVisible();
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Солнечная система" })
+    .click();
+  await expect(preview).toBeVisible();
+  await page.reload();
+  await expect(preview).toBeVisible();
+  await edit.click();
+  await expect(option).toHaveValue("Марс");
+  await page.goto("/api/exam-teacher");
+  await expect(
+    page.getByRole("main").getByText("Венера", { exact: true }),
+  ).toBeVisible();
+  await expect(preview).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 import { type Page } from "@playwright/test";
 import { test, expect, mockSession } from "./fixtures";
+import { openLessonCreator } from "./exams-helpers";
 
 const lesson = "/catalog/courses/71/72/73";
 const exam = lesson + "/74";
@@ -158,7 +159,7 @@ test("На закрытом тесте ученик видит историю и
 test("Преподаватель не видит вопросы ученика по прямой ссылке", async ({
   page,
 }) => {
-  await mockSession(page, 2, "documents-teacher");
+  await page.request.get("/api/exam-teacher", { maxRedirects: 0 });
   await page.goto(exam);
   await expect(
     page.getByRole("alert").filter({ hasText: "только ученикам" }),
@@ -166,7 +167,7 @@ test("Преподаватель не видит вопросы ученика �
   await expect(open(page)).toHaveCount(0);
   await page.getByRole("link", { name: "К уроку", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Редактировать материал" }),
+    page.getByRole("button", { name: "Редактировать тест" }),
   ).toBeVisible();
 });
 
@@ -206,7 +207,7 @@ test("У преподавателя доступные политики прив
   page,
 }) => {
   await page.goto("/api/exam-teacher");
-  const edit = page.getByRole("button", { name: "Редактировать материал" });
+  const edit = page.getByRole("button", { name: "Редактировать тест" });
   await edit.click();
   await page.getByRole("button", { name: "Настройки", exact: true }).click();
   const key = page.getByRole("combobox", { name: "Правильные ответы" });
@@ -556,7 +557,7 @@ test("У преподавателя все политики целиком от�
   page,
 }) => {
   await page.goto("/api/exam-teacher");
-  const edit = page.getByRole("button", { name: "Редактировать материал" });
+  const edit = page.getByRole("button", { name: "Редактировать тест" });
   const height = async (locator: ReturnType<Page["getByRole"]>) =>
     locator.evaluate((el) => el.getBoundingClientRect().height);
   await edit.click();
@@ -605,7 +606,7 @@ test("Шаги редактора сохраняют фокус при пере�
   page,
 }) => {
   await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Редактировать материал" }).click();
+  await page.getByRole("button", { name: "Редактировать тест" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Настройки", exact: true }).click();
   await dialog.getByRole("button", { name: "Далее" }).press("Enter");
@@ -625,7 +626,7 @@ test("Ошибки редактора связаны с полями и сним
   page,
 }) => {
   await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Редактировать материал" }).click();
+  await page.getByRole("button", { name: "Редактировать тест" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Настройки", exact: true }).click();
   for (const [name, button, corrected, error] of [
@@ -698,7 +699,7 @@ test("В редакторе вопроса доступны меню блока,
 }, info) => {
   const touch = info.project.use.hasTouch;
   await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Редактировать материал" }).click();
+  await page.getByRole("button", { name: "Редактировать тест" }).click();
   const dialog = page.getByRole("dialog");
   const button = (name: string) =>
     dialog.getByRole("button", { name, exact: true });
@@ -770,8 +771,7 @@ test("В редакторе вопроса доступны меню блока,
 test("Редактор урока сохраняет клавиатурный доступ к меню вставки блока", async ({
   page,
 }, info) => {
-  await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Создать урок" }).click();
+  await openLessonCreator(page);
   await page.getByPlaceholder("Название урока").fill("Телескоп");
   if (info.project.use.hasTouch) {
     const choices = page
@@ -1004,7 +1004,11 @@ test("Изменение вопроса проверяет роль, номер 
       { id: 76, content: "Меркурий", is_correct: true },
     ],
   };
-  const headers = { Authorization: "Bearer documents-teacher" };
+  await request.get("/api/exam-teacher", { maxRedirects: 0 });
+  const { cookies } = await request.storageState();
+  const teacher = cookies.find((cookie) => cookie.name === "access_token");
+  expect(teacher).toBeDefined();
+  const headers = { Authorization: "Bearer " + teacher!.value };
   const denied = await request.put(url, {
     headers: { Authorization: "Bearer access_token-test" },
     data,
@@ -1219,8 +1223,7 @@ test("Открытое меню вставки не сдвигает сохра�
       json: { ...data, id: 95, module_id: 72, files: [] },
     });
   });
-  await page.goto("/api/exam-teacher");
-  await page.getByRole("button", { name: "Создать урок" }).click();
+  await openLessonCreator(page);
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("Название урока").fill("Телескоп");
   await dialog.getByText("Текстовый материал", { exact: true }).click();

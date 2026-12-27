@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+
+// Server Components and browser requests share the access token, not the cookie jar.
+const teacherSessions = new Map();
 const moduleInfo = { id: 72, course_id: 71, title: "Астрономия", position: 1 };
 const rules = {
   max_attempts: 2,
@@ -66,15 +70,19 @@ export function examFixture(req, res, url, send) {
     ].includes(url)
   ) {
     const staff = url.endsWith("teacher");
+    const token = staff ? "exam-teacher-" + randomUUID() : "access_token-test";
+    if (staff) {
+      if (teacherSessions.size >= 100)
+        teacherSessions.delete(teacherSessions.keys().next().value);
+      teacherSessions.set("Bearer " + token, {});
+    }
     res.writeHead(302, {
       "Set-Cookie": [
-        "access_token=" + (staff ? "documents-teacher" : "access_token-test"),
+        "access_token=" + token,
         "refresh_token=refresh_token-test",
         "role=" + (staff ? 2 : 1),
         "exam=preview",
         "examHistory=; Max-Age=0",
-        "examQuestion=; Max-Age=0",
-        "examSettings=; Max-Age=0",
         "examClose=; Max-Age=0",
         "scenario=" + url.split("-").pop(),
       ].map((c) => c + "; Path=/; SameSite=Lax"),
@@ -101,13 +109,14 @@ export function examFixture(req, res, url, send) {
       updated_by: null,
       is_default: true,
     });
+  const session = teacherSessions.get(req.headers.authorization);
   if (
     url === "/api/users/profile" &&
-    req.headers.authorization === "Bearer exam-unavailable"
+    (session || req.headers.authorization === "Bearer exam-unavailable")
   )
     return reply({
       id: 1,
-      role_id: 1,
+      role_id: session ? 2 : 1,
       first_name: "Анна",
       last_name: "Лотова",
       email: "anna@example.test",
@@ -126,10 +135,13 @@ export function examFixture(req, res, url, send) {
   if (req.method === "GET" && (enrolled || managed)) {
     if (url === root && req.headers.authorization === "Bearer exam-unavailable")
       return reply({ detail: "Service unavailable" }, 503);
-    const token = enrolled ? "access_token-test" : "documents-teacher";
     if (!req.headers.authorization)
       return reply({ detail: "Not authenticated" }, 401);
-    if (req.headers.authorization !== "Bearer " + token)
+    if (
+      enrolled
+        ? req.headers.authorization !== "Bearer access_token-test"
+        : !session
+    )
       return reply({ detail: "Нет доступа" }, 403);
     if (url.endsWith("/materials/73"))
       return reply({
@@ -143,6 +155,7 @@ export function examFixture(req, res, url, send) {
       id: material.id,
       title: material.title,
       type: material.type,
+      has_tests: material.has_tests,
       position: material.position,
     };
     const progress = { completed_materials: 0, total_materials: 1 };
@@ -154,7 +167,6 @@ export function examFixture(req, res, url, send) {
             {
               ...lesson,
               is_completed: false,
-              has_tests: true,
               is_locked: false,
             },
           ],
@@ -185,24 +197,19 @@ export function examFixture(req, res, url, send) {
     });
   }
   if (url === edit || url.startsWith(edit + "/")) {
-    if (req.headers.authorization !== "Bearer documents-teacher")
-      return reply({ detail: "Нет доступа" }, 403);
+    if (!session) return reply({ detail: "Нет доступа" }, 403);
     const updateQuestion = url === edit + "/questions/75";
     if (url !== edit && !updateQuestion)
       return reply({ detail: "Question not found" }, 404);
-    const savedQuestion =
-      req.headers.cookie?.match(/examQuestion=([^;]+)/)?.[1];
-    const current = savedQuestion
-      ? JSON.parse(decodeURIComponent(savedQuestion))
-      : {
-          ...question,
-          test_id: 74,
-          options: question.options.map((o) => ({
-            ...o,
-            question_id: 75,
-            is_correct: o.id === 76,
-          })),
-        };
+    const current = session.question ?? {
+      ...question,
+      test_id: 74,
+      options: question.options.map((o) => ({
+        ...o,
+        question_id: 75,
+        is_correct: o.id === 76,
+      })),
+    };
     if (req.method === "PUT") {
       let data = "";
       req.on("data", (chunk) => {
@@ -249,18 +256,10 @@ export function examFixture(req, res, url, send) {
                 ...options?.find((item) => item.id === o.id),
               })),
             };
-            res.setHeader(
-              "Set-Cookie",
-              "examQuestion=" +
-                encodeURIComponent(JSON.stringify(updated)) +
-                "; Path=/",
-            );
+            session.question = updated;
             return reply(updated);
           }
-          res.setHeader(
-            "Set-Cookie",
-            "examSettings=" + encodeURIComponent(data) + "; Path=/",
-          );
+          session.settings = update;
           reply({ ...test, ...update });
         } catch {
           reply({ detail: "Некорректные настройки" }, 400);
@@ -270,10 +269,9 @@ export function examFixture(req, res, url, send) {
     }
     if (updateQuestion || req.method !== "GET")
       return reply({ detail: "Method not allowed" }, 405);
-    const saved = req.headers.cookie?.match(/examSettings=([^;]+)/)?.[1];
     return reply({
       ...test,
-      ...(saved ? JSON.parse(decodeURIComponent(saved)) : {}),
+      ...session.settings,
       status: "published",
       questions: [current],
     });

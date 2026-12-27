@@ -26,6 +26,7 @@ export const UpdateMaterial: React.FC<
     });
   }
 
+  const editTest = !!material.tests?.length && !material.text_content;
   const handleEdit = () => {
     if (homework && !material.text_content && !material.has_tests) {
       editDescription(homework);
@@ -36,7 +37,7 @@ export const UpdateMaterial: React.FC<
     const courseIdNum = Number.parseInt(courseId);
 
     // Сначала проверяем наличие теста — он может быть у материала любого типа
-    if (material.tests && material.tests.length > 0 && !material.text_content) {
+    if (editTest) {
       addModal({
         title: "Редактировать тест",
         fullScreen: true,
@@ -102,14 +103,14 @@ export const UpdateMaterial: React.FC<
       )}
       <Button
         ref={editButton}
-        aria-label="Редактировать материал"
+        aria-label={editTest ? undefined : "Редактировать материал"}
         className={material.has_tests ? "min-h-11 min-w-11" : undefined}
-        variant={media ? "secondary" : "ghost"}
-        size={media ? "default" : "small"}
+        variant={editTest || media ? "secondary" : "ghost"}
+        size={editTest || media ? "default" : "small"}
         onClick={handleEdit}
       >
         <Icon glyph="change" color="dark-gray" size="20" />
-        {media && "Редактировать"}
+        {editTest ? "Редактировать тест" : media && "Редактировать"}
       </Button>
     </>
   );

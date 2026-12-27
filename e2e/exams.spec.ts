@@ -31,9 +31,8 @@ test("Отказ в доступе", async ({ page }) => {
 });
 
 test("Преподаватель проверяет сроки и сохраняет правила", async ({ page }) => {
-  await mockSession(page, 2, "documents-teacher");
-  await page.goto("/catalog/courses/71/72/73");
-  await page.getByRole("button", { name: "Редактировать материал" }).click();
+  await page.goto("/api/exam-teacher");
+  await page.getByRole("button", { name: "Редактировать тест" }).click();
   await page.getByRole("button", { name: "Настройки", exact: true }).click();
   await page.getByLabel("Время на прохождение, мин").fill("");
   await page.getByLabel("Вопросов в варианте").fill("2");
@@ -66,7 +65,7 @@ test("Преподаватель проверяет сроки и сохраня
   expect(body.rules.closes_at).toBe(
     await page.evaluate(() => new Date("2033-01-10T10:00").toISOString()),
   );
-  const edit = page.getByRole("button", { name: "Редактировать материал" });
+  const edit = page.getByRole("button", { name: "Редактировать тест" });
   await expect(edit).toBeFocused();
   await edit.click();
   await page.getByRole("button", { name: "Настройки", exact: true }).click();
