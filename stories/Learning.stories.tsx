@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { within } from "storybook/test";
+import { TanstackQueryProvider } from "@/src/shared/context/tanstack";
 import { AuthProvider } from "@/src/shared/api/context/auth-context";
 import { MaterialCard } from "@/src/entity/material/ui/card";
 import { MaterialVideoViewer } from "@/src/entity/material/ui/content/content-viewers/video-viewer";
@@ -23,12 +25,18 @@ type Story = StoryObj<typeof meta>;
 export const GlobalNavigation: Story = {
   name: "Шапка",
   render: () => (
-    <AuthProvider>
-      <div className="relative min-h-24 [&>header]:absolute">
-        <Header />
-      </div>
-    </AuthProvider>
+    <TanstackQueryProvider>
+      <AuthProvider>
+        <div className="relative min-h-24 [&>header]:absolute">
+          <Header />
+        </div>
+      </AuthProvider>
+    </TanstackQueryProvider>
   ),
+  play: async ({ canvasElement }) => {
+    const header = await within(canvasElement).findByRole("banner");
+    await within(header).findByRole("link", { name: "Лотос" });
+  },
 };
 
 export const Outline: Story = {
