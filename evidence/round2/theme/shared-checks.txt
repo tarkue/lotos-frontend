@@ -1,0 +1,19 @@
+
+Running 12 tests using 1 worker
+
+
+[1/12] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 1
+[2/12] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 2
+[3/12] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 3
+[4/12] [desktop] › e2e/documents.spec.ts:226:1 › Ошибки скачивания и замены сохраняют старый ответ и файл
+[5/12] [desktop] › e2e/files.spec.ts:542:1 › Загруженная первой обложка защищена до сохранения и остаётся в настройках
+[6/12] [desktop] › e2e/files.spec.ts:623:1 › Форма обложки на границах сетки
+
+[7/12] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 1
+[8/12] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 2
+[9/12] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 3
+[10/12] [mobile] › e2e/documents.spec.ts:226:1 › Ошибки скачивания и замены сохраняют старый ответ и файл
+[11/12] [mobile] › e2e/files.spec.ts:542:1 › Загруженная первой обложка защищена до сохранения и остаётся в настройках
+[12/12] [mobile] › e2e/files.spec.ts:623:1 › Форма обложки на границах сетки
+  1 skipped
+  11 passed (37.6s)

@@ -1,0 +1,6 @@
+33519 32 clean {"before":523,"beforeY":408,"arrival":451,"titleY":-306,"searchBox":{"x":121,"y":-138,"width":0,"height":48},"back":523,"inputY":408}
+33519 32 discard {"before":523,"beforeY":408,"arrival":451,"titleY":-306,"searchBox":{"x":121,"y":-138,"width":0,"height":48},"back":523,"inputY":408}
+33519 32 save {"before":523,"beforeY":408,"arrival":451,"titleY":-306,"searchBox":{"x":121,"y":-138,"width":0,"height":48},"back":523,"inputY":408}
+33519 16 clean {"before":0,"beforeY":339,"arrival":0,"titleY":109,"searchBox":{"x":61,"y":217,"width":125.953125,"height":24},"back":0,"inputY":339}
+33519 16 discard {"before":0,"beforeY":339,"arrival":0,"titleY":109,"searchBox":{"x":61,"y":217,"width":125.953125,"height":24},"back":0,"inputY":339}
+33519 16 save {"before":0,"beforeY":339,"arrival":0,"titleY":109,"searchBox":{"x":61,"y":217,"width":125.953125,"height":24},"back":0,"inputY":339}

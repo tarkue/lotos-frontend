@@ -1,0 +1,71 @@
+
+Running 54 tests using 1 worker
+
+(node:70829) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[2/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[3/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[4/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[5/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[6/54] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[7/54] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[8/54] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[9/54] [desktop] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[10/54] [desktop] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[11/54] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[12/54] [desktop] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[13/54] [desktop] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[14/54] [desktop] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[15/54] [desktop] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[16/54] [desktop] › e2e/theme.spec.ts:648:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[17/54] [desktop] › e2e/theme.spec.ts:789:1 › При изменении фона видна причина недостаточного контраста акцента
+[18/54] [desktop] › e2e/theme.spec.ts:804:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[19/54] [desktop] › e2e/theme.spec.ts:843:1 › Поздний сброс обновляет форму без нового ввода
+[20/54] [desktop] › e2e/theme.spec.ts:867:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[21/54] [desktop] › e2e/theme.spec.ts:884:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[22/54] [desktop] › e2e/theme.spec.ts:913:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[23/54] [desktop] › e2e/theme.spec.ts:941:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[24/54] [desktop] › e2e/theme.spec.ts:977:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[25/54] [desktop] › e2e/theme.spec.ts:1035:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[26/54] [desktop] › e2e/theme.spec.ts:1090:1 › Список версий виден под шапкой при удвоенном размере текста
+(node:74302) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[27/54] [desktop] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:74689) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[28/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[29/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[30/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[31/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[32/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[33/54] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[34/54] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[35/54] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[36/54] [mobile] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[37/54] [mobile] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[38/54] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[39/54] [mobile] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[40/54] [mobile] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[41/54] [mobile] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[42/54] [mobile] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[43/54] [mobile] › e2e/theme.spec.ts:648:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[44/54] [mobile] › e2e/theme.spec.ts:789:1 › При изменении фона видна причина недостаточного контраста акцента
+[45/54] [mobile] › e2e/theme.spec.ts:804:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[46/54] [mobile] › e2e/theme.spec.ts:843:1 › Поздний сброс обновляет форму без нового ввода
+[47/54] [mobile] › e2e/theme.spec.ts:867:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[48/54] [mobile] › e2e/theme.spec.ts:884:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[49/54] [mobile] › e2e/theme.spec.ts:913:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[50/54] [mobile] › e2e/theme.spec.ts:941:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[51/54] [mobile] › e2e/theme.spec.ts:977:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[52/54] [mobile] › e2e/theme.spec.ts:1035:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[53/54] [mobile] › e2e/theme.spec.ts:1090:1 › Список версий виден под шапкой при удвоенном размере текста
+(node:77892) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[54/54] [mobile] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+  4 skipped
+  50 passed (55.8s)

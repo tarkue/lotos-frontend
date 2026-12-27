@@ -1,0 +1,11 @@
+  1) [mobile] › e2e/theme.spec.ts:1127:1 › Список версий виден под шапкой при удвоенном размере текста
+    Error: expect(locator).toBeFocused() failed
+    Locator:  getByRole('combobox', { name: 'Версия курса' })
+    Expected: focused
+    Received: inactive
+  2) [mobile] › e2e/theme.spec.ts:1195:3 › Настройки курса — подпись «Изменить» помещается при 32 px
+    Error: expect(received).toBeGreaterThan(expected)
+    Expected: > 0
+    Received:   -9
+  2 failed
+  4 passed (19.6s)

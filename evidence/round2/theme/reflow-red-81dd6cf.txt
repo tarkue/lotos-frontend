@@ -1,0 +1,39 @@
+  1) [desktop] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 305
+    Received: 307
+    Error: expect(received).toEqual(expected) // deep equality
+    -   "textAndArrow": true,
+    +   "textAndArrow": false,
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "Доступно 12 МиБ из 12 МиБ",
+    +   "Название курса",
+    +   "Описание курса",
+    +   "Изменить",
+    Error: Основной rest
+    -   "label": false,
+    +   "label": true,
+    Error: Основной focus
+    -   "label": false,
+    +   "label": true,
+  2) [mobile] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+    Error: expect(received).toEqual(expected) // deep equality
+    -   "textAndArrow": true,
+    +   "textAndArrow": false,
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: true
+    Received: false
+    Error: expect(received).toEqual(expected) // deep equality
+    +   "Название курса",
+    +   "Описание курса",
+  2 failed
+  2 passed (5.0s)

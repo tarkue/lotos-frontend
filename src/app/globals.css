@@ -48,6 +48,8 @@
   --media-control-hover-background: rgba(100, 100, 100, 0.25);
 
   --header-height: 73px;
+  /* Three touch targets share the narrow header with the 105px logo. */
+  --header-icon-size: clamp(44px, 2.75rem, 56px);
   --footer-height-and-padding: 151px;
 }
 

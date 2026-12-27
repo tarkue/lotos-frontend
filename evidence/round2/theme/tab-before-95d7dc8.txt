@@ -1,0 +1,29 @@
+Время в мс от начала трассы. Строки snapshot показывают время, изменённый фрагмент кнопки, наличие названия публикации в изменениях и длину фрагмента.
+before keft@4426 newPage  15645.921
+after keft@4426   15681.777
+before keft@4428 goto  15682.517
+snapshot 15683.373  false 64
+after keft@4428   15887.309
+snapshot 15901.688  false 8633
+before keft@4430 click  15902.516
+snapshot 15910.21  false 9866
+snapshot 15978.616 espace-normal px-[12px] focus:outline-2 focus:outline-offset-2 focus:outline-primary-hover","disabled":""},"Проверить черновик"]]]]]]],[[ false 15038
+after keft@4430   15990.424
+snapshot 15991.18  true 3788
+before keft@4432 click  15991.868
+snapshot 15992.395  false 1543
+snapshot 16027.7  false 1829
+after keft@4432   16033.144
+snapshot 16033.656  true 2123
+before keft@4434 focus  16034.096
+snapshot 16034.386  false 8
+after keft@4434   16036.239
+snapshot 16036.823  false 1814
+before keft@4436 keyboardPress Tab 16037.189
+snapshot 16037.572  false 8
+after keft@4436   16041.979
+snapshot 16042.55  false 1511
+before keft@4438 expect  16043.302
+snapshot 16043.765  false 1782
+after keft@4438   31045.235
+snapshot 31046.741  true 2885

@@ -1,0 +1,5 @@
+  1 interrupted
+    [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+  3 skipped
+  44 did not run
+  54 passed (2.8m)

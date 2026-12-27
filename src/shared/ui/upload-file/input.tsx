@@ -16,6 +16,8 @@ import { Icon } from "../icon";
 export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   onFilesChange?: (files: File[]) => void;
   onFilesSelected?: (files: File[]) => void;
+  /** A controlled form can own the error and clear it on reset. */
+  onFilesRejected?: (message: string) => void;
   accept?: string;
   multiple?: boolean;
   maxSize?: number;
@@ -30,6 +32,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       isValid,
       onFilesChange,
       onFilesSelected,
+      onFilesRejected,
       disabled,
       accept,
       multiple = true,
@@ -77,7 +80,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
         if (tooMany || validFiles.length !== newFiles.length) {
           // При отклонённой замене нельзя отправить предыдущий локальный файл.
           if (!multiple) setFiles([]);
-          return setError(
+          return (onFilesRejected ?? setError)(
             tooMany ? "Выберите один файл." : "Проверьте формат и размер файлов.",
           );
         }
@@ -93,7 +96,7 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
           return updatedFiles;
         });
       },
-      [disabled, multiple, onFilesSelected, validateFile],
+      [disabled, multiple, onFilesRejected, onFilesSelected, validateFile],
     );
 
     const removeFile = useCallback((index: number) => {

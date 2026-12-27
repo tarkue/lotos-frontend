@@ -1,0 +1,4 @@
+api/theme-demo?role=student 404 38.854772 http://127.0.0.1:3519/catalog/courses/919/settings/theme
+api/theme-demo?role=student&start=catalog 200 8.813344 http://127.0.0.1:3519/catalog/all?q=theme-demo
+api/theme-demo?start=catalog 200 0.564332 http://127.0.0.1:3519/catalog/all?q=theme-demo
+login 200 2.352324 http://127.0.0.1:3519/login

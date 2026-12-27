@@ -1,0 +1,33 @@
+> my-app@0.1.0 build-storybook
+> storybook build --output-dir /tmp/dec2-theme-sb.8OBNpJ --disable-telemetry
+┌  Building storybook v11.0.3
+▲  Vite [plugin builtin:vite-reporter]
+│  (!) Some chunks are larger than 500 kB after minification. Consider:
+│  - Using dynamic import() to code-split the application
+│  - Use build.rolldownOptions.output.codeSplitting to improve chunking:
+│  https://rolldown.rs/reference/OutputOptions.codeSplitting
+│  - Adjust chunk size limit for this warning via
+│  build.chunkSizeWarningLimit.
+▲  Vite [MODULE_LEVEL_DIRECTIVE] The semantics of the module level
+│  directive "use client" in "src/widgets/course/teacher-actions.tsx" may
+│  not be preserved when bundling.
+│  ╭─[ src/widgets/course/teacher-actions.tsx:1:1 ]
+│  │
+│  1 │ "use client";
+│  │ ──────┬──────
+│  │       ╰──────── module level directive may not be preserved
+│  │
+│  │ Help: For more information, see
+│  https://rolldown.rs/in-depth/directives#other-directives
+│  ───╯
+▲  Vite [COMMONJS_VARIABLE_IN_ESM] The CommonJS `exports` variable is
+│  treated as a global variable in an ECMAScript module and may not work
+│  as expected
+│  -  in node_modules/dashjs/dist/modern/esm/dash.all.min.js at
+│  269505..269512
+│  - This file is considered to be an ECMAScript module because of the
+│  `export` keyword here: in
+│  node_modules/dashjs/dist/modern/esm/dash.all.min.js at 967877..967883
+│  Vite ✓ built in 24.76s
+◇  Output directory: /tmp/dec2-theme-sb.8OBNpJ
+└  Storybook build completed successfully

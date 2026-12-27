@@ -32,6 +32,32 @@ export const Single: Story = {
     />
   ),
 };
+export const KeyboardFocus: Story = {
+  name: "Выбранная группа и фокус клавиатуры",
+  render: () => (
+    <Select
+      aria-label="Группа"
+      defaultValue={groups[0]}
+      options={[...groups, { label: "РИ-34 (набор закрыт)", value: "34" }]}
+      isOptionDisabled={(option) => option.value === "34"}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvas.getByRole("combobox", { name: "Группа" });
+    field.focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    const selected = await canvas.findByRole("option", { name: "РИ-32" });
+    const active = canvas.getByRole("option", { name: "РИ-33" });
+    const closed = canvas.getByRole("option", { name: /набор закрыт/ });
+    await expect(selected).toHaveStyle({ fontWeight: "600" });
+    await expect(active).toHaveStyle({ outlineStyle: "solid" });
+    await expect(closed).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(closed);
+    await expect(field).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
 export const Multiple: Story = {
   name: "Несколько вариантов",
   render: () => (

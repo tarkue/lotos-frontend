@@ -1,0 +1,197 @@
+
+Running 168 tests using 1 worker
+
+(node:10416) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[2/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[3/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[4/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[5/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[6/168] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[7/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, student-pages
+[8/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, expired
+[9/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, catalog-401
+[10/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, refresh
+[11/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, student-pages
+[12/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, expired
+[13/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, catalog-401
+[14/168] [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, refresh
+[15/168] [desktop] › e2e/catalog-session.spec.ts:112:1 › 401 без refresh направляет на вход до запуска клиента
+[16/168] [desktop] › e2e/catalog-session.spec.ts:125:1 › При отказе и сбое каталога не показываем пустой список или форму входа
+[17/168] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[18/168] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[19/168] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[20/168] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[21/168] [desktop] › e2e/course-ssr.spec.ts:16:5 › Карточка курса без JS, роль 1 › Название и описание видны в серверном ответе
+[22/168] [desktop] › e2e/course-ssr.spec.ts:46:3 › Карточка до и после загрузки JS, роль 1
+[23/168] [desktop] › e2e/course-ssr.spec.ts:16:5 › Карточка курса без JS, роль 2 › Название и описание видны в серверном ответе
+[24/168] [desktop] › e2e/course-ssr.spec.ts:46:3 › Карточка до и после загрузки JS, роль 2
+[25/168] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[26/168] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[27/168] [desktop] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[28/168] [desktop] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[29/168] [desktop] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — неизвестный адрес
+[30/168] [desktop] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — нет доступа
+[31/168] [desktop] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[32/168] [desktop] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[33/168] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[34/168] [desktop] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[35/168] [desktop] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[36/168] [desktop] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[37/168] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[38/168] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[39/168] [desktop] › e2e/theme-preview.spec.ts:37:3 › Предпросмотр и курс ученика — один логотип и перенос названия при 16 px
+[40/168] [desktop] › e2e/theme-preview.spec.ts:37:3 › Предпросмотр и курс ученика — один логотип и перенос названия при 32 px
+[41/168] [desktop] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[42/168] [desktop] › e2e/theme.spec.ts:161:1 › Восстановление только в черновик с повторной проверкой после конфликта
+[43/168] [desktop] › e2e/theme.spec.ts:200:1 › Отказ в записи сохраняет ввод
+[44/168] [desktop] › e2e/theme.spec.ts:214:1 › Ученик не получает редактор
+[45/168] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[46/168] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[47/168] [desktop] › e2e/theme.spec.ts:258:1 › Тариф без истории и повтор после ошибки чтения
+[48/168] [desktop] › e2e/theme.spec.ts:277:1 › Оформление видно на странице курса
+[49/168] [desktop] › e2e/theme.spec.ts:295:1 › Повреждённый логотип не загружается
+[50/168] [desktop] › e2e/theme.spec.ts:313:1 › Для создания черновика требуется отдельное действие
+[51/168] [desktop] › e2e/theme.spec.ts:339:1 › Отказ при прикреплении логотипа не удаляет его
+[52/168] [desktop] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+[53/168] [desktop] › e2e/theme.spec.ts:400:1 › Неизвестный курс не предлагает создание черновика
+[54/168] [desktop] › e2e/theme.spec.ts:413:1 › Из каталога в настройки и обратно через меню курса
+[55/168] [desktop] › e2e/theme.spec.ts:434:1 › Неверный цвет не сдвигает поле, подсказка остаётся в окне
+[56/168] [desktop] › e2e/theme.spec.ts:458:1 › Контраст по границе API и читаемое превью при ошибке
+[57/168] [desktop] › e2e/theme.spec.ts:487:1 › Отмена сброса возвращает фокус, отказ сохраняет локальные изменения
+[58/168] [desktop] › e2e/theme.spec.ts:516:1 › Отказ чтения не открывает историю и форму, можно вернуться к курсу
+[59/168] [desktop] › e2e/theme.spec.ts:533:1 › Отказ чужому преподавателю и некорректный адрес
+[60/168] [desktop] › e2e/theme.spec.ts:552:1 › Администратор меняет тему при пустой истории
+[61/168] [desktop] › e2e/theme.spec.ts:564:1 › История после отказа сохраняет выбор и не объявляет успех
+[62/168] [desktop] › e2e/theme.spec.ts:584:1 › Без переполнения на семи ширинах и при смене контраста системы
+[63/168] [desktop] › e2e/theme.spec.ts:660:1 › Отмена из шапки возвращает фокус, ошибка при выходе видна рядом с повтором
+[64/168] [desktop] › e2e/theme.spec.ts:685:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[65/168] [desktop] › e2e/theme.spec.ts:756:1 › После выхода из оформления сброс недоступен
+[66/168] [desktop] › e2e/theme.spec.ts:777:1 › Поздний ответ сохранения не удаляет более свежий ввод
+[67/168] [desktop] › e2e/theme.spec.ts:798:1 › Поздние ответы не закрывают список и не прокручивают активное поле
+[68/168] [desktop] › e2e/theme.spec.ts:826:1 › При изменении фона видна причина недостаточного контраста акцента
+[69/168] [desktop] › e2e/theme.spec.ts:841:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[70/168] [desktop] › e2e/theme.spec.ts:880:1 › Поздний сброс обновляет форму без нового ввода
+[71/168] [desktop] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[72/168] [desktop] › e2e/theme.spec.ts:921:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[73/168] [desktop] › e2e/theme.spec.ts:950:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[74/168] [desktop] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[75/168] [desktop] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[76/168] [desktop] › e2e/theme.spec.ts:1072:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[77/168] [desktop] › e2e/theme.spec.ts:1127:1 › Список версий виден под шапкой при удвоенном размере текста
+[78/168] [desktop] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 16 px
+[79/168] [desktop] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 32 px
+(node:26009) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[80/168] [desktop] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:26266) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[81/168] [desktop] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 16 px
+[82/168] [desktop] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+(node:26634) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[83/168] [desktop] › e2e/theme-reset.spec.ts:12:3 › Сброс при 16 px — прочитать последствия, отменить и подтвердить
+[84/168] [desktop] › e2e/theme-reset.spec.ts:12:3 › Сброс при 32 px — прочитать последствия, отменить и подтвердить
+(node:27243) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[85/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[86/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[87/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[88/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[89/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[90/168] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[91/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, student-pages
+[92/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, expired
+[93/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, catalog-401
+[94/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, refresh
+[95/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, student-pages
+[96/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, expired
+[97/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, catalog-401
+[98/168] [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — переход из 404, refresh
+[99/168] [mobile] › e2e/catalog-session.spec.ts:112:1 › 401 без refresh направляет на вход до запуска клиента
+[100/168] [mobile] › e2e/catalog-session.spec.ts:125:1 › При отказе и сбое каталога не показываем пустой список или форму входа
+[101/168] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[102/168] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[103/168] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[104/168] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[105/168] [mobile] › e2e/course-ssr.spec.ts:16:5 › Карточка курса без JS, роль 1 › Название и описание видны в серверном ответе
+[106/168] [mobile] › e2e/course-ssr.spec.ts:46:3 › Карточка до и после загрузки JS, роль 1
+[107/168] [mobile] › e2e/course-ssr.spec.ts:16:5 › Карточка курса без JS, роль 2 › Название и описание видны в серверном ответе
+[108/168] [mobile] › e2e/course-ssr.spec.ts:46:3 › Карточка до и после загрузки JS, роль 2
+[109/168] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[110/168] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[111/168] [mobile] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[112/168] [mobile] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[113/168] [mobile] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — неизвестный адрес
+[114/168] [mobile] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — нет доступа
+[115/168] [mobile] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[116/168] [mobile] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[117/168] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[118/168] [mobile] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[119/168] [mobile] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[120/168] [mobile] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[121/168] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[122/168] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[123/168] [mobile] › e2e/theme-preview.spec.ts:37:3 › Предпросмотр и курс ученика — один логотип и перенос названия при 16 px
+[124/168] [mobile] › e2e/theme-preview.spec.ts:37:3 › Предпросмотр и курс ученика — один логотип и перенос названия при 32 px
+[125/168] [mobile] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[126/168] [mobile] › e2e/theme.spec.ts:161:1 › Восстановление только в черновик с повторной проверкой после конфликта
+[127/168] [mobile] › e2e/theme.spec.ts:200:1 › Отказ в записи сохраняет ввод
+[128/168] [mobile] › e2e/theme.spec.ts:214:1 › Ученик не получает редактор
+[129/168] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[130/168] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[131/168] [mobile] › e2e/theme.spec.ts:258:1 › Тариф без истории и повтор после ошибки чтения
+[132/168] [mobile] › e2e/theme.spec.ts:277:1 › Оформление видно на странице курса
+[133/168] [mobile] › e2e/theme.spec.ts:295:1 › Повреждённый логотип не загружается
+[134/168] [mobile] › e2e/theme.spec.ts:313:1 › Для создания черновика требуется отдельное действие
+[135/168] [mobile] › e2e/theme.spec.ts:339:1 › Отказ при прикреплении логотипа не удаляет его
+[136/168] [mobile] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+[137/168] [mobile] › e2e/theme.spec.ts:400:1 › Неизвестный курс не предлагает создание черновика
+[138/168] [mobile] › e2e/theme.spec.ts:413:1 › Из каталога в настройки и обратно через меню курса
+[139/168] [mobile] › e2e/theme.spec.ts:434:1 › Неверный цвет не сдвигает поле, подсказка остаётся в окне
+[140/168] [mobile] › e2e/theme.spec.ts:458:1 › Контраст по границе API и читаемое превью при ошибке
+[141/168] [mobile] › e2e/theme.spec.ts:487:1 › Отмена сброса возвращает фокус, отказ сохраняет локальные изменения
+[142/168] [mobile] › e2e/theme.spec.ts:516:1 › Отказ чтения не открывает историю и форму, можно вернуться к курсу
+[143/168] [mobile] › e2e/theme.spec.ts:533:1 › Отказ чужому преподавателю и некорректный адрес
+[144/168] [mobile] › e2e/theme.spec.ts:552:1 › Администратор меняет тему при пустой истории
+[145/168] [mobile] › e2e/theme.spec.ts:564:1 › История после отказа сохраняет выбор и не объявляет успех
+[146/168] [mobile] › e2e/theme.spec.ts:584:1 › Без переполнения на семи ширинах и при смене контраста системы
+[147/168] [mobile] › e2e/theme.spec.ts:660:1 › Отмена из шапки возвращает фокус, ошибка при выходе видна рядом с повтором
+[148/168] [mobile] › e2e/theme.spec.ts:685:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[149/168] [mobile] › e2e/theme.spec.ts:756:1 › После выхода из оформления сброс недоступен
+[150/168] [mobile] › e2e/theme.spec.ts:777:1 › Поздний ответ сохранения не удаляет более свежий ввод
+[151/168] [mobile] › e2e/theme.spec.ts:798:1 › Поздние ответы не закрывают список и не прокручивают активное поле
+[152/168] [mobile] › e2e/theme.spec.ts:826:1 › При изменении фона видна причина недостаточного контраста акцента
+[153/168] [mobile] › e2e/theme.spec.ts:841:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[154/168] [mobile] › e2e/theme.spec.ts:880:1 › Поздний сброс обновляет форму без нового ввода
+[155/168] [mobile] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[156/168] [mobile] › e2e/theme.spec.ts:921:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[157/168] [mobile] › e2e/theme.spec.ts:950:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[158/168] [mobile] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[159/168] [mobile] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[160/168] [mobile] › e2e/theme.spec.ts:1072:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[161/168] [mobile] › e2e/theme.spec.ts:1127:1 › Список версий виден под шапкой при удвоенном размере текста
+[162/168] [mobile] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 16 px
+[163/168] [mobile] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 32 px
+(node:42942) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[164/168] [mobile] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:43049) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[165/168] [mobile] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 16 px
+[166/168] [mobile] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+(node:43678) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[167/168] [mobile] › e2e/theme-reset.spec.ts:12:3 › Сброс при 16 px — прочитать последствия, отменить и подтвердить
+[168/168] [mobile] › e2e/theme-reset.spec.ts:12:3 › Сброс при 32 px — прочитать последствия, отменить и подтвердить
+  4 skipped
+  164 passed (3.8m)

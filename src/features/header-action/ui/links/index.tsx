@@ -17,7 +17,10 @@ export function HeaderNavigation({
   const desktopNav = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const desktop = matchMedia("(min-width: 1160px)");
+    const desktop = new ResizeObserver(() => {
+      if (desktopNav.current?.getClientRects().length && menu.current)
+        menu.current.open = false;
+    });
     const close = (event: Event) => {
       if (
         menu.current &&
@@ -27,10 +30,10 @@ export function HeaderNavigation({
       )
         menu.current.open = false;
     };
-    desktop.addEventListener("change", close);
+    if (desktopNav.current) desktop.observe(desktopNav.current);
     document.addEventListener("pointerdown", close);
     return () => {
-      desktop.removeEventListener("change", close);
+      desktop.disconnect();
       document.removeEventListener("pointerdown", close);
     };
   }, []);
@@ -59,7 +62,7 @@ export function HeaderNavigation({
   ));
   return (
     <div
-      className="min-w-0"
+      className="min-w-0 max-[1160px]:shrink-0"
       onBlurCapture={(event) => {
         // When CSS hides the focused navigation, move focus to its visible equivalent.
         if (event.relatedTarget || event.target.getClientRects().length) return;
@@ -74,17 +77,19 @@ export function HeaderNavigation({
           menu.current?.querySelector("summary")?.focus();
       }}
     >
+      {/* At 16px, 68rem leaves room at 1160px for two 24px insets and a scrollbar.
+          A container query also tracks changes to the root font size. */}
       <nav
         aria-label="Основное меню"
         ref={desktopNav}
-        className="hidden min-[1160px]:flex gap-1"
+        className="hidden min-[1160px]:@min-[68rem]/header:flex gap-1 [&>a]:min-h-[44px] [&>a]:py-[8px]"
       >
         {links}
       </nav>
       <details
         ref={menu}
         key={pathname}
-        className="min-[1160px]:hidden"
+        className="min-[1160px]:@min-[68rem]/header:hidden"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget))
             e.currentTarget.open = false;
@@ -98,7 +103,7 @@ export function HeaderNavigation({
       >
         <summary
           aria-label="Меню"
-          className="cursor-pointer list-none rounded-lg p-2.5 hover:bg-base-raised focus-visible:outline-primary-hover"
+          className="grid size-(--header-icon-size) cursor-pointer list-none place-items-center rounded-lg hover:bg-base-raised focus-visible:outline-primary-hover"
         >
           <Menu aria-hidden />
         </summary>
@@ -110,7 +115,7 @@ export function HeaderNavigation({
               menu.current.querySelector("summary")?.focus();
             }
           }}
-          className="fixed right-3 w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2"
+          className="fixed right-[12px] w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2 [&>a]:shrink-0 [&>a]:whitespace-normal [&>a]:wrap-anywhere"
         >
           {links}
         </nav>
