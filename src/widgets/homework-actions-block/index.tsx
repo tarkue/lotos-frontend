@@ -14,15 +14,17 @@ import {
   type HomeworkSubmissionResponseDTO,
 } from "@/src/shared/api/exports";
 import { useAuth } from "@/src/shared/api/context/auth-context";
+import { tokenStorage } from "@/src/shared/api/utils/cookie-store";
 import { Button } from "@/src/shared/ui/button";
 import { cn } from "@/src/shared/libs/utils";
 
 export function LessonAssignments({ children }: { children: ReactNode }) {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   if (isAuthenticated === false) return null;
+  // Resolving the profile must not remount a submission form or request a second Lumi ticket.
   return (
     <div
-      key={user?.id}
+      key={tokenStorage.getSessionId()}
       className="mb-5 grid min-w-0 gap-6 divide-y divide-base-border [&>section:not(:last-child)]:pb-6"
     >
       {children}

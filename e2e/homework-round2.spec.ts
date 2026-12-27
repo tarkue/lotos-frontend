@@ -901,3 +901,47 @@ for (const role of ["retry", "review"]) {
     },
   );
 }
+
+for (const [lesson, request] of [
+  ["lumi", "**/h5p/courses/912/homework/94/player-session"],
+  ["review", "**/homework/94/submissions?*"],
+] as const) {
+  test(
+    "Поздний ответ профиля сохраняет ошибку и фокус без автоповтора — " +
+      lesson,
+    async ({ page }) => {
+      let finishProfile!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        finishProfile = resolve;
+      });
+      await page.route("**/api/users/profile", async (route) => {
+        await pending;
+        await route.continue();
+      });
+      let calls = 0;
+      await page.route(request, (route) => {
+        calls++;
+        return route.fulfill({ status: 403, json: { detail: "Forbidden" } });
+      });
+      const retry = page
+        .getByRole("main")
+        .getByRole("button", { name: "Повторить" });
+      try {
+        await page.goto("/api/homework-" + lesson, {
+          waitUntil: "domcontentloaded",
+        });
+        await retry.focus();
+        await expect(retry).toBeFocused();
+      } finally {
+        finishProfile();
+      }
+      await expect(
+        page.getByRole("link", { name: "Мой профиль" }),
+      ).toBeVisible();
+      await expect(retry).toBeFocused({ timeout: 2000 });
+      expect(calls).toBe(1);
+      await retry.press("Enter");
+      await expect.poll(() => calls).toBe(2);
+    },
+  );
+}
