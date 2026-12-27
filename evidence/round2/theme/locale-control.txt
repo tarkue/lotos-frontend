@@ -1,0 +1,9 @@
+Reset en 320×640, 32 px ["Сбросит","ь тему?"]
+Manager en 0 Reset document en root {"language":null,"inherited":false,"inner":null}
+Manager en 1 Editor document en root {"language":null,"inherited":false,"inner":null}
+Manager en 2 Reset document en root {"language":null,"inherited":false,"inner":null}
+Reset ru 320×640, 32 px ["Сброс","ить ","тему?"]
+Manager en 0 Reset document ru root {"language":null,"inherited":true,"inner":null}
+Manager en 1 Editor document ru root {"language":null,"inherited":true,"inner":null}
+Manager en 2 Explicit English document ru root {"language":"en-GB","inherited":false,"inner":"de"}
+Manager en 3 Reset document ru root {"language":null,"inherited":true,"inner":null}

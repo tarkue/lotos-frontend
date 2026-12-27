@@ -1,0 +1,8 @@
+ GET /catalog/courses/919/settings/about 200 in 5.3s (compile: 244ms, proxy.ts: 92ms, render: 5.0s)
+ ○ Compiling /notifications ...
+ GET /notifications 200 in 17.8s (compile: 16.9s, render: 936ms)
+ GET /catalog/courses/919/settings/theme 200 in 2.9s (compile: 323ms, proxy.ts: 213ms, render: 2.4s)
+ GET /catalog/courses/919/settings/about 200 in 2.9s (compile: 192ms, proxy.ts: 36ms, render: 2.7s)
+ GET /notifications 200 in 510ms (compile: 60ms, render: 450ms)
+ ○ Compiling /profile ...
+ GET /no-such-page 404 in 5.5s (compile: 2.3s, render: 3.2s)

@@ -1,0 +1,10 @@
+before-actions-43519-320-32 focus, expanded, inputmode, initial Y, current Y [ 'BODY', 'false', 'none' ] 3035 3075
+before-actions-43519-320-32 {"container":[84,236,152,88],"form":[84,236,152,1308],"button":[84,236,152,88],"text":[75.015625,245,169.984375,39],"font":"32px","buttons":["Изменить"],"body":320}
+before-actions-43519-320-16 {"container":[42,278,236,44],"form":[42,278,236,444],"button":[42,167,125,44],"text":[62,147,85,19],"font":"16px","buttons":["Изменить"],"body":320}
+before-actions-43519-1440-16 {"container":[373,1400,1027,44],"form":[373,1400,1027,424],"button":[373,498,125,44],"text":[393,478,85,19],"font":"16px","buttons":["Изменить"],"body":1440}
+before-actions-43519-1440-32 {"container":[413,1360,947,88],"form":[413,1360,947,820],"button":[413,662.984375,249.984375,88],"text":[453,622.984375,169.984375,39],"font":"32px","buttons":["Изменить"],"body":1440}
+before-actions-3519-320-32 focus, expanded, inputmode, initial Y, current Y [ 'BODY', 'false', 'none' ] 3035 3075
+before-actions-3519-320-32 {"container":[84,236,152,88],"form":[84,236,152,1308],"button":[84,236,152,88],"text":[75.015625,245,169.984375,39],"font":"32px","buttons":["Изменить"],"body":320}
+before-actions-3519-320-16 {"container":[42,278,236,44],"form":[42,278,236,444],"button":[42,167,125,44],"text":[62,147,85,19],"font":"16px","buttons":["Изменить"],"body":320}
+before-actions-3519-1440-16 {"container":[373,1400,1027,44],"form":[373,1400,1027,424],"button":[373,498,125,44],"text":[393,478,85,19],"font":"16px","buttons":["Изменить"],"body":1440}
+before-actions-3519-1440-32 {"container":[413,1360,947,88],"form":[413,1360,947,820],"button":[413,662.984375,249.984375,88],"text":[453,622.984375,169.984375,39],"font":"32px","buttons":["Изменить"],"body":1440}

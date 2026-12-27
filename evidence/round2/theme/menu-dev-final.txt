@@ -1,0 +1,44 @@
+
+Running 14 tests using 1 worker
+
+(node:96123) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/14] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+menu-dev-theme-900-tab 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+menu-dev-theme-900-escape 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+[2/14] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+menu-dev-versions-900-tab 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+menu-dev-versions-900-escape 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+[3/14] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+menu-dev-theme-640-tab 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+menu-dev-theme-640-escape 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+[4/14] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+menu-dev-versions-640-tab 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+menu-dev-versions-640-escape 73 {"top":77,"bottom":129,"visible":true,"y":0}
+
+[5/14] [desktop] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[6/14] [desktop] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[7/14] [desktop] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+(node:97681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[8/14] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[9/14] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[10/14] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[11/14] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[12/14] [mobile] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[13/14] [mobile] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[14/14] [mobile] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+  14 passed (10.3s)

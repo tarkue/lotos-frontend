@@ -1,0 +1,2 @@
+320 keyboard, disabled, hover, click, multiple OK
+1440 keyboard, disabled, hover, click, multiple OK

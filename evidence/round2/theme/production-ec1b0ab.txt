@@ -1,0 +1,111 @@
+
+Running 82 tests using 1 worker
+
+(node:33203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[2/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[3/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[4/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[5/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[6/82] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[7/82] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[8/82] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[9/82] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[10/82] [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[11/82] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[12/82] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[13/82] [desktop] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[14/82] [desktop] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[15/82] [desktop] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[16/82] [desktop] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[17/82] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[18/82] [desktop] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[19/82] [desktop] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[20/82] [desktop] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[21/82] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[22/82] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[23/82] [desktop] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[24/82] [desktop] › e2e/theme.spec.ts:685:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[25/82] [desktop] › e2e/theme.spec.ts:826:1 › При изменении фона видна причина недостаточного контраста акцента
+[26/82] [desktop] › e2e/theme.spec.ts:841:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[27/82] [desktop] › e2e/theme.spec.ts:880:1 › Поздний сброс обновляет форму без нового ввода
+[28/82] [desktop] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[29/82] [desktop] › e2e/theme.spec.ts:921:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[30/82] [desktop] › e2e/theme.spec.ts:950:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[31/82] [desktop] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[32/82] [desktop] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[33/82] [desktop] › e2e/theme.spec.ts:1072:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[34/82] [desktop] › e2e/theme.spec.ts:1127:1 › Список версий виден под шапкой при удвоенном размере текста
+[35/82] [desktop] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 16 px
+[36/82] [desktop] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 32 px
+(node:35836) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[37/82] [desktop] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:35970) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[38/82] [desktop] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 16 px
+[39/82] [desktop] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+(node:36127) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[40/82] [desktop] › e2e/theme-reset.spec.ts:12:3 › Сброс при 16 px — прочитать последствия, отменить и подтвердить
+[41/82] [desktop] › e2e/theme-reset.spec.ts:12:3 › Сброс при 32 px — прочитать последствия, отменить и подтвердить
+(node:36283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[42/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[43/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[44/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[45/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[46/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[47/82] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[48/82] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+[49/82] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×900
+[50/82] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×640
+[51/82] [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Версии курса — фокус меню под шапкой на 768×640
+[52/82] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[53/82] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[54/82] [mobile] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[55/82] [mobile] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[56/82] [mobile] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[57/82] [mobile] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[58/82] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[59/82] [mobile] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[60/82] [mobile] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[61/82] [mobile] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[62/82] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[63/82] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[64/82] [mobile] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[65/82] [mobile] › e2e/theme.spec.ts:685:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[66/82] [mobile] › e2e/theme.spec.ts:826:1 › При изменении фона видна причина недостаточного контраста акцента
+[67/82] [mobile] › e2e/theme.spec.ts:841:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[68/82] [mobile] › e2e/theme.spec.ts:880:1 › Поздний сброс обновляет форму без нового ввода
+[69/82] [mobile] › e2e/theme.spec.ts:904:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[70/82] [mobile] › e2e/theme.spec.ts:921:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[71/82] [mobile] › e2e/theme.spec.ts:950:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[72/82] [mobile] › e2e/theme.spec.ts:978:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[73/82] [mobile] › e2e/theme.spec.ts:1014:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[74/82] [mobile] › e2e/theme.spec.ts:1072:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[75/82] [mobile] › e2e/theme.spec.ts:1127:1 › Список версий виден под шапкой при удвоенном размере текста
+[76/82] [mobile] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 16 px
+[77/82] [mobile] › e2e/theme.spec.ts:1200:3 › Настройки курса — подпись «Изменить» помещается при 32 px
+(node:38543) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[78/82] [mobile] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:38583) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[79/82] [mobile] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 16 px
+[80/82] [mobile] › e2e/theme-reflow.spec.ts:11:3 › Переход к палитре на 320 px — все подписи при 32 px
+(node:38623) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[81/82] [mobile] › e2e/theme-reset.spec.ts:12:3 › Сброс при 16 px — прочитать последствия, отменить и подтвердить
+[82/82] [mobile] › e2e/theme-reset.spec.ts:12:3 › Сброс при 32 px — прочитать последствия, отменить и подтвердить
+  4 skipped
+  78 passed (2.3m)

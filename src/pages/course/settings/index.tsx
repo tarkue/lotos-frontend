@@ -5,7 +5,7 @@ import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
 import { Typography } from "@/src/shared/ui/typography";
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { SettingsNotFound } from "./not-found";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { TeacherCourseActions } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
@@ -20,7 +20,7 @@ export async function fetchCourse(slug: string) {
   const cookieStore = await cookies();
 
   if (!Number.isInteger(Number.parseInt(slug))) {
-    notFound();
+    return null;
   }
 
   const courseId = Number.parseInt(slug);
@@ -30,11 +30,11 @@ export async function fetchCourse(slug: string) {
     return await roleSwitcher(role, {
       teacher: async () => await sfwr(api.teacher.getCourse, courseId),
       admin: async () => await sfwr(api.teacher.getCourse, courseId),
-      student: () => notFound(),
-      unauthorized: () => notFound(),
+      student: () => null,
+      unauthorized: () => null,
     });
   } catch {
-    notFound();
+    return null;
   }
 }
 
@@ -108,6 +108,7 @@ export default async function CourseSettingsPage({
   } = searchParams;
 
   const course = await fetchCourse(slug);
+  if (!course) return <SettingsNotFound />;
   const teachers = await fetchAllTeachersOnCourse(
     course,
     teachers_q,
@@ -133,11 +134,11 @@ export default async function CourseSettingsPage({
         <TeacherCourseActions course={course} />
       </SidebarPortal>
       <div className="flex flex-col gap-9 w-full mt-9">
-        <div className="flex flex-col gap-4 w-full">
+        <div className="@container flex flex-col gap-4 w-full">
           <Typography.Heading className="w-full">Настройки</Typography.Heading>
-          <div className="w-full min-h-full flex flex-col bg-white p-6 rounded-2xl">
+          <div className="w-full min-h-full flex flex-col bg-white p-6 max-sm:px-[16px] @max-[8rem]:px-[8px] rounded-2xl">
             <Link
-              className="mb-4 py-3 text-primary hover:underline"
+              className="mb-4 w-fit max-w-full scroll-mt-[calc(var(--header-height)+8px)] rounded py-3 [overflow-wrap:anywhere] @max-[8rem]:tracking-tight text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
               href={`/catalog/courses/${course.id}/settings/theme`}
             >
               Оформление курса →

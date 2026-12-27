@@ -109,7 +109,7 @@ export const HeaderAction = () => {
     </>
   );
   return (
-    <div className="flex min-w-0 items-center gap-1 min-[1280px]:gap-4">
+    <div className="flex min-w-0 items-center gap-[4px] min-[1280px]:gap-4">
       {pathname === Endpoint.LOGIN ? (
         <Suspense fallback={<HeaderNavigation pathname={pathname} />}>
           <LoginHeader>{actions}</LoginHeader>

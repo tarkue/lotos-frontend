@@ -22,3 +22,19 @@ export function ink(color: string) {
     ? "#000000"
     : "#FFFFFF";
 }
+
+export const labels = {
+  primary: "Основной",
+  background: "Фон",
+  accent: "Акцент",
+};
+export const keys = Object.keys(labels) as (keyof Palette)[];
+
+export function colorError(palette: Palette, key: keyof Palette) {
+  if (!hex.test(palette[key])) return "Введите HEX, например #1D4ED8";
+  if (key === "background" || !hex.test(palette.background)) return "";
+  const ratio = contrast(palette[key], palette.background);
+  if (ratio >= 4.5) return "";
+  const value = (Math.floor(ratio * 100) / 100).toLocaleString("ru-RU");
+  return `Контраст с фоном ${value}:1. Нужно не менее 4,5:1.`;
+}

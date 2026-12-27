@@ -1,0 +1,68 @@
+{
+  port: 3519,
+  classic: true,
+  standard: 32,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [
+    "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patche"
+  ],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 3519,
+  classic: true,
+  standard: 16,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 43519,
+  classic: true,
+  standard: 32,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 43519,
+  classic: true,
+  standard: 16,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 3519,
+  classic: false,
+  standard: 32,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 3519,
+  classic: false,
+  standard: 16,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [
+    "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patche"
+  ],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 43519,
+  classic: false,
+  standard: 32,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}
+{
+  port: 43519,
+  classic: false,
+  standard: 16,
+  result: [ [ 'cold', true, true ], [ 'reload', true, true ] ],
+  issues: [],
+  missing: [ '404 /api/notifications/unread-count' ]
+}

@@ -1,0 +1,28 @@
+menu-before-prod-theme-900-tab 73 {"top":-1,"bottom":45,"visible":false,"y":81}
+menu-before-prod-theme-900-escape 73 {"top":-1,"bottom":45,"visible":false,"y":81}
+  1) [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+    Expected: >= 73
+    Received:    -1
+    Expected: true
+    Received: false
+    Expected: >= 73
+    Received:    -1
+    Expected: true
+    Received: false
+menu-before-prod-versions-900-tab 73 {"top":80,"bottom":126,"visible":true,"y":0}
+menu-before-prod-versions-900-escape 73 {"top":80,"bottom":126,"visible":true,"y":0}
+menu-before-prod-theme-640-tab 73 {"top":80,"bottom":126,"visible":true,"y":0}
+menu-before-prod-theme-640-escape 73 {"top":80,"bottom":126,"visible":true,"y":0}
+menu-before-prod-versions-640-tab 73 {"top":80,"bottom":126,"visible":true,"y":0}
+menu-before-prod-versions-640-escape 73 {"top":80,"bottom":126,"visible":true,"y":0}
+  2) [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
+    Expected: >= 73
+    Received:    -1
+    Expected: true
+    Received: false
+    Expected: >= 73
+    Received:    -1
+    Expected: true
+    Received: false
+  2 failed
+  6 passed (4.5s)

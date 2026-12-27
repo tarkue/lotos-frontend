@@ -1,0 +1,11 @@
+43519 theme 985 before [ 'A', 'Версии курса', 277, 321 ]
+43519 theme 768 narrow [ 'BUTTON', 'Разделы курса, Настройки курса', 81, 125 ]
+43519 theme 768 open [ 'BUTTON', 'Разделы курса, Настройки курса', 81, 125 ]
+43519 theme 985 back [ 'A', 'Версии курса', 277, 321 ]
+43519 theme Enter /catalog/versions/919
+43519 theme 985 enter [ 'BODY', 'Мой профиль\nОсновы композиции\n', 0, 760 ]
+43519 versions 985 before [ 'A', 'Версии курса', 277, 321 ]
+43519 versions 768 narrow [ 'BUTTON', 'Разделы курса, Версии курса', 81, 125 ]
+43519 versions 768 open [ 'BUTTON', 'Разделы курса, Версии курса', 81, 125 ]
+43519 versions 985 back [ 'A', 'Версии курса', 277, 321 ]
+43519 versions Enter /catalog/versions/919

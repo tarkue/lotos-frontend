@@ -1,0 +1,14 @@
+13:    Expected length: 1
+14:    Received length: 2
+45:    Expected length: 1
+46:    Received length: 2
+90:    Expected length: 1
+91:    Received length: 2
+122:    Expected length: 1
+123:    Received length: 2
+158:  4 failed
+159:    [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, expired ──────────
+160:    [desktop] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, catalog-401 ──────
+161:    [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, expired ───────────
+162:    [mobile] › e2e/catalog-session.spec.ts:34:5 › Каталог ученика — прямой вход, catalog-401 ───────
+163:  20 passed (10.1s)

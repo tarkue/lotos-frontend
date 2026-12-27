@@ -1,0 +1,24 @@
+
+Running 2 tests using 1 worker
+
+(node:66004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/2] [desktop] › e2e/theme.spec.ts:975:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+(node:66282) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[2/2] [mobile] › e2e/theme.spec.ts:975:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+  1) [mobile] › e2e/theme.spec.ts:975:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('link', { name: 'Версии курса' })
+    Expected: focused
+    Received: inactive
+    Timeout:  15000ms
+
+    Call log:
+  1 failed
+    [mobile] › e2e/theme.spec.ts:975:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+  1 passed (20.3s)

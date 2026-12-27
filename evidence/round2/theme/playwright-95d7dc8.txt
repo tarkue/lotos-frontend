@@ -1,0 +1,206 @@
+
+Running 108 tests using 1 worker
+
+(node:31283) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[2/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[3/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[4/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[5/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[6/108] [desktop] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[7/108] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[8/108] [desktop] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[9/108] [desktop] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[10/108] [desktop] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[11/108] [desktop] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — неизвестный адрес
+[12/108] [desktop] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — нет доступа
+[13/108] [desktop] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[14/108] [desktop] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[15/108] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[16/108] [desktop] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[17/108] [desktop] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[18/108] [desktop] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[19/108] [desktop] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[20/108] [desktop] › e2e/theme.spec.ts:161:1 › Восстановление только в черновик с повторной проверкой после конфликта
+[21/108] [desktop] › e2e/theme.spec.ts:200:1 › Отказ в записи сохраняет ввод
+[22/108] [desktop] › e2e/theme.spec.ts:214:1 › Ученик не получает редактор
+[23/108] [desktop] › e2e/theme.spec.ts:222:1 › Тариф без истории и повтор после ошибки чтения
+[24/108] [desktop] › e2e/theme.spec.ts:241:1 › Оформление видно на странице курса
+[25/108] [desktop] › e2e/theme.spec.ts:259:1 › Повреждённый логотип не загружается
+[26/108] [desktop] › e2e/theme.spec.ts:277:1 › Для создания черновика требуется отдельное действие
+[27/108] [desktop] › e2e/theme.spec.ts:303:1 › Отказ при прикреплении логотипа не удаляет его
+[28/108] [desktop] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории
+  1) [desktop] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории ─────────────────
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Проверить черновик' })
+    Expected: focused
+    Received: inactive
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Проверить черновик' }) with timeout 15000ms
+      - waiting for getByRole('button', { name: 'Проверить черновик' })
+        34 × locator resolved to <button class="flex items-center justify-center gap-2 truncate font-ui text-base/6 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover disabled:cursor-not-allowed border border-base-border bg-white text-black enabled:hover:bg-base-sunken enabled:active:bg-border-disabled disabled:bg-border-disabled disabled:text-dark-gray h-11 rounded-lg px-5 max-w-full h-auto min-h-12 whitespace-normal px-[12px] focus:outline-2 focu…>Проверить черновик</button>
+           - unexpected value "inactive"
+
+
+      336 |   await page.keyboard.press("Tab");
+      337 |   const check = page.getByRole("button", { name: "Проверить черновик" });
+    > 338 |   await expect(check).toBeFocused();
+          |                       ^
+      339 |   await expect(check).toHaveCSS("outline-style", "solid");
+      340 |   await expect(check).toHaveCSS("outline-width", "2px");
+      341 |   await test.info().attach("keyboard-focus", {
+        at e2e/theme.spec.ts:338:23
+
+    Error Context: test-results/theme-Клавиатурный-фокус-и-переход-по-истории-desktop/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/theme-Клавиатурный-фокус-и-переход-по-истории-desktop/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/theme-Клавиатурный-фокус-и-переход-по-истории-desktop/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:36203) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[29/108] [desktop] › e2e/theme.spec.ts:363:1 › Неизвестный курс не предлагает создание черновика
+[30/108] [desktop] › e2e/theme.spec.ts:376:1 › Из каталога в настройки и обратно через меню курса
+[31/108] [desktop] › e2e/theme.spec.ts:397:1 › Неверный цвет не сдвигает поле, подсказка остаётся в окне
+[32/108] [desktop] › e2e/theme.spec.ts:421:1 › Контраст по границе API и читаемое превью при ошибке
+[33/108] [desktop] › e2e/theme.spec.ts:450:1 › Отмена сброса возвращает фокус, отказ сохраняет локальные изменения
+[34/108] [desktop] › e2e/theme.spec.ts:479:1 › Отказ чтения не открывает историю и форму, можно вернуться к курсу
+[35/108] [desktop] › e2e/theme.spec.ts:496:1 › Отказ чужому преподавателю и некорректный адрес
+[36/108] [desktop] › e2e/theme.spec.ts:515:1 › Администратор меняет тему при пустой истории
+[37/108] [desktop] › e2e/theme.spec.ts:527:1 › История после отказа сохраняет выбор и не объявляет успех
+[38/108] [desktop] › e2e/theme.spec.ts:547:1 › Без переполнения на семи ширинах и при смене контраста системы
+[39/108] [desktop] › e2e/theme.spec.ts:623:1 › Отмена из шапки возвращает фокус, ошибка при выходе видна рядом с повтором
+[40/108] [desktop] › e2e/theme.spec.ts:648:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[41/108] [desktop] › e2e/theme.spec.ts:719:1 › После выхода из оформления сброс недоступен
+[42/108] [desktop] › e2e/theme.spec.ts:740:1 › Поздний ответ сохранения не удаляет более свежий ввод
+[43/108] [desktop] › e2e/theme.spec.ts:761:1 › Поздние ответы не закрывают список и не прокручивают активное поле
+[44/108] [desktop] › e2e/theme.spec.ts:789:1 › При изменении фона видна причина недостаточного контраста акцента
+[45/108] [desktop] › e2e/theme.spec.ts:804:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[46/108] [desktop] › e2e/theme.spec.ts:843:1 › Поздний сброс обновляет форму без нового ввода
+[47/108] [desktop] › e2e/theme.spec.ts:867:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[48/108] [desktop] › e2e/theme.spec.ts:884:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[49/108] [desktop] › e2e/theme.spec.ts:913:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[50/108] [desktop] › e2e/theme.spec.ts:941:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[51/108] [desktop] › e2e/theme.spec.ts:977:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[52/108] [desktop] › e2e/theme.spec.ts:1035:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[53/108] [desktop] › e2e/theme.spec.ts:1090:1 › Список версий виден под шапкой при удвоенном размере текста
+(node:40135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[54/108] [desktop] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+(node:40312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[55/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 16
+[56/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 16
+[57/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 16
+[58/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Без изменений 32
+[59/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Не сохранять 32
+[60/108] [mobile] › e2e/catalog-arrival.spec.ts:5:5 › Из меню в начало каталога и обратно — Сохранить 32
+[61/108] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 16 px — меню, уведомления и профиль
+[62/108] [mobile] › e2e/header-font.spec.ts:4:3 › Шапка 320 px при шрифте 32 px — меню, уведомления и профиль
+[63/108] [mobile] › e2e/header-font.spec.ts:88:1 › Счётчик 99+ не перекрывает правый край меню
+[64/108] [mobile] › e2e/header-font.spec.ts:128:1 › Администратор видит все ссылки при увеличении корневого шрифта
+[65/108] [mobile] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — неизвестный адрес
+[66/108] [mobile] › e2e/not-found.spec.ts:7:3 › 404 без перекрытия и раскрытия данных — нет доступа
+[67/108] [mobile] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[68/108] [mobile] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[69/108] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+[70/108] [mobile] › e2e/settings-404.spec.ts:42:1 › До загрузки скриптов и после неё остаётся один выход в каталог
+[71/108] [mobile] › e2e/settings-404.spec.ts:69:1 › При запуске клиента ссылка не получает фокус сама
+[72/108] [mobile] › e2e/settings-404.spec.ts:105:1 › У преподавателя настройки видны до запуска скриптов и после него
+[73/108] [mobile] › e2e/theme.spec.ts:76:1 › Контраст, логотип, публикация и сброс
+[74/108] [mobile] › e2e/theme.spec.ts:161:1 › Восстановление только в черновик с повторной проверкой после конфликта
+[75/108] [mobile] › e2e/theme.spec.ts:200:1 › Отказ в записи сохраняет ввод
+[76/108] [mobile] › e2e/theme.spec.ts:214:1 › Ученик не получает редактор
+[77/108] [mobile] › e2e/theme.spec.ts:222:1 › Тариф без истории и повтор после ошибки чтения
+[78/108] [mobile] › e2e/theme.spec.ts:241:1 › Оформление видно на странице курса
+[79/108] [mobile] › e2e/theme.spec.ts:259:1 › Повреждённый логотип не загружается
+[80/108] [mobile] › e2e/theme.spec.ts:277:1 › Для создания черновика требуется отдельное действие
+[81/108] [mobile] › e2e/theme.spec.ts:303:1 › Отказ при прикреплении логотипа не удаляет его
+[82/108] [mobile] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории
+  2) [mobile] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории ──────────────────
+
+    Error: expect(locator).toBeFocused() failed
+
+    Locator:  getByRole('button', { name: 'Проверить черновик' })
+    Expected: focused
+    Received: inactive
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "toBeFocused" getByRole('button', { name: 'Проверить черновик' }) with timeout 15000ms
+      - waiting for getByRole('button', { name: 'Проверить черновик' })
+        34 × locator resolved to <button class="flex items-center justify-center gap-2 truncate font-ui text-base/6 font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover disabled:cursor-not-allowed border border-base-border bg-white text-black enabled:hover:bg-base-sunken enabled:active:bg-border-disabled disabled:bg-border-disabled disabled:text-dark-gray h-11 rounded-lg px-5 max-w-full h-auto min-h-12 whitespace-normal px-[12px] focus:outline-2 focu…>Проверить черновик</button>
+           - unexpected value "inactive"
+
+
+      336 |   await page.keyboard.press("Tab");
+      337 |   const check = page.getByRole("button", { name: "Проверить черновик" });
+    > 338 |   await expect(check).toBeFocused();
+          |                       ^
+      339 |   await expect(check).toHaveCSS("outline-style", "solid");
+      340 |   await expect(check).toHaveCSS("outline-width", "2px");
+      341 |   await test.info().attach("keyboard-focus", {
+        at e2e/theme.spec.ts:338:23
+
+    Error Context: test-results/theme-Клавиатурный-фокус-и-переход-по-истории-mobile/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/theme-Клавиатурный-фокус-и-переход-по-истории-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/theme-Клавиатурный-фокус-и-переход-по-истории-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+(node:45651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[83/108] [mobile] › e2e/theme.spec.ts:363:1 › Неизвестный курс не предлагает создание черновика
+[84/108] [mobile] › e2e/theme.spec.ts:376:1 › Из каталога в настройки и обратно через меню курса
+[85/108] [mobile] › e2e/theme.spec.ts:397:1 › Неверный цвет не сдвигает поле, подсказка остаётся в окне
+[86/108] [mobile] › e2e/theme.spec.ts:421:1 › Контраст по границе API и читаемое превью при ошибке
+[87/108] [mobile] › e2e/theme.spec.ts:450:1 › Отмена сброса возвращает фокус, отказ сохраняет локальные изменения
+[88/108] [mobile] › e2e/theme.spec.ts:479:1 › Отказ чтения не открывает историю и форму, можно вернуться к курсу
+[89/108] [mobile] › e2e/theme.spec.ts:496:1 › Отказ чужому преподавателю и некорректный адрес
+[90/108] [mobile] › e2e/theme.spec.ts:515:1 › Администратор меняет тему при пустой истории
+[91/108] [mobile] › e2e/theme.spec.ts:527:1 › История после отказа сохраняет выбор и не объявляет успех
+[92/108] [mobile] › e2e/theme.spec.ts:547:1 › Без переполнения на семи ширинах и при смене контраста системы
+[93/108] [mobile] › e2e/theme.spec.ts:623:1 › Отмена из шапки возвращает фокус, ошибка при выходе видна рядом с повтором
+[94/108] [mobile] › e2e/theme.spec.ts:648:1 › Отклонённая замена не отправляет старый файл и сохраняет опубликованный логотип
+[95/108] [mobile] › e2e/theme.spec.ts:719:1 › После выхода из оформления сброс недоступен
+[96/108] [mobile] › e2e/theme.spec.ts:740:1 › Поздний ответ сохранения не удаляет более свежий ввод
+[97/108] [mobile] › e2e/theme.spec.ts:761:1 › Поздние ответы не закрывают список и не прокручивают активное поле
+[98/108] [mobile] › e2e/theme.spec.ts:789:1 › При изменении фона видна причина недостаточного контраста акцента
+[99/108] [mobile] › e2e/theme.spec.ts:804:1 › Загрузка из закрытой формы не публикует логотип поверх новой темы
+[100/108] [mobile] › e2e/theme.spec.ts:843:1 › Поздний сброс обновляет форму без нового ввода
+[101/108] [mobile] › e2e/theme.spec.ts:867:1 › Отмена возвращает фокус в видимую навигацию после смены ширины
+[102/108] [mobile] › e2e/theme.spec.ts:884:1 › Обратный Tab к цветам не скрывает поле за шапкой
+[103/108] [mobile] › e2e/theme.spec.ts:913:1 › Возврат из версий сохраняет публикацию и требует новой проверки черновика
+[104/108] [mobile] › e2e/theme.spec.ts:941:1 › Компактное меню редактора открывается, возвращает фокус и ведёт в настройки
+[105/108] [mobile] › e2e/theme.spec.ts:977:1 › Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей
+[106/108] [mobile] › e2e/theme.spec.ts:1035:1 › Увеличение текста сохраняет значения, подписи и действия целиком
+[107/108] [mobile] › e2e/theme.spec.ts:1090:1 › Список версий виден под шапкой при удвоенном размере текста
+(node:51071) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[108/108] [mobile] › e2e/header-scrollbar.spec.ts:10:1 › На 1160 px при шрифте 16 px ссылки остаются в строке
+  2 failed
+    [desktop] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории ──────────────────
+    [mobile] › e2e/theme.spec.ts:331:1 › Клавиатурный фокус и переход по истории ───────────────────
+  4 skipped
+  102 passed (1.8m)

@@ -1,0 +1,10 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+const meta = {
+  title: "Паттерны/Оформление курса",
+  render: () => <p>Language check <span lang="de">Deutsch</span></p>,
+} satisfies Meta;
+export default meta;
+export const ExplicitEnglish: StoryObj<typeof meta> = {
+  parameters: { htmlLang: "en-GB" },
+};

@@ -18,10 +18,14 @@ const selectClassNames = {
       isDisabled && "select-disabled",
       (selectProps.invalid || selectProps["aria-invalid"] === true || selectProps["aria-invalid"] === "true") && "select-invalid",
     ),
-  option: ({ isFocused, isSelected }: any) =>
+  option: ({ isFocused, isSelected, isDisabled }: any) =>
     cn(
-      "flex px-[16px] py-1 text-[16px] rounded-[8px] hover:bg-base-sunken cursor-pointer",
-      isFocused && "bg-base-sunken",
+      "flex px-[16px] py-1 text-[16px] rounded-[8px]",
+      isDisabled
+        ? "cursor-not-allowed! text-dark-gray"
+        : "cursor-pointer! hover:bg-base-sunken",
+      isFocused &&
+        "bg-base-sunken outline-2 -outline-offset-2 outline-primary-hover",
       isSelected && "font-semibold",
     ),
   menu: () =>

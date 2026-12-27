@@ -1,0 +1,53 @@
+
+> my-app@0.1.0 build
+> next build
+
+   ▲ Next.js 16.0.7 (Turbopack)
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 9.8s
+   Running TypeScript ...
+   Collecting page data using 9 workers ...
+   Generating static pages using 9 workers (0/24) ...
+   Generating static pages using 9 workers (6/24)
+   Generating static pages using 9 workers (12/24)
+   Generating static pages using 9 workers (18/24)
+ ✓ Generating static pages using 9 workers (24/24) in 951.5ms
+   Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /admin
+├ ƒ /admin/courses
+├ ƒ /admin/documents
+├ ○ /admin/organizations
+├ ƒ /admin/teachers
+├ ○ /catalog
+├ ƒ /catalog/all
+├ ƒ /catalog/bank/[courseId]
+├ ƒ /catalog/courses/[...slug]
+├ ƒ /catalog/created
+├ ƒ /catalog/journal/[courseId]
+├ ƒ /catalog/my
+├ ƒ /catalog/versions/[courseId]
+├ ○ /dashboards
+├ ○ /feed
+├ ○ /forget-password
+├ ƒ /login
+├ ○ /notifications
+├ ƒ /profile
+├ ƒ /profile/documents
+├ ƒ /profile/reset-password
+├ ƒ /progress
+├ ƒ /progress/[slug]
+├ ○ /register
+└ ○ /restore-session
+
+Route (pages)
+─ ○ /404 (308 ms)
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
