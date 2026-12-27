@@ -1034,3 +1034,43 @@ test("возврат через меню и историю сохраняет в
   ).toBeVisible();
   expect(writes).toEqual(["POST", "POST", "PUT", "POST"]);
 });
+
+test("очищенный черновик создания не раскрывает форму при возврате через меню", async ({
+  page,
+}) => {
+  await page.goto("/api/organizations-qa");
+  const nav = page.getByRole("navigation", { name: "Управление", exact: true });
+  const toggle = page.getByRole("button", { name: "Новая организация" });
+  const name = page.getByLabel("Название организации");
+  const domain = page
+    .getByRole("form", { name: "Новая организация" })
+    .getByLabel("Домен без");
+  const returnViaMenu = async () => {
+    await nav.getByRole("link", { name: "Преподаватели" }).click();
+    await expect(page).toHaveURL("/admin/teachers");
+    await nav.getByRole("link", { name: "Организации" }).click();
+    await expect(
+      page.getByRole("heading", { name: /Школа Лотос/ }),
+    ).toBeVisible();
+  };
+  await toggle.click();
+  await name.fill("Черновик");
+  await domain.fill("draft.example.test");
+  await name.clear();
+  await name.press("Escape");
+  await returnViaMenu();
+  await expect(domain).toHaveValue("draft.example.test");
+  await domain.clear();
+  await domain.press("Escape");
+  await expect(toggle).toBeFocused();
+  await returnViaMenu();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(name).toBeHidden();
+  if (process.env.ORG_EVIDENCE)
+    await page.screenshot({
+      path:
+        "evidence/round2/organizations/cleared-draft-" +
+        page.viewportSize()!.width +
+        ".png",
+    });
+});

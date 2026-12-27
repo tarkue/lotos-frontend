@@ -110,10 +110,14 @@ export function useOrganizationSession(userId: number, remember: boolean) {
           ? { ...old }
           : { create: old.create, tenant };
       delete next.notice;
-      next[operation] = {
-        fields: Object.fromEntries(data) as Record<string, string>,
-        revision,
-      };
+      const fields = Object.fromEntries(data) as Record<string, string>;
+      if (
+        operation === "create" &&
+        !fields.name.trim() &&
+        !fields.hostname.trim()
+      )
+        delete next.create;
+      else next[operation] = { fields, revision };
       return next;
     });
   }
