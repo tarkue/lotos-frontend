@@ -31,11 +31,7 @@ export default async function UniversalPage({
       component="main"
       className="flex flex-col gap-6 items-center px-2.5 pb-4 min-h-[calc(100dvh-var(--footer-height-and-padding))] h-max"
     >
-      {slug.length === 1 && (
-        <Suspense fallback={<Loader />}>
-          <CoursePage slug={slug[0]} />
-        </Suspense>
-      )}
+      {slug.length === 1 && <CoursePage slug={slug[0]} />}
       {slug.length === 3 && slug[1] === "settings" && slug[2] === "theme" ? (
         <ThemePage slug={slug[0]} />
       ) : (
