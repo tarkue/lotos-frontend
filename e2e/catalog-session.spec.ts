@@ -139,3 +139,30 @@ test("При отказе и сбое каталога не показываем
     expect(await response.text()).not.toContain("В каталоге пока нет курсов.");
   }
 });
+
+for (const expired of [false, true]) {
+  test(
+    expired
+      ? "Прямой вход в созданные курсы после 401 ведёт на повторный вход"
+      : "Прямой вход в созданные курсы без сессии ведёт на вход",
+    async ({ page, context }) => {
+      if (expired) {
+        await context.addCookies([
+          { name: "access_token", value: "expired", url: origin },
+          { name: "role", value: "2", url: origin },
+        ]);
+      }
+      const response = await page.goto("/catalog/created");
+      expect(response?.status()).toBe(200);
+      expect(response?.request().redirectedFrom()?.url()).toBe(
+        origin + "/catalog/created",
+      );
+      await expect(page).toHaveURL(origin + (expired ? login : "/login"));
+      await expect(page.getByLabel("Почта")).toBeEditable();
+      await expect(
+        page.getByRole("link", { name: "Создать черновик" }),
+      ).toHaveCount(0);
+      await expect(page.getByText("У вас пока нет курсов.")).toHaveCount(0);
+    },
+  );
+}
