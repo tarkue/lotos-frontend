@@ -28,7 +28,7 @@ export function ThemePreview({
   title,
   palette,
   logo,
-  caption = "Предпросмотр",
+  caption,
 }: {
   caption?: string;
   title: string;
@@ -37,7 +37,7 @@ export function ThemePreview({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-[16px] [overflow-wrap:anywhere] sm:p-5"
+      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-[16px] hyphens-auto [overflow-wrap:anywhere] sm:p-5"
       style={{
         backgroundColor: palette.background,
         borderLeftColor: palette.accent,
@@ -45,8 +45,15 @@ export function ThemePreview({
       }}
     >
       {logo && <Logo key={logo} src={logo} />}
-      <div className="min-w-0 flex-1 basis-36">
-        <span className="text-sm">{caption}</span>
+      <div className="@container min-w-0 flex-1 basis-36">
+        <span className="text-sm">
+          {caption ?? (
+            <>
+              <span className="@max-[8rem]:hidden">Предпросмотр</span>
+              <span className="@min-[8rem]:hidden">Превью</span>
+            </>
+          )}
+        </span>
         <Typography.Title
           className="[overflow-wrap:anywhere] max-sm:text-lg max-sm:leading-6 sm:text-2xl sm:leading-8"
           style={{ color: palette.primary }}
