@@ -28,7 +28,7 @@ export function CodeSolution({
   const router = useRouter();
   const revision = homework.submission?.updated_at;
   const config = homework.code_config!;
-  const [draft, setDraft] = useHomeworkDraft(homework);
+  const { text: draft, setText, clearDraft } = useHomeworkDraft(homework);
   const [wrap, setWrap] = useState(true);
   const source = draft ?? homework.submission?.text_answer ?? config.starter;
   const [receipt, setReceipt] = useState<{
@@ -57,7 +57,7 @@ export function CodeSolution({
       const rows = await api.student.checkCode(homework, action, source);
       setReceipt({ revision, source, rows, action });
       if (action === "submit") {
-        setDraft(undefined);
+        clearDraft();
         router.refresh();
       }
     } catch (error) {
@@ -86,7 +86,7 @@ export function CodeSolution({
         value={shownSource}
         readOnly={!executionEnabled || !!busy || submitted}
         onChange={(code) => {
-          setDraft(code);
+          setText(code);
           setReceipt(undefined);
           setError("");
         }}

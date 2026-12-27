@@ -13,8 +13,22 @@ import {
   type HomeworkStudentItemResponseDTO,
   type HomeworkSubmissionResponseDTO,
 } from "@/src/shared/api/exports";
+import { useAuth } from "@/src/shared/api/context/auth-context";
 import { Button } from "@/src/shared/ui/button";
 import { cn } from "@/src/shared/libs/utils";
+
+export function LessonAssignments({ children }: { children: ReactNode }) {
+  const { user, isAuthenticated } = useAuth();
+  if (isAuthenticated === false) return null;
+  return (
+    <div
+      key={user?.id}
+      className="mb-5 grid min-w-0 gap-6 divide-y divide-base-border [&>section:not(:last-child)]:pb-6"
+    >
+      {children}
+    </div>
+  );
+}
 
 export function HomeworkLoadError({
   message,

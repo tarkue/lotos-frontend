@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { SubmissionContent } from "@/src/entity/homework";
+import { ChevronDown } from "lucide-react";
+import { HomeworkPrompt, SubmissionContent } from "@/src/entity/homework";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import {
   HomeworkReviewResult,
@@ -35,6 +36,8 @@ function ReviewForm({
   onReviewed,
   checkVersion,
 }: ReviewProps) {
+  const [showPrompt, setShowPrompt] = useState(false);
+  const promptId = useId();
   const [result, setResult] = useState(submission.review_result ?? null);
   const [comment, setComment] = useState(submission.review_comment ?? "");
   const dirty =
@@ -71,14 +74,45 @@ function ReviewForm({
           review.mutate(result);
       }}
     >
-      <div>
-        <Typography.Body bold>
-          {submission.full_name || "Ученик"}
-        </Typography.Body>
-        <p className="text-sm text-dark-gray">
-          {submission.group_name && `Группа ${submission.group_name} · `}
-          {new Date(submission.submitted_at).toLocaleDateString("ru-RU")}
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <Typography.Body bold>
+            {submission.full_name || "Ученик"}
+          </Typography.Body>
+          <p className="text-sm text-dark-gray">
+            {submission.group_name && `${submission.group_name} · `}
+            <time dateTime={submission.submitted_at}>
+              {new Date(submission.submitted_at).toLocaleDateString("ru-RU", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "2-digit",
+              })}
+            </time>
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={showPrompt}
+          aria-controls={promptId}
+          aria-label="Условие задания"
+          className="shrink-0 gap-1 px-1 text-sm font-semibold text-primary"
+          onClick={() => setShowPrompt((shown) => !shown)}
+        >
+          Условие{" "}
+          <ChevronDown
+            aria-hidden
+            size={16}
+            className={showPrompt ? "rotate-180" : ""}
+          />
+        </Button>
+      </div>
+      <div
+        id={promptId}
+        hidden={!showPrompt}
+        className="min-w-0 space-y-3 rounded-xl border border-base-border p-3"
+      >
+        {showPrompt && <HomeworkPrompt homework={homework} review />}
       </div>
       <SubmissionContent submission={submission} />
       <fieldset

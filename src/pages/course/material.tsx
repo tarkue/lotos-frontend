@@ -22,6 +22,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import {
+  LessonAssignments,
   HomeworkActionsBlock,
   HomeworkLoadError,
 } from "@/src/widgets/homework-actions-block";
@@ -206,7 +207,7 @@ export async function MaterialPage({
               </p>
             )}
             {homework && (
-              <div className="mb-5 grid min-w-0 gap-6 divide-y divide-base-border [&>section:not(:last-child)]:pb-6">
+              <LessonAssignments>
                 {assignments.items.map((item, index) => (
                   <HomeworkActionsBlock
                     key={item.id}
@@ -238,7 +239,7 @@ export async function MaterialPage({
                     )}
                   </HomeworkActionsBlock>
                 ))}
-              </div>
+              </LessonAssignments>
             )}
             {!assignments.readOnly &&
               (!manage ||

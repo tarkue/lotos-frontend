@@ -143,6 +143,16 @@ test("Преподаватель проверяет ответ в одном д�
   ).toBeLessThanOrEqual(bottom);
   const comment = dialog.getByRole("textbox", { name: "Комментарий" });
   await comment.fill("Добавьте пример");
+  const condition = dialog.getByRole("button", { name: "Условие задания" });
+  await condition.press("Enter");
+  await expect(condition).toHaveAttribute("aria-expanded", "true");
+  await expect(dialog.getByText(/Приведите пример\./)).toBeVisible();
+  await condition.press("Space");
+  await expect(dialog.getByText(/Приведите пример\./)).toHaveCount(0);
+  await expect(comment).toHaveValue("Добавьте пример");
+  await expect(
+    dialog.getByRole("radio", { name: "На доработку" }),
+  ).toBeChecked();
   const url = "**/homework/94/submissions/96/review";
   await page.route(
     url,
@@ -268,7 +278,7 @@ test("Урок из меню модуля, возврат к черновику 
   await page.goto("/api/homework-demo");
   const sidebar = page.getByRole("complementary");
   await sidebar.getByRole("link", { name: "Знаки слагаемых" }).click();
-  await expect(page).toHaveURL(/\/912\/91\/902$/);
+  await expect(page).toHaveURL(/\/912\/91\/902(?:#lesson-heading)?$/);
   const input = page.getByRole("textbox", { name: "Текстовый ответ" });
   await page.clock.install();
   await input.fill("Числа с разными знаками");
@@ -654,15 +664,13 @@ test("Два фото сохраняются по контракту и дост
 }) => {
   await page.goto("/api/homework-multi");
   const photo = page.getByRole("region", { name: "Домашнее задание 2 из 2" });
-  await photo
-    .locator("input[type=file]")
-    .setInputFiles(
-      ["один.png", "два.png"].map((name) => ({
-        name,
-        mimeType: "image/png",
-        buffer: Buffer.from(name),
-      })),
-    );
+  await photo.locator("input[type=file]").setInputFiles(
+    ["один.png", "два.png"].map((name) => ({
+      name,
+      mimeType: "image/png",
+      buffer: Buffer.from(name),
+    })),
+  );
   const request = page.waitForResponse("**/homework/95/submit");
   await photo.getByRole("button", { name: "Отправить задание" }).click();
   const result = await request;
@@ -702,4 +710,78 @@ test("Признак задания булевый у урока без зада
     });
     expect(await assignments.json()).toHaveLength(count);
   }
+});
+
+test("Выбранные фото переживают переход в соседний урок и снимаются после сдачи", async ({
+  page,
+}) => {
+  await page.goto("/api/homework-multi");
+  const text = page.getByRole("textbox", { name: "Текстовый ответ" });
+  const photo = page.getByRole("region", { name: "Домашнее задание 2 из 2" });
+  const file = {
+    name: "решение.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("draft"),
+  };
+  await text.fill("Черновик первого ответа");
+  await photo
+    .locator("input[type=file]")
+    .setInputFiles([file, { ...file, name: "лишний.png" }]);
+  const remove = photo.getByRole("button", { name: "Удалить лишний.png" });
+  await expect(remove).toBeVisible();
+  async function roundTrip() {
+    await page.getByRole("main").getByRole("link", { name: "Дальше" }).click();
+    await expect(page).toHaveURL(/\/903(?:#lesson-heading)?$/);
+    await page.getByRole("main").getByRole("link", { name: "Назад" }).click();
+    await expect(page).toHaveURL(/\/902(?:#lesson-heading)?$/);
+  }
+  await roundTrip();
+  await expect(text).toHaveValue("Черновик первого ответа");
+  await expect(remove).toBeVisible();
+  await remove.press("Enter");
+  await roundTrip();
+  await expect(remove).toHaveCount(0);
+  await expect(photo.getByText("решение.png")).toBeVisible();
+  await photo
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "не-фото.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("wrong"),
+    });
+  await expect(photo.getByRole("alert")).toContainText("Проверьте формат");
+  await expect(photo.getByText("не-фото.txt")).toHaveCount(0);
+  await expect(photo.getByText("решение.png")).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Домашнее задание 1 из 2" })
+      .getByText("решение.png"),
+  ).toHaveCount(0);
+  await photo.getByRole("button", { name: "Отправить задание" }).click();
+  await expect(photo.getByText("На проверке")).toBeVisible();
+  await page.reload();
+  await expect(
+    photo.getByRole("button", { name: "Скачать решение.png" }),
+  ).toBeVisible();
+  await expect(photo.getByRole("button", { name: /Удалить/ })).toHaveCount(0);
+});
+
+test("При выходе черновик и выбранное фото больше недоступны", async ({
+  page,
+}) => {
+  await page.goto("/api/homework-multi");
+  const text = page.getByRole("textbox", { name: "Текстовый ответ" });
+  await text.fill("Мой черновик перед выходом");
+  await page
+    .getByRole("main")
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "личное.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("private"),
+    });
+  await expect(page.getByText("личное.png")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("lotos:logout")));
+  await expect(page.getByText("личное.png")).toHaveCount(0);
+  await expect(text).toHaveCount(0);
 });

@@ -2,6 +2,7 @@
 import { MessageSquareText } from "lucide-react";
 import {
   HomeworkReviewResult,
+  type HomeworkResponseDTO,
   type HomeworkStudentItemResponseDTO,
   type HomeworkSubmissionResponseDTO,
 } from "@/src/shared/api/exports";
@@ -29,13 +30,7 @@ export function HomeworkDescription({
   homework: HomeworkStudentItemResponseDTO;
   title?: string;
 }) {
-  const {
-    submission,
-    deadline,
-    h5p_activity: lumi,
-    code_config: code,
-  } = homework;
-  const context = { courseId: homework.course_id, homeworkId: homework.id };
+  const { submission, deadline } = homework;
   const status = submission ? submissionStatus(submission) : null;
   return (
     <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
@@ -75,12 +70,29 @@ export function HomeworkDescription({
           )}
         </div>
       )}
+      <HomeworkPrompt homework={homework} />
+    </div>
+  );
+}
+
+export function HomeworkPrompt({
+  homework,
+  review = false,
+}: {
+  homework: HomeworkResponseDTO;
+  review?: boolean;
+}) {
+  const { h5p_activity: lumi, code_config: code } = homework;
+  const context = { courseId: homework.course_id, homeworkId: homework.id };
+  return (
+    <>
       {homework.description && (
         <MarkdownContent
           allowH5p={!lumi}
           h5pContext={context}
           content={homework.description}
-          taskScope={`homework:${homework.id}`}
+          autoOpenH5p={!review}
+          taskScope={review ? undefined : `homework:${homework.id}`}
         />
       )}
       {code && <CodeExamples config={code} />}
@@ -90,6 +102,6 @@ export function HomeworkDescription({
           context={context}
         />
       )}
-    </div>
+    </>
   );
 }

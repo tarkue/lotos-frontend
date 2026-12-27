@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useRef, useState } from "react";
+import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useHomeworkDraft } from "@/src/entity/homework";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -24,10 +24,14 @@ export function HomeworkSubmissionAction({
     homework;
   const hasText = allowed_formats.includes(HomeworkSubmissionFormat.TEXT);
   const accept = getAcceptForFormats(allowed_formats);
-  const [files, setFiles] = useState<File[]>([]);
+  const {
+    text: draft,
+    files,
+    setText,
+    setFiles,
+    clearDraft,
+  } = useHomeworkDraft(homework);
   const picker = useRef<HTMLDivElement>(null);
-  const count = useRef(0);
-  const [draft, setDraft] = useHomeworkDraft(homework);
   const text = hasText ? (draft ?? submission?.text_answer ?? "") : "";
   const submit = useMutation({
     mutationFn: () => {
@@ -43,26 +47,18 @@ export function HomeworkSubmissionAction({
       );
     },
     onSuccess: (answer) => {
-      setDraft(undefined);
+      clearDraft();
       onSuccess(answer);
     },
     retry: false,
   });
-  const { reset } = submit;
-  const onFilesChange = useCallback(
-    (next: File[]) => {
-      // Removing a focused file also removes its button from the document.
-      if (
-        next.length < count.current &&
-        document.activeElement === document.body
-      )
-        picker.current?.focus();
-      if (next.length !== count.current) reset();
-      count.current = next.length;
-      setFiles(next);
-    },
-    [reset],
-  );
+  function onFilesChange(next: File[]) {
+    if (next.length === files.length) return;
+    if (next.length < files.length && document.activeElement === document.body)
+      picker.current?.focus();
+    if (submit.isError) submit.reset();
+    setFiles(next);
+  }
   if (!accept && !hasText)
     return <p role="status">Формат ответа недоступен.</p>;
   return (
@@ -86,7 +82,7 @@ export function HomeworkSubmissionAction({
           value={text}
           readOnly={submit.isPending}
           onChange={(event) => {
-            setDraft(event.target.value);
+            setText(event.target.value);
             if (submit.isError) submit.reset();
           }}
         />
@@ -95,6 +91,7 @@ export function HomeworkSubmissionAction({
         <fieldset disabled={submit.isPending} className="min-w-0">
           <legend className="mb-2 font-semibold">Прикрепить файлы</legend>
           <UploadFile
+            initialFiles={files}
             accept={accept}
             multiple
             ref={picker}

@@ -20,6 +20,7 @@ export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   multiple?: boolean;
   maxSize?: number;
   formatHint?: string;
+  initialFiles?: File[];
 }
 
 export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
@@ -34,11 +35,12 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
       multiple = true,
       maxSize,
       formatHint,
+      initialFiles,
       ...props
     },
     ref,
   ) => {
-    const [files, setFiles] = useState<File[]>([]);
+    const [files, setFiles] = useState<File[]>(initialFiles ?? []);
     const [isDragging, setIsDragging] = useState(false);
     const hintId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
