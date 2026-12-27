@@ -36,10 +36,14 @@ for (const direct of [true, false]) {
       context,
     }) => {
       const failures: string[] = [];
-      const loginVisits: string[] = [];
+      let loginDocuments = 0;
+      let leftLogin = false;
+      let reachedLogin = false;
       page.on("pageerror", (e) => failures.push(e.message));
       page.on("response", (r) => {
         const path = new URL(r.url()).pathname;
+        if (path === "/login" && r.request().isNavigationRequest())
+          loginDocuments++;
         if (
           r.status() >= 500 &&
           [catalog, "/login", "/restore-session"].includes(path)
@@ -47,8 +51,10 @@ for (const direct of [true, false]) {
           failures.push(path);
       });
       page.on("framenavigated", (f) => {
-        if (f === page.mainFrame() && new URL(f.url()).pathname === "/login")
-          loginVisits.push(f.url());
+        if (f !== page.mainFrame()) return;
+        // Next may replaceState the same URL during hydration.
+        if (new URL(f.url()).pathname === "/login") reachedLogin = true;
+        else if (reachedLogin) leftLogin = true;
       });
       let rotations = 0;
       await page.route("**/api/auth/refresh", (route) => {
@@ -67,7 +73,11 @@ for (const direct of [true, false]) {
       const rotate = session === "refresh";
       await student(context, rotate ? "expired" : session, rotate);
       if (direct) await page.goto(catalog);
-      else await page.getByRole("link", { name: "В каталог курсов" }).click();
+      else
+        await page
+          .getByRole("banner")
+          .getByRole("link", { name: "Лотос" })
+          .click();
       if (session === "expired" || session === "catalog-401") {
         await expect(page).toHaveURL(origin + login);
         await expect(
@@ -77,13 +87,16 @@ for (const direct of [true, false]) {
         await expect(page.getByText("В каталоге пока нет курсов.")).toHaveCount(
           0,
         );
-        expect(loginVisits).toHaveLength(1);
+        expect(reachedLogin).toBe(true);
+        expect(leftLogin).toBe(false);
+        expect(loginDocuments).toBeLessThanOrEqual(1);
       } else {
         await expect(
           page.getByRole("heading", { name: "Каталог курсов" }),
         ).toBeVisible();
         await expect(page).toHaveURL(origin + catalog);
-        expect(loginVisits).toHaveLength(0);
+        await expect(page.getByRole("searchbox")).toBeVisible();
+        expect(reachedLogin).toBe(false);
         if (rotate)
           expect(
             (await context.cookies()).find((c) => c.name === "refresh_token")
