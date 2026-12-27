@@ -662,10 +662,17 @@ for (const [role, session, path, other] of [
     await expect(
       page.getByRole("heading", { name: "Основы астрономии", level: 2 }),
     ).toBeVisible();
-    await expect(page.getByText("Астрономия", { exact: true })).toBeVisible();
-    await expect(
-      page.getByText("Солнечная система", { exact: true }),
-    ).toBeVisible();
+    const courseModule = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({
+        has: page.getByRole("heading", { name: "Астрономия", exact: true }),
+      });
+    const material = courseModule
+      .getByRole("link")
+      .filter({ hasText: "Солнечная система" });
+    await expect(material).toBeVisible();
+    await expect(material).toHaveAttribute("href", lesson);
     await expect(
       page.getByRole("link", { name: "Настройки курса" }),
     ).toHaveCount(session === "exam-teacher" ? 1 : 0);
