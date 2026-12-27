@@ -263,9 +263,12 @@ test("Перенос не меняет код, просроченные резу
   await wrap.click();
   await expect(wrap).toHaveAttribute("aria-pressed", "false");
   await expect(editor).toHaveValue(source);
-  await expect(page.getByText("Пройдено 1 из 2")).toBeVisible();
+  const result = page
+    .getByRole("region", { name: "Домашнее задание", exact: true })
+    .getByText("Пройдено 1 из 2");
+  await expect(result).toBeVisible();
   await editor.fill("print(a+b)");
-  await expect(page.getByText("Пройдено 1 из 2")).toHaveCount(0);
+  await expect(result).toHaveCount(0);
   await editor.fill("я".repeat(32769));
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "32 768",
@@ -1031,7 +1034,9 @@ test("Профиль ученика загружается после отказ
       page.getByRole("link", { name: "Вернуться к курсу" }),
     ).toBeVisible();
     await code.fill("# Проверяю знак результата");
-    await expect(page.getByText("Пройдено 1 из 2")).toHaveCount(0);
+    await expect(
+      page.getByRole("main").getByText("Пройдено 1 из 2"),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Запустить" }).click();
     await expect(message).toContainText("Недостаточно прав");
   } finally {

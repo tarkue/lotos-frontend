@@ -3,6 +3,30 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+export function ModuleSidebarContent({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="contents"
+      onFocusCapture={({ target, currentTarget }) => {
+        // Reverse tabbing can put a control inside the viewport but behind the fixed header.
+        if (
+          !currentTarget.contains(target) ||
+          !target.matches(":focus-visible")
+        )
+          return;
+        const header = document.querySelector("header");
+        if (!header) return;
+        const top = target.getBoundingClientRect().top;
+        const boundary = header.getBoundingClientRect().bottom;
+        if (top < boundary + 4)
+          target.scrollIntoView({ block: "center", behavior: "instant" });
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function ModuleOutline({
   back,
   heading,

@@ -1,7 +1,7 @@
 import { TeacherAddLesson } from "@/src/features/create-lesson";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { ModuleOutline } from "./module-outline";
+import { ModuleOutline, ModuleSidebarContent } from "./module-outline";
 import { ModuleManagement } from "./module-management";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { Typography } from "@/src/shared/ui/typography";
@@ -52,7 +52,7 @@ export function ModuleSidebar({
     <MaterialList
       materials={moduleFromCourse.materials}
       currentId={currentId}
-      linkToHeading={!mediaLesson}
+      linkToHeading
       moduleId={moduleFromCourse.id}
       courseId={moduleFromCourse.course_id}
     />
@@ -64,29 +64,34 @@ export function ModuleSidebar({
     1 + materials.filter((item) => item.position < current.position).length;
   return (
     <SidebarPortal>
-      {mediaLesson ? (
-        <>
-          <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
-            {back}
-            {heading}
-          </div>
-          {lessons}
-          <ModuleManagement>{management}</ModuleManagement>
-        </>
-      ) : (
-        <div key={currentId} className="-my-3 flex flex-col gap-2 md:contents">
-          <ModuleOutline
-            back={back}
-            heading={heading}
-            title={moduleFromCourse.title}
-            currentTitle={current?.title}
-            caption={`Модуль ${moduleFromCourse.position}${number ? ` · Урок ${number} из ${materials.length}` : ""}`}
-          >
+      <ModuleSidebarContent>
+        {mediaLesson ? (
+          <>
+            <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
+              {back}
+              {heading}
+            </div>
             {lessons}
-          </ModuleOutline>
-          <ModuleManagement>{management}</ModuleManagement>
-        </div>
-      )}
+            <ModuleManagement>{management}</ModuleManagement>
+          </>
+        ) : (
+          <div
+            key={currentId}
+            className="-my-3 flex flex-col gap-2 md:contents"
+          >
+            <ModuleOutline
+              back={back}
+              heading={heading}
+              title={moduleFromCourse.title}
+              currentTitle={current?.title}
+              caption={`Модуль ${moduleFromCourse.position}${number ? ` · Урок ${number} из ${materials.length}` : ""}`}
+            >
+              {lessons}
+            </ModuleOutline>
+            <ModuleManagement>{management}</ModuleManagement>
+          </div>
+        )}
+      </ModuleSidebarContent>
     </SidebarPortal>
   );
 }

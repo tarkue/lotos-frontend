@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { submissionStatus } from "@/src/entity/homework";
 import {
@@ -13,6 +13,7 @@ import type {
   HomeworkSubmissionResponseDTO,
 } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
+import { tokenStorage } from "@/src/shared/api/utils/cookie-store";
 import { Input } from "@/src/shared/ui/input";
 import Pagination from "@/src/shared/ui/pagination";
 import { Typography } from "@/src/shared/ui/typography";
@@ -80,7 +81,6 @@ export function HomeworkTable({
   initialSubmissions?: SubmissionPage;
 }) {
   const [open, setOpen] = useState(!number);
-  const [search, setSearch] = useState("");
   const [{ page, lastTotal }, setPagination] = useState({
     page: 1,
     lastTotal: 0,
@@ -94,6 +94,20 @@ export function HomeworkTable({
     material_id,
     id,
   ];
+  // The filter belongs to this login and assignment, never to the URL or persistent storage.
+  const filterKey = [
+    "homework-filter",
+    tokenStorage.getSessionId(),
+    course_id,
+    module_id,
+    material_id,
+    id,
+  ];
+  const { data: search = "" } = useQuery<string>({
+    queryKey: filterKey,
+    queryFn: skipToken,
+    gcTime: Infinity,
+  });
   const queryKey = [...prefix, search.trim(), page];
   const getPage = (pageNumber: number) =>
     api.teacher.getHomeworkSubmissions(course_id, module_id, material_id, id, {
@@ -163,7 +177,7 @@ export function HomeworkTable({
             placeholder="Имя или почта"
             value={search}
             onChange={(event) => {
-              setSearch(event.target.value);
+              cache.setQueryData(filterKey, event.target.value);
               setPagination({ page: 1, lastTotal: 0 });
             }}
           />
