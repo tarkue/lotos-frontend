@@ -7,14 +7,14 @@ const defaults = {
   is_default: true,
 };
 const sessions = new Map();
-const course = {
+const card = {
   id: 919,
   title: "Основы композиции",
   description: "Работа с формой и цветом",
-  modules: [],
   img_url: null,
   created_at: "2026-01-01T00:00:00Z",
 };
+const course = { ...card, modules: [] };
 const access = { teacher: 2, admin: 3, foreign: 2, student: 1 };
 const page = { page: 1, page_size: 10, total: 0, total_pages: 0 };
 export function themeFixture(req, res, path, send) {
@@ -64,7 +64,28 @@ export function themeFixture(req, res, path, send) {
     new URL(req.url, "http://localhost").searchParams.get("search") ===
       "theme-demo"
   )
-    return reply({ ...page, courses: [course], total: 1, total_pages: 1 });
+    return reply({ ...page, courses: [card], total: 1, total_pages: 1 });
+  if (
+    role === "student" &&
+    req.method === "GET" &&
+    path === "/api/students/courses"
+  ) {
+    const params = new URL(req.url, "http://localhost").searchParams;
+    const search = params.get("search")?.toLowerCase() || "";
+    const matches =
+      search === "theme-demo" ||
+      [card.title, card.description].some((s) =>
+        s.toLowerCase().includes(search),
+      );
+    const current = Number(params.get("page") || 1);
+    return reply({
+      page: current,
+      page_size: Number(params.get("page_size") || 20),
+      total: matches ? 1 : 0,
+      total_pages: matches ? 1 : 0,
+      courses: matches && current === 1 ? [{ ...card, is_enrolled: true }] : [],
+    });
+  }
   if (role && path === "/api/users/profile")
     return reply({
       id: access[role],

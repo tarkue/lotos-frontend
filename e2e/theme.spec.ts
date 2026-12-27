@@ -219,6 +219,42 @@ test("Ученик не получает редактор", async ({ page }) => 
     page.getByText(/404|Страница не найдена/i).first(),
   ).toBeVisible();
 });
+for (const denied of [true, false]) {
+  test(
+    "Каталог ученика " +
+      (denied ? "после отказа в доступе к теме" : "при прямом входе"),
+    async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      const response = await page.goto(
+        "/api/theme-demo?role=student" + (denied ? "" : "&start=catalog"),
+      );
+      expect(response?.status()).toBe(denied ? 404 : 200);
+      if (denied) {
+        expect(await response?.text()).not.toMatch(
+          /Основы композиции|Работа с формой/,
+        );
+        await expect(page.getByRole("button", { name: save })).toHaveCount(0);
+        await page.getByRole("link", { name: "В каталог курсов" }).click();
+      }
+      await expect(page).toHaveURL(/\/catalog\/all(?:\?q=theme-demo)?$/);
+      await expect(
+        page.getByRole("heading", { name: "Каталог курсов" }),
+      ).toBeVisible();
+      await page.getByRole("link", { name: /Основы композиции/ }).click();
+      await expect(page).toHaveURL(/\/catalog\/courses\/919$/);
+      await expect(
+        page
+          .locator("main")
+          .getByRole("heading", { name: "Основы композиции" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Настройки курса" }),
+      ).toHaveCount(0);
+      expect(errors).toEqual([]);
+    },
+  );
+}
 test("Тариф без истории и повтор после ошибки чтения", async ({ page }) => {
   await page.route("**/api/organization", (r) =>
     r.fulfill({
@@ -332,9 +368,10 @@ test("Клавиатурный фокус и переход по истории"
   await page.goto("/api/theme-demo");
   const select = page.getByLabel("Версия курса");
   await chooseVersion(page, 2);
+  const check = page.getByRole("button", { name: "Проверить черновик" });
+  await expect(check).toBeEnabled();
   await select.focus();
   await page.keyboard.press("Tab");
-  const check = page.getByRole("button", { name: "Проверить черновик" });
   await expect(check).toBeFocused();
   await expect(check).toHaveCSS("outline-style", "solid");
   await expect(check).toHaveCSS("outline-width", "2px");
