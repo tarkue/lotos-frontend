@@ -1,9 +1,10 @@
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 import { Typography } from "@/src/shared/ui/typography";
 import { Material } from "../../models/material";
-import { MaterialPresentationViewer } from "./content-viewers/presentation-viewer";
+
+import { MediaHeading } from "./media-heading";
 import { MaterialTextViewer } from "./content-viewers/text-viewer";
-import { MaterialVideoViewer } from "./content-viewers/video-viewer";
+
 import { cn } from "@/src/shared/libs/utils";
 import { Suspense } from "react";
 import { MaterialHomeWorkViewer } from "./content-viewers/homework-viewer";
@@ -16,13 +17,13 @@ import { MaterialTestViewer } from "./test-viewer";
 export const MaterialContent = ({
   material,
   bodyAction,
-  showTranscript = true,
+  media,
   headerAction,
   homework,
   test,
 }: {
   material: Material;
-  showTranscript?: boolean;
+  media?: React.ReactNode;
   bodyAction?: React.ReactNode;
   headerAction?: React.ReactNode;
   homework?: HomeworkStudentItemResponseDTO;
@@ -38,30 +39,31 @@ export const MaterialContent = ({
           "flex flex-col gap-2 md:flex-row w-full items-center justify-between"
         }
       >
-        {material.title && (
-          <Typography.Heading
-            className={cn("w-full", !headerAction && "text-center")}
-          >
-            {material.title}
-          </Typography.Heading>
-        )}
+        {material.title &&
+          (media ? (
+            <MediaHeading
+              key={material.id}
+              lesson
+              name={material.title}
+              className="w-full"
+            />
+          ) : (
+            <Typography.Heading
+              id="lesson-heading"
+              className="w-full min-w-0 scroll-mt-[calc(var(--header-height)+2.25rem)] [overflow-wrap:anywhere]"
+            >
+              {material.title}
+            </Typography.Heading>
+          ))}
         {headerAction}
       </div>
-      <div className="p-6 rounded-2xl bg-white w-full">
-        {material.type === MaterialType.VIDEO &&
-          material.files &&
-          material.files.length > 0 && (
-            <div id={`lesson-player-${material.files[0].file_id}`}>
-              <MaterialVideoViewer
-                fileId={material.files[0].file.id}
-                filename={material.files[0].file.original_filename}
-                transcript={showTranscript ? material.transcript : undefined}
-              />
-            </div>
-          )}
-        {material.type === MaterialType.PRESENTATION && material.files && (
-          <MaterialPresentationViewer presentations={material.files} />
+      <div
+        className={cn(
+          "rounded-2xl bg-white w-full min-w-0",
+          media ? "p-4 md:p-6" : "p-6",
         )}
+      >
+        {media}
         {material.type === MaterialType.TEXT && material.text_content && (
           <MaterialTextViewer
             content={material.text_content}

@@ -22,7 +22,7 @@ function Time({ start, playerId }: { start: number; playerId?: string }) {
       type="button"
       size="small"
       variant="muted"
-      className="min-h-11 tabular-nums shrink-0"
+      className="min-h-11 tabular-nums shrink-0 text-primary-hover"
       aria-label={`Перейти к ${timestamp(start)}`}
       onClick={() => {
         const player = document
@@ -30,7 +30,11 @@ function Time({ start, playerId }: { start: number; playerId?: string }) {
           ?.querySelector("video, audio");
         if (player instanceof HTMLMediaElement) {
           player.currentTime = start;
-          player.scrollIntoView({ block: "center" });
+          const controller = player.closest("media-controller");
+          controller
+            ?.querySelector<HTMLElement>("media-play-button")
+            ?.focus({ preventScroll: true });
+          (controller ?? player).scrollIntoView({ block: "center" });
         }
       }}
     >
@@ -53,12 +57,9 @@ export function ResultBody({
     return (
       <>
         {data.segments.slice(0, count).map(({ start, text }, i) => (
-          <div
-            key={i}
-            className="flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:gap-2"
-          >
+          <div key={i} className="flex flex-wrap items-baseline gap-2">
             <Time start={start} playerId={playerId} />
-            <p className="min-w-0">{text}</p>
+            <p className="min-w-0 flex-1 basis-32">{text}</p>
           </div>
         ))}
         {!data.segments.length && (data.text || "Речь не обнаружена")}
@@ -88,42 +89,58 @@ export function MediaResult({
   kind,
   legacy,
   playerId,
+  onUnavailable,
+  artifact,
+  silent,
 }: {
   id: number;
+  artifact?: string;
+  silent?: boolean;
   kind: Operation;
+  onUnavailable: (error: unknown) => void;
   legacy?: string | null;
   playerId?: string;
 }) {
   const result = useQuery({
-    queryKey: ["media-result", id, kind],
-    queryFn: ({ signal }) => loadResult(id, kind, signal),
+    queryKey: ["media-result", id, kind, artifact],
+    queryFn: ({ signal }) =>
+      loadResult(id, kind, signal).catch((error) => {
+        if (!signal.aborted) onUnavailable(error);
+        throw error;
+      }),
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
   const subtitles = useMutation({
     mutationFn: (format: "srt" | "vtt") => download(id, format),
+    onError: onUnavailable,
   });
   return (
     <div className="mt-3 space-y-3 rounded-xl bg-base-raised p-3">
-      {kind === "transcription" && (
-        <div>
-          <p className="mb-2 text-sm">Скачать субтитры</p>
+      {kind === "transcription" && !silent && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm">Скачать субтитры</p>
           <div className="flex flex-wrap gap-2">
             {(["srt", "vtt"] as const).map((format) => (
               <Button
                 key={format}
                 aria-label={`Скачать субтитры ${format.toUpperCase()}`}
                 variant="secondary"
-                disabled={subtitles.isPending}
-                onClick={() => subtitles.mutate(format)}
+                aria-disabled={subtitles.isPending}
+                aria-busy={
+                  subtitles.isPending && subtitles.variables === format
+                }
+                onClick={() => !subtitles.isPending && subtitles.mutate(format)}
               >
                 {format.toUpperCase()}
               </Button>
             ))}
           </div>
           {subtitles.isError && (
-            <p role="alert">{getApiErrorMessage(subtitles.error)}</p>
+            <p role="alert" className="w-full text-red text-sm">
+              {getApiErrorMessage(subtitles.error)}
+            </p>
           )}
         </div>
       )}
@@ -131,7 +148,9 @@ export function MediaResult({
         <p role="status">Загружаем текст…</p>
       ) : result.isError ? (
         <div>
-          <p role="alert">{getApiErrorMessage(result.error)}</p>
+          <p role="alert" className="w-full text-red text-sm">
+            {getApiErrorMessage(result.error)}
+          </p>
           {legacy && <p className="whitespace-pre-wrap">{legacy}</p>}
           <Button variant="secondary" onClick={() => result.refetch()}>
             Загрузить снова
@@ -142,14 +161,14 @@ export function MediaResult({
           tabIndex={0}
           role="region"
           aria-label="Результат обработки"
-          className="max-h-96 space-y-3 overflow-auto focus-visible:outline-primary-hover"
+          className="max-h-[min(60dvh,30rem)] space-y-3 overflow-y-auto p-1 focus-visible:outline-2 focus-visible:outline-primary-hover"
         >
           {legacy &&
             typeof result.data !== "string" &&
             "segments" in result.data &&
             legacy.trim() !== result.data.text?.trim() && (
               <details>
-                <summary className="cursor-pointer">
+                <summary className="cursor-pointer rounded-lg py-3 text-primary-hover focus-visible:outline-primary-hover">
                   Исходный текст урока
                 </summary>
                 <p className="whitespace-pre-wrap">{legacy}</p>

@@ -1,4 +1,1 @@
-export {
-  default,
-  FetchCreatedCourses,
-} from "@/src/pages/catalog/created-courses";
+export { default } from "@/src/pages/catalog/created-courses";

@@ -21,6 +21,14 @@ export interface Material {
   completed_at?: null | string;
 }
 
+export function isMediaLesson(
+  material: Pick<Material, "type" | "files" | "has_tests" | "tests">,
+) {
+  if (!material.files?.length && (material.has_tests || material.tests?.length))
+    return false;
+  return ["video", "presentation", "document"].includes(material.type);
+}
+
 export interface MaterialProps {
   material: Material;
 }

@@ -1,8 +1,8 @@
 import { isAxiosError } from "axios";
 import { EditAssignmentButton } from "@/src/features/material-action/homework";
-import { MediaTools } from "@/src/features/media";
-import { Material } from "@/src/entity/material";
-import { MaterialContent } from "@/src/entity/material/ui/content";
+import { LessonMedia } from "@/src/features/media";
+import { isMediaLesson, type Material } from "@/src/entity/material";
+import { MaterialContent } from "@/src/entity/material/content";
 import {
   FooterContentMaterialAction,
   MaterialAction,
@@ -158,6 +158,27 @@ export async function MaterialPage({
   const [homework] = assignments.items;
   const multiple = assignments.items.length > 1;
 
+  const mediaLesson = isMediaLesson(material);
+  const media = <LessonMedia material={material} manage={manage} />;
+  const actions = (
+    <MaterialAction
+      nextMaterial={nextMaterial}
+      material={material}
+      courseId={slug[0]}
+    />
+  );
+  const footer = !assignments.readOnly &&
+    (!manage ||
+      (!multiple && !assignments.error) ||
+      material.text_content ||
+      material.has_tests ||
+      material.type !== "text") && (
+      <FooterContentMaterialAction
+        homework={multiple ? undefined : homework}
+        material={material}
+        courseId={slug[0]}
+      />
+    );
   const test =
     material.tests && material.tests.length > 0
       ? await fetchTest(courseId, moduleId, materialId, material.tests[0].id)
@@ -166,31 +187,13 @@ export async function MaterialPage({
   return (
     <div className="w-full min-h-full flex flex-col mt-9 gap-6">
       <MaterialContent
-        showTranscript={false}
+        media={mediaLesson ? media : undefined}
         material={material}
         test={test}
-        headerAction={
-          <MaterialAction
-            nextMaterial={nextMaterial}
-            material={material}
-            courseId={slug[0]}
-          />
-        }
+        headerAction={!mediaLesson && actions}
         bodyAction={
           <>
-            {material.files?.map(({ file_id, file }, index) => {
-              const video = index === 0 && material.type === "video";
-              return (
-                <MediaTools
-                  key={file_id}
-                  id={file_id}
-                  name={file.original_filename}
-                  manage={manage}
-                  playerId={video ? `lesson-player-${file_id}` : undefined}
-                  legacy={video ? material.transcript : null}
-                />
-              );
-            })}
+            {!mediaLesson && media}
             {assignments.error ? (
               <HomeworkLoadError
                 message={assignments.error}
@@ -241,21 +244,16 @@ export async function MaterialPage({
                 ))}
               </LessonAssignments>
             )}
-            {!assignments.readOnly &&
-              (!manage ||
-                (!multiple && !assignments.error) ||
-                material.text_content ||
-                material.has_tests ||
-                material.type !== "text") && (
-                <FooterContentMaterialAction
-                  homework={multiple ? undefined : homework}
-                  material={material}
-                  courseId={slug[0]}
-                />
-              )}
+            {!mediaLesson && footer}
           </>
         }
       />
+      {mediaLesson && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
+          {actions}
+          {footer}
+        </div>
+      )}
       <Suspense>
         <NavigationMaterialAction
           material={material}

@@ -5,8 +5,6 @@ import { MaterialActionProps } from "./models/material-action";
 import { MaterialComplete } from "./ui/complete";
 import { DeleteMaterial } from "./ui/delete";
 import { StartTest } from "./ui/start-test";
-import { PrevMaterialAction } from "./ui/prev";
-import { NextMaterialAction } from "./ui/next";
 import {
   MaterialType,
   type HomeworkResponseDTO,
@@ -56,9 +54,4 @@ export const FooterContentMaterialAction = (
   return <></>;
 };
 
-export const NavigationMaterialAction = (props: MaterialActionProps) => (
-  <div className="flex justify-between items-center">
-    <PrevMaterialAction {...props} />
-    <NextMaterialAction {...props} />
-  </div>
-);
+export { NavigationMaterialAction } from "./ui/navigation";

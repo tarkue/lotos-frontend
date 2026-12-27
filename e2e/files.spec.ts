@@ -161,7 +161,7 @@ test("Исходная презентация скачивается с авто
   await page.goto("/catalog/courses/717/71/701");
   const event = page.waitForEvent("download");
   await page
-    .getByRole("button", { name: "Скачать Облака.pptx", exact: true })
+    .getByRole("button", { name: "Скачать оригинал Облака.pptx", exact: true })
     .click();
   const download = await event;
   expect(download.suggestedFilename()).toBe("Облака.pptx");
@@ -275,7 +275,7 @@ for (const status of [403, 404]) {
     );
     await page.goto("/catalog/courses/717/71/701");
     await page
-      .getByRole("button", { name: "Скачать Облака.pptx", exact: true })
+      .getByRole("button", { name: "Скачать оригинал Облака.pptx", exact: true })
       .press("Enter");
     await expect(
       page.getByText("Не удалось скачать файл").first(),
