@@ -22,6 +22,7 @@ import { themeApi, logoUrl, type Theme } from "./api";
 import { keys, colorError, type Palette } from "./palette";
 import { ThemePreview } from "./preview";
 import { ThemeHistory } from "./history";
+import styles from "./editor.module.css";
 
 export { ThemePreview };
 type Props = { id: number; title: string };
@@ -41,7 +42,9 @@ export function PublishedTheme({ id, title }: Props) {
   const { data } = useTheme(id);
   if (!data || data.is_default)
     return (
-      <Typography.Title className="w-full [overflow-wrap:anywhere]">
+      <Typography.Title
+        className={styles.publishedTitle + " w-full [overflow-wrap:anywhere]"}
+      >
         {title}
       </Typography.Title>
     );
@@ -83,7 +86,12 @@ export function ThemeWorkspace(props: WorkspaceProps) {
       </div>
     );
   return (
-    <div className="@container space-y-4 hyphens-auto [overflow-wrap:anywhere] [&_dialog]:p-[20px] [&_dialog_button]:h-auto [&_dialog_button]:max-w-full [&_dialog_button]:whitespace-normal [&_dialog_button]:px-[12px] [&_dialog_button]:py-[2px] [&_dialog_button]:min-h-[44px]">
+    <div
+      className={
+        styles.editor +
+        " @container space-y-4 hyphens-auto [overflow-wrap:anywhere]"
+      }
+    >
       <Editor {...props} theme={theme.data} />
       <ThemeHistory id={props.id} userId={props.userId} />
     </div>
@@ -299,7 +307,8 @@ function Editor({
     const modalId = addModal({
       title: "Сбросить тему?",
       maxWidth: "480px",
-      className: "p-[20px] [overflow-wrap:anywhere]",
+      className:
+        styles.reset + " p-[20px] hyphens-auto [overflow-wrap:anywhere]",
       description:
         "Ученики сразу увидят стандартные цвета без логотипа. Несохранённые изменения будут потеряны. Тема черновика останется прежней.",
       buttons: (

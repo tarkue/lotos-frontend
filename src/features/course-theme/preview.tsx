@@ -48,7 +48,7 @@ export function ThemePreview({
       <div className="min-w-0 flex-1 basis-36">
         <span className="text-sm">{caption}</span>
         <Typography.Title
-          className="[overflow-wrap:anywhere] max-sm:text-lg max-sm:leading-6"
+          className="[overflow-wrap:anywhere] max-sm:text-lg max-sm:leading-6 sm:text-2xl sm:leading-8"
           style={{ color: palette.primary }}
         >
           {title}

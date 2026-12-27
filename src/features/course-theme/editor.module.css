@@ -1,0 +1,35 @@
+/* Keep the shared typography's proportions when the reader enlarges text. */
+.editor section > h2,
+.editor dialog h3,
+.reset h3 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+
+.publishedTitle {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+
+.reset > p {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+/* The reset dialog is mounted by ModalProvider, outside .editor. */
+.reset h3 + button {
+  width: 44px;
+  height: 44px;
+}
+
+.editor dialog {
+  padding: 20px;
+}
+
+.editor dialog button {
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 2px 12px;
+  white-space: normal;
+}
