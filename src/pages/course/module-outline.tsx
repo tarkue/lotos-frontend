@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/src/shared/libs/utils";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
@@ -62,7 +61,7 @@ export function ModuleOutline({
           type="button"
           aria-controls={id}
           aria-expanded={open}
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1 rounded-lg text-left text-primary-hover hover:bg-base-sunken focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1 rounded-lg text-left text-primary-hover hover:bg-base-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover md:hidden"
           onClick={() => setOpen(!open)}
         >
           <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -83,10 +82,7 @@ export function ModuleOutline({
       <div
         ref={panel}
         id={id}
-        className={cn(
-          "md:contents md:[&>button]:shrink-0",
-          open ? "mt-3 flex flex-col gap-3" : "hidden",
-        )}
+        className={open ? "mt-3 md:contents" : "hidden md:contents"}
         onClick={(event) => {
           if (
             open &&

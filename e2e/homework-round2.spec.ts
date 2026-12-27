@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 test("Обычная работа — отзыв, отказ, исправление и подтверждение после возврата", async ({
@@ -349,7 +350,7 @@ test("Поправка после ошибок создания не созда�
 }) => {
   await page.goto("/api/homework-teacher");
   if (isMobile)
-    await page.getByRole("button", { name: /Содержание модуля/ }).click();
+    await page.getByRole("button", { name: "Управление модулем" }).click();
   await page.getByRole("button", { name: "Создать урок" }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.getByPlaceholder("Название урока").fill("Сложение");
@@ -441,10 +442,17 @@ test("Задание и проверка укладываются в ширин�
         );
         await outline.tap();
         await expect(sidebar.locator('a[aria-current="page"]')).toBeVisible();
-        await expect(
-          sidebar.getByRole("button", { name: "Редактировать модуль" }),
-        ).toHaveCount(mode === "review" ? 1 : 0);
         await outline.tap();
+        const management = sidebar.getByRole("button", {
+          name: "Управление модулем",
+        });
+        if (mode === "review") {
+          await management.tap();
+          await expect(
+            sidebar.getByRole("button", { name: "Редактировать модуль" }),
+          ).toBeVisible();
+          await management.tap();
+        } else await expect(management).toHaveCount(0);
         await expect(outline).toHaveAttribute("aria-expanded", "false");
       }
       const region = main.getByRole("region", {
@@ -840,7 +848,12 @@ for (const role of ["retry", "review"]) {
           await expect(page.getByRole("searchbox")).toBeInViewport({
             ratio: 1,
           });
-        await back.press("Tab");
+        await toggle.press("Shift+Tab");
+        await expect(back).toBeFocused();
+        const focusColor = await back.evaluate(
+          (el) => getComputedStyle(el).outlineColor,
+        );
+        await page.keyboard.press("Tab");
         await expect(toggle).toBeFocused();
         await toggle.press("Enter");
         await expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -850,6 +863,7 @@ for (const role of ["retry", "review"]) {
         ).toBeFocused();
         await page.keyboard.press("Escape");
         await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveCSS("outline-color", focusColor);
         await expect(active).toBeHidden();
         await toggle.press("Space");
       } else await expect(toggle).toBeHidden();
@@ -857,8 +871,22 @@ for (const role of ["retry", "review"]) {
       await expect(active).toBeVisible();
       await expect(active).toHaveText("Знаки слагаемых");
       if (role === "review") {
+        const manage = sidebar.getByRole("button", {
+          name: "Управление модулем",
+        });
+        if (isMobile) await manage.press("Enter");
         await expect(create).toBeVisible();
         expect((await create.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        if (isMobile) {
+          await create.press("Escape");
+          await expect(manage).toBeFocused();
+          await expect(create).toBeHidden();
+        }
+        const edit = page.getByRole("button", {
+          name: "Редактировать материал",
+        });
+        await expect(edit).toHaveText("Редактировать");
+        expect((await edit.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       } else await expect(create).toHaveCount(0);
       const remove = page
         .getByRole("main")
@@ -874,7 +902,14 @@ for (const role of ["retry", "review"]) {
         );
       } else await expect(remove).toHaveCount(0);
       await sidebar.getByRole("link", { name: "Ввод данных" }).press("Enter");
-      await expect(page).toHaveURL(/\/912\/91\/903$/);
+      await expect(page).toHaveURL(/\/912\/91\/903#lesson-heading$/);
+      const heading = page.getByRole("heading", {
+        name: "Ввод данных",
+        exact: true,
+      });
+      await expect(heading).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(page.getByRole("main").locator(":focus")).toHaveCount(1);
       await expect(active).toHaveText("Ввод данных");
       if (role === "review") {
         const lesson = page.getByText(
@@ -889,6 +924,13 @@ for (const role of ["retry", "review"]) {
       }
       if (isMobile)
         await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      if (isMobile) await toggle.press("Enter");
+      await sidebar
+        .getByRole("link", { name: "Знаки слагаемых" })
+        .press("Enter");
+      await expect(
+        page.getByRole("heading", { name: "Знаки слагаемых", exact: true }),
+      ).toBeFocused();
       await page.setViewportSize({ width: 985, height: 800 });
       await expect(active).toBeVisible();
       await expect(toggle).toBeHidden();
@@ -910,14 +952,7 @@ for (const [lesson, request] of [
     "Поздний ответ профиля сохраняет ошибку и фокус без автоповтора — " +
       lesson,
     async ({ page }) => {
-      let finishProfile!: () => void;
-      const pending = new Promise<void>((resolve) => {
-        finishProfile = resolve;
-      });
-      await page.route("**/api/users/profile", async (route) => {
-        await pending;
-        await route.continue();
-      });
+      const finishProfile = await holdProfile(page);
       let calls = 0;
       await page.route(request, (route) => {
         calls++;
@@ -945,3 +980,64 @@ for (const [lesson, request] of [
     },
   );
 }
+
+async function holdProfile(page: Page) {
+  let finishProfile!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    finishProfile = resolve;
+  });
+  await page.route("**/api/users/profile", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  return finishProfile;
+}
+
+test("Профиль преподавателя загружается после поиска Дарьи", async ({
+  page,
+}) => {
+  const finish = await holdProfile(page);
+  const search = page.getByRole("searchbox");
+  const daria = page.getByText("Дарья Соколова");
+  const other = page.getByText(/Александр Чернышёв/);
+  try {
+    await page.goto("/api/homework-review", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("link", { name: "Вернуться к курсу" }),
+    ).toBeVisible();
+    await expect(other).toBeVisible();
+    await search.fill("Дарья");
+    await expect(other).toHaveCount(0);
+    await expect(daria).toBeVisible();
+  } finally {
+    finish();
+  }
+  await expect(page.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  await expect(search).toHaveValue("Дарья");
+  await expect(search).toBeFocused();
+  await expect(other).toHaveCount(0);
+  await expect(daria).toBeVisible();
+});
+test("Профиль ученика загружается после отказа запуска", async ({ page }) => {
+  const finish = await holdProfile(page);
+  const code = page.getByRole("textbox", { name: "Код решения" });
+  const message = page.getByRole("main").getByRole("alert");
+  try {
+    await page.goto("/api/homework-code-retry", {
+      waitUntil: "domcontentloaded",
+    });
+    // The sidebar portal is mounted on the client, after the editor is hydrated.
+    await expect(
+      page.getByRole("link", { name: "Вернуться к курсу" }),
+    ).toBeVisible();
+    await code.fill("# Проверяю знак результата");
+    await expect(page.getByText("Пройдено 1 из 2")).toHaveCount(0);
+    await page.getByRole("button", { name: "Запустить" }).click();
+    await expect(message).toContainText("Недостаточно прав");
+  } finally {
+    finish();
+  }
+  await expect(page.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  await expect(code).toHaveValue("# Проверяю знак результата");
+  await expect(message).toContainText("Недостаточно прав");
+});

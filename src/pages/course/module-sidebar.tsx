@@ -52,6 +52,7 @@ export function ModuleSidebar({
     <MaterialList
       materials={moduleFromCourse.materials}
       currentId={currentId}
+      linkToHeading={!mediaLesson}
       moduleId={moduleFromCourse.id}
       courseId={moduleFromCourse.course_id}
     />
@@ -73,17 +74,18 @@ export function ModuleSidebar({
           <ModuleManagement>{management}</ModuleManagement>
         </>
       ) : (
-        <ModuleOutline
-          key={currentId}
-          back={back}
-          heading={heading}
-          title={moduleFromCourse.title}
-          currentTitle={current?.title}
-          caption={`Модуль ${moduleFromCourse.position}${number ? ` · Урок ${number} из ${materials.length}` : ""}`}
-        >
-          {lessons}
-          {management}
-        </ModuleOutline>
+        <div key={currentId} className="-my-3 flex flex-col gap-2 md:contents">
+          <ModuleOutline
+            back={back}
+            heading={heading}
+            title={moduleFromCourse.title}
+            currentTitle={current?.title}
+            caption={`Модуль ${moduleFromCourse.position}${number ? ` · Урок ${number} из ${materials.length}` : ""}`}
+          >
+            {lessons}
+          </ModuleOutline>
+          <ModuleManagement>{management}</ModuleManagement>
+        </div>
       )}
     </SidebarPortal>
   );

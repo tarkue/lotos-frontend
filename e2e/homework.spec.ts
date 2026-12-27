@@ -72,7 +72,7 @@ test("Создание задания с открытыми и скрытыми 
 }) => {
   await page.goto("/api/homework-teacher");
   if (isMobile)
-    await page.getByRole("button", { name: /Содержание модуля/ }).click();
+    await page.getByRole("button", { name: "Управление модулем" }).click();
   await page.getByRole("button", { name: "Создать урок" }).click();
   await page.getByPlaceholder("Название урока").fill("Сумма");
   await page

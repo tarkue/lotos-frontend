@@ -55,6 +55,8 @@ export function NavigationMaterialAction({
         'aside a[aria-current="page"]',
       );
       if (current?.pathname !== location.pathname) return false;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: "start", behavior: "instant" });
       return true;
     };

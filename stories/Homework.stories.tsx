@@ -118,6 +118,7 @@ function Lesson({
                   currentTitle="Сумма чисел"
                 >
                   <MaterialList
+                    linkToHeading
                     courseId={912}
                     moduleId={91}
                     currentId={901}
