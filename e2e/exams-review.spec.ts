@@ -392,7 +392,15 @@ test("У преподавателя правка теста видна сраз�
     exact: true,
   });
   await expect(option).toHaveValue("Венера");
-  await option.fill("Марс");
+  const panel = dialog.locator("footer");
+  const before = (await panel.boundingBox())!;
+  await option.press("ControlOrMeta+a");
+  await page.keyboard.insertText("Марс");
+  await expect(dialog.getByRole("button", { name: "Отмена" })).toBeVisible();
+  await expect(option).toBeFocused();
+  await expect(option).toHaveValue("Марс");
+  expect((await panel.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  await expect(option.locator("..")).toBeInViewport({ ratio: 1 });
   await dialog.getByRole("button", { name: "Сохранить", exact: true }).click();
   const saved = page
     .getByRole("listitem")

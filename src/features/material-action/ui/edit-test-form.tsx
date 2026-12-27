@@ -305,7 +305,7 @@ export function EditTestForm({
         aria-label={
           settings ? "Настройки теста" : `Вопрос ${index + 1} из ${total}`
         }
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 focus-visible:outline-offset-[-3px] sm:px-6 sm:py-6"
+        className="min-h-0 flex-1 scroll-py-4 overflow-y-auto overscroll-contain px-4 py-5 focus-visible:outline-offset-[-3px] sm:px-6 sm:py-6"
       >
         {settings ? (
           <div className="mx-auto grid max-w-4xl grid-cols-1 items-start gap-5 md:grid-cols-2 md:gap-x-8">
@@ -376,7 +376,8 @@ export function EditTestForm({
             {error}
           </p>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Keep the action rows stable when the first edit reveals Cancel. */}
+        <div className="grid grid-cols-1 items-center gap-2 sm-2:flex sm-2:flex-wrap sm-2:justify-between">
           <div className="flex items-center gap-2">
             {!settings && (
               <Button
