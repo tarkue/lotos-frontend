@@ -64,7 +64,7 @@ export const CourseSettingsForm = ({
 
   return (
     <form
-      className="flex flex-col gap-4 w-full"
+      className="@container flex flex-col gap-4 w-full"
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -100,9 +100,13 @@ export const CourseSettingsForm = ({
           )}
         />
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1 @max-[8rem]:-mx-4">
         <form.AppForm>
-          <form.Button disabled={isUploading} type="submit" className="w-min">
+          <form.Button
+            disabled={isUploading}
+            type="submit"
+            className="w-fit @max-[8rem]:w-full @max-[8rem]:px-2"
+          >
             Изменить
           </form.Button>
         </form.AppForm>

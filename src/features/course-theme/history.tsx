@@ -131,6 +131,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                 placeholder="Выберите версию"
                 isDisabled={busy}
                 isSearchable={false}
+                blurInputOnSelect={false}
                 screenReaderStatus={({ count }) => "Всего версий — " + count}
                 ariaLiveMessages={{
                   guidance: ({ context }) =>

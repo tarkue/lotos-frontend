@@ -1126,7 +1126,8 @@ test("Увеличение текста сохраняет значения, п�
 
 test("Список версий виден под шапкой при удвоенном размере текста", async ({
   page,
-}, info) => {
+  hasTouch,
+}) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
   await page.setViewportSize({ width: 320, height: 640 });
@@ -1149,25 +1150,81 @@ test("Список версий виден под шапкой при удвое
       );
     }
   };
-  if (info.project.name === "mobile") {
-    await field.evaluate((node) => node.scrollIntoView({ block: "center" }));
-    await field.tap();
+  for (let tab = 0; tab < 30; tab++) {
+    await page.keyboard.press("Tab");
+    if (await combo.evaluate((node) => node.matches(":focus"))) break;
+  }
+  await expect(combo).toBeFocused();
+  await expect(combo).toHaveAttribute("inputmode", "none");
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowUp"]) {
+    await page.keyboard.press(key);
     await checkOptions();
-    await options.last().tap();
-    await expect(
-      page.getByText("Первая публикация", { exact: true }),
-    ).toBeVisible();
-  } else {
-    for (let tab = 0; tab < 30; tab++) {
-      await page.keyboard.press("Tab");
-      if (await combo.evaluate((node) => node.matches(":focus"))) break;
-    }
-    await expect(combo).toBeFocused();
-    for (const key of ["ArrowDown", "ArrowDown", "ArrowUp"]) {
-      await page.keyboard.press(key);
-      await checkOptions();
-    }
+  }
+  for (const name of ["Весенний курс", "Первая публикация"]) {
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Весенний курс", { exact: true })).toBeVisible();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(combo).toBeFocused();
+    await expect(combo).toHaveAttribute("aria-expanded", "false");
+    await page.keyboard.press("ArrowDown");
+    await checkOptions();
+    if (name === "Весенний курс") await page.keyboard.press("ArrowDown");
+  }
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await expect(combo).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Проверить черновик" }),
+  ).toBeFocused();
+  if (hasTouch) {
+    await page.goto("/api/theme-demo");
+    await expect(field).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const [label, name] of [
+      ["Выберите версию", "Весенний курс"],
+      ["Версия 2", "Первая публикация"],
+    ]) {
+      const value = page.getByText(label, { exact: true });
+      await value.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      await value.tap();
+      await expect(combo).toHaveAttribute("inputmode", "none");
+      await checkOptions();
+      await options.filter({ hasText: name }).tap();
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      await expect(combo).toHaveAttribute("aria-expanded", "false");
+    }
   }
 });
+
+for (const standard of [16, 32]) {
+  test(`Настройки курса — подпись «Изменить» помещается при ${standard} px`, async ({
+    page,
+  }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard } });
+    await page.goto("/api/theme-demo");
+    await page.goto("/catalog/courses/919/settings/about");
+    const button = page.getByRole("button", { name: "Изменить", exact: true });
+    await expect(button).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect(button).toBeInViewport({ ratio: 1 });
+    await expect(button).toHaveCSS("font-size", standard + "px");
+    const bounds = await button.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const label = range.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return {
+        left: label.left - rect.left,
+        right: rect.right - label.right,
+        top: label.top - rect.top,
+        bottom: rect.bottom - label.bottom,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    expect(bounds.overflow).toBe(0);
+    expect(Math.min(bounds.left, bounds.right)).toBeGreaterThan(0);
+    expect(Math.min(bounds.top, bounds.bottom)).toBeGreaterThanOrEqual(0);
+  });
+}
