@@ -136,3 +136,96 @@ test("Фильтр работ восстанавливается после со
   await expect(search).toHaveValue("");
   await expect(other).toBeVisible();
 });
+
+test("Видимая рамка на текущем уроке при Tab и Shift+Tab", async ({
+  page,
+  isMobile,
+}) => {
+  for (const width of isMobile ? [320, 768] : [985, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/api/homework-retry");
+    const sidebar = page.getByRole("complementary");
+    const current = sidebar.locator('a[aria-current="page"]');
+    if (isMobile)
+      await sidebar
+        .getByRole("button", { name: /Содержание модуля/ })
+        .press("Enter");
+    const surface = current.locator(":scope > div");
+    await expect(current).toBeVisible();
+    const bg = await surface.evaluate(
+      (e) => getComputedStyle(e).backgroundColor,
+    );
+    for (const [from, key] of [
+      ["Сумма чисел", "Tab"],
+      ["Ввод данных", "Shift+Tab"],
+    ]) {
+      await sidebar.getByRole("link", { name: from }).press(key);
+      await expect(current).toBeFocused();
+      await expect(surface).toHaveCSS("outline-width", "2px", {
+        timeout: 2000,
+      });
+      await expect(surface).toHaveCSS("outline-style", "solid");
+      await expect(surface).toHaveCSS("background-color", bg);
+    }
+  }
+});
+
+for (const [mode, title] of [
+  ["homework-retry", "Знаки слагаемых"],
+  ["homework-review", "Знаки слагаемых"],
+  ["media-student", "Видеоурок"],
+  ["media-demo", "Круговорот воды"],
+] as const) {
+  test(
+    "Повторный выбор текущего урока не создаёт историю — " + mode,
+    async ({ page, isMobile }) => {
+      for (const width of isMobile ? [320, 768] : [1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/api/" + mode);
+        const sidebar = page.getByRole("complementary");
+        const current = sidebar.locator('a[aria-current="page"]');
+        const heading = page.getByRole("heading", { name: title, exact: true });
+        const outline = sidebar.getByRole("button", {
+          name: /Содержание модуля/,
+        });
+        const main = page.getByRole("main");
+        const input = main.getByRole("textbox", { name: "Текстовый ответ" });
+        const ordinary = mode.startsWith("homework");
+        await expect(current).toHaveText(title);
+        if (mode === "homework-retry")
+          await input.fill("Черновик со знаком минус");
+        const historyLength = await page.evaluate(() => history.length);
+        for (let i = 0; i < 3; i++) {
+          if (isMobile && ordinary) await outline.press("Enter");
+          if (i === 1 && isMobile) await current.tap();
+          else await current.press("Enter");
+          await expect(heading).toBeFocused({ timeout: 3000 });
+          await expect(heading).toBeInViewport({ ratio: 1 });
+          await expect(page).toHaveURL(/#lesson-heading$/);
+          if (isMobile && ordinary)
+            await expect(outline).toHaveAttribute("aria-expanded", "false");
+          await page.keyboard.press("Tab");
+          await expect(main.locator(":focus")).toHaveCount(1);
+          expect(await page.evaluate(() => history.length)).toBe(historyLength);
+          if (mode === "homework-retry")
+            await expect(input).toHaveValue("Черновик со знаком минус");
+        }
+        if (isMobile && ordinary) await outline.press("Enter");
+        const neighbor = ordinary
+          ? "Ввод данных"
+          : mode === "media-demo"
+            ? "Видеоурок"
+            : "Круговорот воды";
+        await sidebar.getByRole("link", { name: neighbor }).press("Enter");
+        await expect(
+          page.getByRole("heading", { name: neighbor, exact: true }),
+        ).toBeFocused();
+        await page.goBack();
+        await expect(heading).toBeVisible();
+        await expect(current).toHaveText(title);
+        if (mode === "homework-retry")
+          await expect(input).toHaveValue("Черновик со знаком минус");
+      }
+    },
+  );
+}

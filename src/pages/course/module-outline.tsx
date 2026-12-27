@@ -1,12 +1,49 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+
+function lessonLink(event: MouseEvent<HTMLDivElement>) {
+  if (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    !(event.target instanceof Element)
+  )
+    return null;
+  return event.target.closest<HTMLAnchorElement>('a[href$="#lesson-heading"]');
+}
 
 export function ModuleSidebarContent({ children }: { children: ReactNode }) {
   return (
     <div
       className="contents"
+      onClickCapture={(event) => {
+        const link = lessonLink(event);
+        if (link?.getAttribute("aria-current") !== "page") return;
+        const heading = document.getElementById("lesson-heading");
+        if (!heading) return;
+        // The current material won't remount. Keep its draft and focus the heading in place.
+        event.preventDefault();
+        if (location.hash !== link.hash)
+          window.history.replaceState(window.history.state, "", link.hash);
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        // Let the mobile list collapse before positioning the heading.
+        requestAnimationFrame(() => {
+          if (document.activeElement === heading)
+            heading.scrollIntoView({ block: "start", behavior: "instant" });
+        });
+      }}
       onFocusCapture={({ target, currentTarget }) => {
         // Reverse tabbing can put a control inside the viewport but behind the fixed header.
         if (
@@ -108,16 +145,7 @@ export function ModuleOutline({
         id={id}
         className={open ? "mt-3 md:contents" : "hidden md:contents"}
         onClick={(event) => {
-          if (
-            open &&
-            event.target instanceof Element &&
-            event.target.closest("a") &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.shiftKey &&
-            !event.altKey
-          )
-            close();
+          if (open && lessonLink(event)) setOpen(false);
         }}
       >
         {children}
