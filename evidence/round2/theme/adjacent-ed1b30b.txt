@@ -1,0 +1,25 @@
+
+Running 14 tests using 1 worker
+
+(node:38910) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/14] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 1
+[2/14] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 2
+[3/14] [desktop] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 3
+[4/14] [desktop] › e2e/documents.spec.ts:226:1 › Ошибки скачивания и замены сохраняют старый ответ и файл
+[5/14] [desktop] › e2e/files.spec.ts:542:1 › Загруженная первой обложка защищена до сохранения и остаётся в настройках
+[6/14] [desktop] › e2e/files.spec.ts:623:1 › Форма обложки на границах сетки
+[7/14] [desktop] › e2e/files.spec.ts:643:1 › Настройки курса показывают отказ, читаемые списки и доступное редактирование
+(node:40624) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[8/14] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 1
+[9/14] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 2
+[10/14] [mobile] › e2e/documents.spec.ts:61:3 › Входящие и замена PDF, роль 3
+[11/14] [mobile] › e2e/documents.spec.ts:226:1 › Ошибки скачивания и замены сохраняют старый ответ и файл
+[12/14] [mobile] › e2e/files.spec.ts:542:1 › Загруженная первой обложка защищена до сохранения и остаётся в настройках
+[13/14] [mobile] › e2e/files.spec.ts:623:1 › Форма обложки на границах сетки
+[14/14] [mobile] › e2e/files.spec.ts:643:1 › Настройки курса показывают отказ, читаемые списки и доступное редактирование
+  1 skipped
+  13 passed (28.0s)

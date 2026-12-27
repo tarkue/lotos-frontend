@@ -1,0 +1,45 @@
+[13/104] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+  1) [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Каталог курсов' })
+    Expected: visible
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Каталог курсов' }) with timeout 15000ms
+      - waiting for getByRole('heading', { name: 'Каталог курсов' })
+
+
+      35 |       await expect(
+      36 |         page.getByRole("heading", { name: "Каталог курсов" }),
+    > 37 |       ).toBeVisible();
+         |         ^
+      38 |     }
+      39 |   });
+      40 | });
+ ⨯ Error: useAuth must be used within an AuthProvider
+    at useAuth (./src/shared/api/context/auth-context.tsx:199:11)
+    at AddCourse (./src/features/course-action/ui/add.tsx:129:27)
+  197 |   const context = useContext(AuthContext);
+  198 |   if (context === undefined) {
+> 199 |     throw new Error("useAuth must be used within an AuthProvider");
+      |           ^
+  200 |   }
+  201 |   return context;
+  202 | } {
+  digest: '721622849'
+}
+ GET /catalog/all 500 in 833ms (compile: 115ms, proxy.ts: 14ms, render: 703ms)
+GET /api/theme-demo 302 4 ms
+GET /catalog/courses/919/settings/theme 404 729 ms
+GET /catalog/courses/919/settings/theme 404 998 ms
+GET /catalog/all 200 237 ms
+GET /catalog/courses/919/settings/about 404 899 ms
+GET /catalog/courses/919/settings/about 404 721 ms
+GET /catalog/all 200 102 ms
+GET /missing-settings-test 404 75 ms
+GET /missing-settings-test 404 108 ms
+GET /catalog/all 500 837 ms

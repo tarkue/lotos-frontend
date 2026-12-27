@@ -1,0 +1,26 @@
+
+Running 4 tests using 1 worker
+
+(node:42262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/4] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+font-story-ec1b0ab-mouse-open before 423 after 423 bottom 631
+
+[2/4] [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+font-story-ec1b0ab-mouse-scrolled before 519 after 519 bottom 727
+
+(node:43064) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/4] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+[mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна
+font-story-ec1b0ab-tap-open before 423 after 423 bottom 631
+
+[4/4] [mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+[mobile] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — прокрутка сохраняется
+font-story-ec1b0ab-tap-scrolled before 519 after 519 bottom 727
+
+  4 passed (11.7s)

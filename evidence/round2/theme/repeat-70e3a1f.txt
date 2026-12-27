@@ -1,0 +1,28 @@
+
+Running 6 tests using 1 worker
+
+(node:68532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/6] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+(node:69059) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[2/6] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+(node:69200) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/6] [desktop] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+(node:69374) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[4/6] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+(node:69769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[5/6] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+(node:70027) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[6/6] [mobile] › e2e/settings-404.spec.ts:27:3 › Серверная страница без JavaScript › Отказ в доступе, повторная загрузка и обычная 404
+  6 passed (15.8s)

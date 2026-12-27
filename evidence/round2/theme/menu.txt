@@ -1,0 +1,5 @@
+320 [ 320, 60, 153 ] version 2, new check required
+390 [ 390, 60, 153 ] version 2, new check required
+768 [ 768, 60, 153 ] version 2, new check required
+985 [ 985, 827, 109 ] version 2, new check required
+1440 [ 1440, 827, 109 ] version 2, new check required

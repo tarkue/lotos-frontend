@@ -1,0 +1,40 @@
+
+Running 18 tests using 1 worker
+
+(node:93085) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[2/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[3/18] [desktop] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+(node:93227) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[4/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[5/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[6/18] [desktop] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+(node:93493) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[7/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[8/18] [desktop] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[9/18] [desktop] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+(node:93808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[10/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[11/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[12/18] [mobile] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+(node:94262) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[13/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[14/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[15/18] [mobile] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+(node:95212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[16/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика после отказа в доступе к теме
+[17/18] [mobile] › e2e/theme.spec.ts:223:3 › Каталог ученика при прямом входе
+[18/18] [mobile] › e2e/theme.spec.ts:367:1 › Клавиатурный фокус и переход по истории
+  18 passed (1.1m)

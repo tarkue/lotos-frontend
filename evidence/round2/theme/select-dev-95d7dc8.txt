@@ -1,0 +1,54 @@
+
+Running 4 tests using 1 worker
+
+(node:27236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/4] [desktop] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[desktop] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+3519-1440-empty-first [{"width":796.53125,"height":44,"top":784,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":796.53125,"height":44,"top":828,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-1440-empty-second [{"width":796.53125,"height":44,"top":784,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":796.53125,"height":44,"top":828,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"}]
+
+3519-1440-empty-back [{"width":796.53125,"height":44,"top":784,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":796.53125,"height":44,"top":828,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-1440-filled-first [{"width":796.53125,"height":44,"top":756,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":796.53125,"height":44,"top":800,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-1440-filled-second [{"width":796.53125,"height":44,"top":756,"weight":600,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":796.53125,"height":44,"top":800,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"}]
+
+3519-1440-filled-back [{"width":796.53125,"height":44,"top":756,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":796.53125,"height":44,"top":800,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+[2/4] [desktop] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[desktop] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+3519-1440-dashboard-first [{"width":198,"height":44,"top":483,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":44,"top":527,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":198,"height":44,"top":571,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-1440-dashboard-second [{"width":198,"height":44,"top":483,"weight":600,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":198,"height":44,"top":527,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":44,"top":571,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-1440-dashboard-back [{"width":198,"height":44,"top":483,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":44,"top":527,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":198,"height":44,"top":571,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+(node:27828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[3/4] [mobile] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+[mobile] › e2e/select-focus.spec.ts:65:3 › История оформления — активный пункт различим до Enter
+3519-320-empty-first [{"width":198,"height":160,"top":263,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-320-empty-second [{"width":198,"height":160,"top":263,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"}]
+
+3519-320-empty-back [{"width":198,"height":160,"top":263,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-320-filled-first [{"width":198,"height":160,"top":263,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-320-filled-second [{"width":198,"height":160,"top":263,"weight":600,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"}]
+
+3519-320-filled-back [{"width":198,"height":160,"top":263,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":198,"height":208,"top":423,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+[4/4] [mobile] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+[mobile] › e2e/select-focus.spec.ts:65:3 › Период аналитики — активный пункт различим до Enter
+3519-320-dashboard-first [{"width":196,"height":88,"top":351,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":196,"height":96,"top":439,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":196,"height":96,"top":535,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-320-dashboard-second [{"width":196,"height":88,"top":351,"weight":600,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":196,"height":96,"top":439,"weight":400,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":196,"height":96,"top":535,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+3519-320-dashboard-back [{"width":196,"height":88,"top":351,"weight":600,"outline":"solid","thickness":2,"offset":-2,"color":"rgb(29, 78, 216)","fill":"rgb(240, 240, 240)"},{"width":196,"height":96,"top":439,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"},{"width":196,"height":96,"top":535,"weight":400,"outline":"none","thickness":3,"offset":0,"color":"rgb(42, 42, 42)","fill":"rgba(0, 0, 0, 0)"}]
+
+  4 passed (10.0s)

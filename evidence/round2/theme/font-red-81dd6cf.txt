@@ -1,0 +1,7 @@
+font-old-story-mouse-open before 471 after 471 bottom 679
+  1) [desktop] › e2e/theme-font.spec.ts:9:3 › Поздний шрифт — последняя публикация доступна ────────
+    Error: expect(locator).toBeInViewport() failed
+    Locator:  getByRole('option', { name: /Первая публикация/ })
+    Expected: in viewport
+    Received: viewport ratio 0.8125
+  1 failed

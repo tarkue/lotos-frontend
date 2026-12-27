@@ -1,0 +1,8 @@
+33519 16 fields {"dimensions":[320,320],"values":[["#1D4ED8",170,170],["#FFFFFF",170,170],["#7E22CE",170,170]]}
+33519 16 theme logo/menu/bell/profile [[12,117],[168,212],[216,260],[264,308]]
+33519 16 about logo/menu/bell/profile [[12,117],[168,212],[216,260],[264,308]]
+33519 16 versions logo/menu/bell/profile [[12,117],[168,212],[216,260],[264,308]]
+33519 32 fields {"dimensions":[320,320],"values":[["#1D4ED8",190,190],["#FFFFFF",190,190],["#7E22CE",190,190]]}
+33519 32 theme logo/menu/bell/profile [[12,117],[132,188],[192,248],[252,308]]
+33519 32 about logo/menu/bell/profile [[12,117],[132,188],[192,248],[252,308]]
+33519 32 versions logo/menu/bell/profile [[12,117],[132,188],[192,248],[252,308]]
