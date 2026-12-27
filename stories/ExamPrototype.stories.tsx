@@ -20,6 +20,7 @@ import {
   History,
   Rules,
   useRemaining,
+  reviewConditions,
 } from "@/src/features/test-form/storybook";
 import { QuestionType } from "@/src/shared/api/exports";
 import type {
@@ -98,6 +99,8 @@ const result: TestResultResponseDTO = {
   ...previous,
   attempt_id: 88,
   attempt_number: 2,
+  started_at: "2032-05-13T10:00:00Z",
+  finished_at: "2032-05-13T10:09:00Z",
   score: 67,
   total_questions: 3,
   questions_results: test.questions.map((question, i) => ({
@@ -179,6 +182,7 @@ type State =
   | "ready"
   | "running"
   | "review"
+  | "completed"
   | "expired"
   | "retry"
   | "sent"
@@ -196,8 +200,10 @@ function Scenario({ initial }: { initial: State }) {
     state === "retry" ||
     state === "expired" ||
     state === "separate";
-  const back = () =>
-    setState(active && state !== "expired" ? "resume" : "ready");
+  const back = () => {
+    if (initial === "completed" || initial === "review") setState("completed");
+    else setState(active && state !== "expired" ? "resume" : "ready");
+  };
   return (
     <Layout running={active} back={back}>
       {active ? (
@@ -231,8 +237,30 @@ function Scenario({ initial }: { initial: State }) {
           </TestSummary>
           <Rules test={test} />
         </>
+      ) : state === "completed" ? (
+        <History
+          attempts={[
+            {
+              ...previous,
+              id: result.attempt_id,
+              attempt_number: result.attempt_number,
+              score: result.score,
+              started_at: result.started_at,
+              finished_at: result.finished_at,
+            },
+            previous,
+          ]}
+          show={(id) =>
+            setState(id === result.attempt_id ? "review" : "history")
+          }
+          busy={false}
+        />
       ) : state === "review" ? (
-        <Result result={result} test={test} back={back} />
+        <Result
+          result={result}
+          conditions={reviewConditions(test)}
+          back={back}
+        />
       ) : state === "sent" ? (
         <>
           <p role="status">Ответы приняты. Загружаем результат…</p>
@@ -242,7 +270,7 @@ function Scenario({ initial }: { initial: State }) {
         <Result
           result={{
             ...result,
-            attempt_number: 1,
+            ...previous,
             score: 33,
             attempt_id: 78,
             questions_results: result.questions_results.map((q) => ({
@@ -286,6 +314,7 @@ function Scenario({ initial }: { initial: State }) {
 export const Preview = () => <Scenario initial="ready" />;
 export const Attempt = () => <Scenario initial="running" />;
 export const Review = () => <Scenario initial="review" />;
+export const ReviewHistory = () => <Scenario initial="completed" />;
 export const Expired = () => <Scenario initial="expired" />;
 export const Retry = () => <Scenario initial="retry" />;
 export const AwaitingResult = () => <Scenario initial="sent" />;

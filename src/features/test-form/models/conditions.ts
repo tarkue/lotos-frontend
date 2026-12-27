@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import type { TestForStudentDTO } from "@/src/shared/api/exports";
+import { reviewConditions, type ReviewConditions } from "./review";
 
 export function formatDate(date: string, exact = false) {
   return new Date(date).toLocaleString("ru", {
@@ -44,8 +45,10 @@ export function examError(error: unknown) {
 
 // API 8019c9e scores only choice questions. Never replace the server's score.
 export function textWarning(test: TestForStudentDTO) {
-  const total = test.questions.length;
-  const texts = test.questions.filter((q) => q.type === "text").length;
+  return reviewWarning(reviewConditions(test));
+}
+
+export function reviewWarning({ total, texts, threshold }: ReviewConditions) {
   if (!texts) return null;
   // Python round uses ties to even.
   const scaled = ((total - texts) * 100) / total;
@@ -55,11 +58,11 @@ export function textWarning(test: TestForStudentDTO) {
       : Math.round(scaled);
   return (
     "За текстовый ответ баллы пока не начисляются." +
-    (limit < test.pass_threshold
+    (limit < threshold
       ? " В этом варианте максимум " +
         limit +
         "% при пороге " +
-        test.pass_threshold +
+        threshold +
         "%. Получить зачёт нельзя."
       : "")
   );

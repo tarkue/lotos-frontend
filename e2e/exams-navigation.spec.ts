@@ -97,7 +97,11 @@ test("Смешанная попытка восстанавливает поря�
   await expect(page.getByRole("button", { name: /Попытка №1/ })).toBeFocused();
   await page.getByRole("button", { name: /Попытка №1/ }).click();
   await expect(page.getByText("Ваш ответ — Луна")).toBeVisible();
-  await expect(page.getByText(/при пороге/)).toHaveCount(0);
+  await expect(page.getByText(/максимум 67% при пороге 70%/)).toBeVisible();
+  await expect(
+    page.getByText(/Правильные ответы откроются 1 июня 2032/),
+  ).toBeVisible();
+  await expect(page.getByText(/Правильный ответ —/)).toHaveCount(0);
 });
 
 test("Другой профиль в той же вкладке не видит черновик", async ({ page }) => {
@@ -256,7 +260,7 @@ test("Отказ sessionStorage не ломает попытку и предуп
       return write.call(this, k, v);
     };
   });
-  await page.goto("/api/exam-open");
+  await page.goto("/api/exam-session");
   await open(page).click();
   await page.getByText("Меркурий", { exact: true }).click();
   await expect(
@@ -267,6 +271,11 @@ test("Отказ sessionStorage не ломает попытку и предуп
   await expect(page.getByLabel("Меркурий")).toBeChecked();
   await finish(page).click();
   await expect(page.getByText("100%", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "К попыткам" }).click();
+  await page.getByRole("button", { name: /Попытка №1/ }).click();
+  await expect(
+    page.getByText(/Правильные ответы откроются 1 июня 2032/),
+  ).toBeVisible();
 });
 test("Пустой тест и загрузка без ложного старта", async ({ page }) => {
   let release!: () => void;
@@ -389,6 +398,13 @@ test("Семь ширин — шапка, длинные данные, попы�
     await finish(page).click();
     await expect(
       page.getByRole("button", { name: "К попыткам" }),
+    ).toBeVisible();
+    await check();
+    await page.getByRole("button", { name: "К попыткам" }).click();
+    await page.getByRole("button", { name: /Попытка №1/ }).click();
+    await expect(page.getByText(/максимум 67% при пороге 70%/)).toBeVisible();
+    await expect(
+      page.getByText(/Правильные ответы откроются 1 июня 2032/),
     ).toBeVisible();
     await check();
   }

@@ -10,8 +10,18 @@ import type {
 import { useRemaining } from "./use-remaining";
 import { clearDraft } from "../models/draft";
 import { examError } from "../models/conditions";
+import {
+  createReviewHistory,
+  reviewConditions,
+  type ReviewConditions,
+} from "../models/review";
 
 export type ExamIds = [number, number, number, number];
+type ResultContext = {
+  conditions?: ReviewConditions;
+  feedback?: string;
+  notice?: string;
+};
 type Screen =
   | { kind: "conditions"; focus?: string }
   | {
@@ -20,14 +30,11 @@ type Screen =
       number?: number;
       separate?: boolean;
     }
-  | {
+  | (ResultContext & {
       kind: "result";
       id: number;
       result?: TestResultResponseDTO;
-      test?: TestForStudentDTO;
-      feedback?: string;
-      notice?: string;
-    };
+    });
 
 const options = {
   retry: false,
@@ -86,6 +93,7 @@ export function useExam(ids: ExamIds, account: string) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const [review] = useState(createReviewHistory);
   const prefix = ["exam", account, ...ids].join(":") + ":";
   const draftKey = (id: number) => prefix + id;
   useEffect(() => {
@@ -162,7 +170,7 @@ export function useExam(ids: ExamIds, account: string) {
           void history.refetch();
           const result = await api.student.getTestResult(test.attempt_id);
           clearDraft(draftKey(test.attempt_id));
-          setScreen({ kind: "result", id: test.attempt_id, result });
+          displayResult(result, { conditions: reviewConditions(test) });
           return;
         }
         variant = next.data;
@@ -203,14 +211,24 @@ export function useExam(ids: ExamIds, account: string) {
     });
   }
 
+  function displayResult(
+    result: TestResultResponseDTO,
+    context?: ResultContext,
+  ) {
+    setScreen({
+      kind: "result",
+      id: result.attempt_id,
+      result,
+      notice: context?.notice,
+      feedback: context?.feedback,
+      conditions: review(prefix, result, context?.conditions),
+    });
+  }
+
   function showResult(id: number) {
     void run(async () => {
       const result = await api.student.getTestResult(id);
-      setScreen(
-        screen.kind === "result"
-          ? { ...screen, result }
-          : { kind: "result", id, result },
-      );
+      displayResult(result, screen.kind === "result" ? screen : undefined);
     });
   }
   function submit(data: SubmitTestRequestDTO) {
@@ -260,18 +278,12 @@ export function useExam(ids: ExamIds, account: string) {
         }
       }
       clearDraft(draftKey(id));
-      setScreen({ kind: "result", id, test, feedback, notice, result });
+      const context = { conditions: reviewConditions(test), feedback, notice };
       if (!result) {
-        const saved = await api.student.getTestResult(id);
-        setScreen({
-          kind: "result",
-          id,
-          test,
-          feedback,
-          notice,
-          result: saved,
-        });
+        setScreen({ kind: "result", id, ...context });
+        result = await api.student.getTestResult(id);
       }
+      displayResult(result, context);
     });
   }
   return {

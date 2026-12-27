@@ -87,9 +87,11 @@ test("Фокус и подтверждение создания остаются
     }),
   );
   const { save, dialog } = await createTextLesson(page);
-  let reloads = 0;
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) reloads++;
+  // Next can update history without loading a new document on router.refresh().
+  const navigations: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      navigations.push(request.url());
   });
   await save.click();
   await expect(dialog).toHaveCount(0);
@@ -100,7 +102,7 @@ test("Фокус и подтверждение создания остаются
   await expect(
     page.getByRole("button", { name: "Редактировать модуль" }),
   ).toBeFocused();
-  expect(reloads).toBe(0);
+  expect(navigations).toEqual([]);
 });
 
 test("Клавиатура входит в существующий текст и возвращается к изменённому блоку", async ({
@@ -179,4 +181,76 @@ test("Меню вставки переносит фокус на выбранн�
   await page.keyboard.press("Enter");
   await expect(editor.locator("h2")).toHaveText("Солнце освещает Луну.");
   await expect(editor).toBeFocused();
+});
+
+test("Разбор помнит условия выданной попытки, не переносит их между сессиями и запрашивает ответы заново", async ({
+  page,
+}) => {
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const first = button(/Попытка №1/);
+  const back = button("К попыткам");
+  const answers = page.getByText(/Правильный ответ —/);
+  const warning = page.getByText(/максимум 67% при пороге 70%/);
+  const release = page.getByText(/Правильные ответы откроются 1 июня 2032/);
+  await page.goto("/api/exam-mixed");
+  const submit = async () => {
+    await button("Начать попытку").click();
+    await page.getByLabel("Меркурий").check();
+    await page.getByRole("textbox", { name: "Ваш ответ" }).fill("Луна");
+    await page.getByLabel("Юпитер").check();
+    await page.getByLabel("Сатурн").check();
+    await button("Завершить попытку").click();
+    await expect(back).toBeVisible();
+  };
+  await submit();
+  await expect(warning).toBeVisible();
+  await expect(release).toBeVisible();
+  await expect(answers).toHaveCount(0);
+  await back.click();
+  await expect(first).toBeVisible();
+
+  // The second variant has different rules. Neither its conditions nor
+  // a fresh preview should be used for an older attempt.
+  await page.route("**/students/**/tests/74", async (route) => {
+    const response = await route.fetch();
+    const test = await response.json();
+    test.pass_threshold = 80;
+    test.rules.closes_at = "2033-07-02T12:00:00Z";
+    return route.fulfill({ response, json: test });
+  });
+  await page.reload();
+  await submit();
+  await expect(page.getByText(/максимум 67% при пороге 80%/)).toBeVisible();
+  await expect(page.getByText(/ответы откроются 2 июля 2033/)).toBeVisible();
+  await back.click();
+  await first.click();
+  await expect(warning).toBeVisible();
+  await expect(release).toBeVisible();
+  await expect(answers).toHaveCount(0);
+
+  await back.click();
+  await page
+    .context()
+    .addCookies([
+      {
+        name: "lotos_session",
+        value: "another",
+        url: new URL(page.url()).origin,
+      },
+    ]);
+  await page.reload();
+  await first.click();
+  await expect(page.getByText("Ваш ответ — Луна")).toBeVisible();
+  await expect(page.getByText(/максимум 67%|ответы откроются/)).toHaveCount(0);
+  await expect(answers).toHaveCount(0);
+  await back.click();
+
+  await page.route("**/78/result", async (route) => {
+    const response = await route.fetch();
+    const result = await response.json();
+    result.questions_results[0].correct_option_ids = [76];
+    return route.fulfill({ response, json: result });
+  });
+  await first.click();
+  await expect(page.getByText("Правильный ответ — Меркурий")).toBeVisible();
 });

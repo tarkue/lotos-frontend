@@ -1,30 +1,28 @@
 import { ArrowLeft } from "lucide-react";
-import type {
-  TestResultResponseDTO,
-  TestForStudentDTO,
-} from "@/src/shared/api/exports";
+import type { TestResultResponseDTO } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
 import { AnswerContent } from "@/src/entity/question";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
-import { formatDate, textWarning } from "../models/conditions";
+import { formatDate, reviewWarning } from "../models/conditions";
+import type { ReviewConditions } from "../models/review";
 
 export function Result({
   result,
-  test,
+  conditions,
   back,
   feedback,
 }: {
   result: TestResultResponseDTO;
-  test?: TestForStudentDTO;
+  conditions?: ReviewConditions;
   back?: () => void;
   feedback?: string;
 }) {
-  const warning = test && textWarning(test);
-  const rules = test?.rules;
-  const deferred =
-    rules?.correct_answers === "after_close" &&
-    rules.closes_at &&
-    result.questions_results.some((q) => q.correct_option_ids === null);
+  const warning = conditions && reviewWarning(conditions);
+  const answersAt = result.questions_results.some(
+    (q) => q.correct_option_ids === null,
+  )
+    ? conditions?.answersAt
+    : null;
   const hidden = result.questions_results.some(
     (q) => q.is_correct == null || q.correct_option_ids == null,
   );
@@ -61,8 +59,8 @@ export function Result({
       {hidden && (
         <p className="rounded-xl bg-primary-subtitle p-3 text-sm">
           Часть разбора скрыта по правилам теста.{" "}
-          {deferred && rules.closes_at
-            ? "Правильные ответы откроются " + formatDate(rules.closes_at) + "."
+          {answersAt
+            ? "Правильные ответы откроются " + formatDate(answersAt) + "."
             : "Если показ отложен, откройте попытку снова после закрытия теста."}
         </p>
       )}

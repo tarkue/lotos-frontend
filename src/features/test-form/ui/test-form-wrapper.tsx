@@ -155,7 +155,7 @@ function Exam({ ids, navigation, account }: ExamProps & { account: string }) {
             {screen.result ? (
               <Result
                 result={screen.result}
-                test={screen.test}
+                conditions={screen.conditions}
                 feedback={screen.feedback}
                 back={refresh}
               />
