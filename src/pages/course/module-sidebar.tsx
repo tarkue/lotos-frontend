@@ -13,11 +13,11 @@ import type { Module } from "@/src/entity/module";
 export function ModuleSidebar({
   module: moduleFromCourse,
   currentId,
-  mediaLesson,
+  collapseManagement,
 }: {
   module: Module;
   currentId: number;
-  mediaLesson: boolean;
+  collapseManagement: boolean;
 }) {
   const management = (
     <>
@@ -56,7 +56,7 @@ export function ModuleSidebar({
           courseId={moduleFromCourse.course_id}
         />
       )}
-      {mediaLesson ? (
+      {collapseManagement ? (
         <ModuleManagement>{management}</ModuleManagement>
       ) : (
         management

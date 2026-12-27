@@ -1,11 +1,21 @@
 "use client";
-import { useState } from "react";
+import { Clock3 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type {
   TestForStudentDTO,
   SubmitTestRequestDTO,
-} from "@/src/shared/api/dto/student.dto";
+} from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
-import { Input } from "@/src/shared/ui/input";
+import { formatTime, textWarning } from "../models/conditions";
+import {
+  isTemporary,
+  prepareAnswers,
+  readDraft,
+  saveDraft,
+  type Draft,
+} from "../models/draft";
+import { Question } from "./question";
+
 export function Attempt({
   test,
   remaining,
@@ -13,6 +23,8 @@ export function Attempt({
   error,
   submit,
   refresh,
+  draftKey,
+  separate,
 }: {
   test: TestForStudentDTO;
   remaining: number | null;
@@ -20,146 +32,203 @@ export function Attempt({
   error?: string;
   submit: (data: SubmitTestRequestDTO) => void;
   refresh: () => void;
+  draftKey?: string;
+  separate?: boolean;
 }) {
-  const [hints, setHints] = useState<number[]>([]);
+  const [draft, setDraft] = useState<Draft>(() => readDraft(draftKey));
+  const [failed, setFailed] = useState(() => isTemporary(draftKey));
   const [missing, setMissing] = useState<number>();
-  function answerProps(id: number) {
-    return {
-      name: String(id),
-      "aria-invalid": missing === id,
-      "aria-describedby": missing === id ? "missing-" + id : undefined,
+  const form = useRef<HTMLFormElement>(null);
+  const expired = remaining === 0 && !busy;
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (expired) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    if (expired || error || separate) alert.current?.focus();
+  }, [expired, error, separate]);
+  useEffect(() => {
+    if (!failed || expired) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
     };
-  }
-  if (remaining === 0)
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [failed, expired]);
+  if (expired)
     return (
-      <div className="space-y-4">
-        <p role="alert">
+      <div className="space-y-4 rounded-2xl bg-base p-5">
+        <p ref={alert} tabIndex={-1} role="alert" className="scroll-mt-28">
           Время попытки истекло. Несданные ответы не отправлены.
         </p>
         <Button onClick={refresh}>К попыткам</Button>
       </div>
     );
+  const answers = prepareAnswers(test, draft);
+  const empty = answers.filter(
+    (a) => !a.answer.text && !a.answer.selected_option_ids?.length,
+  );
+  function firstMissing() {
+    const id = empty[0]?.question_id;
+    if (!id) return;
+    setMissing(id);
+    const field = form.current?.querySelector<HTMLInputElement>(
+      '[name="' + id + '"]',
+    );
+    field?.focus({ preventScroll: true });
+    const group = field?.closest("fieldset");
+    if (
+      group &&
+      group.getBoundingClientRect().height < window.innerHeight - 185
+    )
+      group.scrollIntoView({ block: "start" });
+    else field?.scrollIntoView({ block: "center" });
+  }
+  const warning = textWarning(test);
+  const status = failed
+    ? "Хранилище недоступно. При перезагрузке вкладки ответы пропадут."
+    : Object.keys(draft).length
+      ? "Черновик сохранён в этой вкладке."
+      : "Черновик останется в этой вкладке.";
   return (
     <form
-      className="space-y-6"
+      ref={form}
+      className="space-y-4 [&_button]:scroll-mt-44 [&_input]:scroll-mt-44"
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target instanceof HTMLInputElement)
           e.preventDefault();
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const answers = test.questions.map(
-          (q): SubmitTestRequestDTO["answers"][number] => {
-            const selected = data.getAll(String(q.id));
-            return {
-              question_id: q.id,
-              hint_used: hints.includes(q.id),
-              answer:
-                q.type === "text"
-                  ? { text: String(selected[0] ?? "").trim() }
-                  : { selected_option_ids: selected.map(Number) },
-            };
-          },
-        );
-        const empty = answers.find(
-          (a) => !a.answer.text && !a.answer.selected_option_ids?.length,
-        );
-        if (empty) {
-          setMissing(empty.question_id);
-          event.currentTarget
-            .querySelector<HTMLInputElement>(
-              '[name="' + empty.question_id + '"]',
-            )
-            ?.focus();
-          return;
-        }
+        if (busy) return;
+        if (empty.length) return firstMissing();
         submit({ answers });
       }}
     >
-      {remaining !== null && (
-        <div className="sticky top-(--header-height) z-10 bg-base py-3 font-medium tabular-nums">
-          <span role="timer">
-            Осталось {Math.floor(remaining / 60)}:
-            {String(remaining % 60).padStart(2, "0")}
-          </span>
-          <p className="text-sm text-dark-gray">
-            Отправьте ответы до конца отсчёта. Автоотправки нет.
-          </p>
-          <span className="sr-only" role="status">
-            {remaining <= 60
-              ? "Осталась минута или меньше"
-              : remaining <= 300
-                ? "Осталось пять минут или меньше"
-                : ""}
-          </span>
-        </div>
-      )}
-      {test.questions.map((q, i) => (
-        <fieldset
-          disabled={busy}
-          className="min-w-0 space-y-2 border-t border-base-border pt-3"
-          key={q.id}
-          onChange={() => {
-            if (missing === q.id) setMissing(undefined);
-          }}
-        >
-          <legend className="pr-2 font-semibold">
-            {i + 1}. {q.text}
-          </legend>
-          {q.type === "multiple" && (
-            <p className="text-sm">Выберите все подходящие варианты</p>
-          )}
-          {q.type === "text" ? (
-            <Input
-              className="[&_input]:scroll-mt-48"
-              {...answerProps(q.id)}
-              aria-label="Ваш ответ"
-            />
-          ) : (
-            q.options.map((o) => (
-              <label
-                key={o.id}
-                className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-base-border px-3 py-2 hover:bg-base-gray has-checked:border-primary has-focus-visible:outline-2 has-focus-visible:outline-primary"
-              >
-                <input
-                  className="size-5 shrink-0 scroll-mt-40 accent-primary"
-                  {...answerProps(q.id)}
-                  type={q.type === "multiple" ? "checkbox" : "radio"}
-                  value={o.id}
-                />
-                {o.content}
-              </label>
-            ))
-          )}
-          {missing === q.id && (
-            <p id={"missing-" + q.id} role="alert" className="text-red">
-              Ответьте на вопрос
-            </p>
-          )}
-          {test.rules.hints === "immediate" &&
-            q.hint_text &&
-            (hints.includes(q.id) ? (
-              <p role="status">Подсказка — {q.hint_text}</p>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setHints([...hints, q.id])}
-              >
-                Показать подсказку
-              </Button>
-            ))}
-        </fieldset>
-      ))}
-      {error && (
-        <p role="alert" className="text-red">
-          Не удалось сдать попытку. {error}
+      <div className="sticky top-(--header-height) z-10 flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-xl bg-base px-3 py-1 text-sm font-semibold sm:text-[16px]">
+        <span>
+          Ответов {answers.length - empty.length} из {answers.length}
+        </span>
+        {remaining !== null && (
+          <>
+            <span
+              role="timer"
+              className={
+                "flex items-center gap-1 tabular-nums " +
+                (remaining <= 60 ? "text-red" : "")
+              }
+            >
+              <Clock3 size={16} aria-hidden />
+              Осталось {formatTime(remaining)}
+            </span>
+            <span role="status" className="sr-only">
+              {remaining <= 60
+                ? "Осталась минута или меньше"
+                : remaining <= 300
+                  ? "Осталось пять минут или меньше"
+                  : ""}
+            </span>
+          </>
+        )}
+        {empty.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="px-0 text-sm text-primary-hover hover:underline"
+            onClick={firstMissing}
+          >
+            К пропуску
+          </Button>
+        )}
+      </div>
+      <p
+        className={failed ? "text-sm text-red" : "text-sm text-dark-gray"}
+        role={failed ? "alert" : "status"}
+      >
+        {status}{" "}
+        {remaining !== null && "При выходе время идёт. Автоотправки нет."}
+      </p>
+      {warning && (
+        <p className="rounded-xl bg-status-warning px-4 py-3 text-sm text-yellow">
+          {warning}
         </p>
       )}
-      <Button type="submit" loading={busy} variant="primary">
-        {error ? "Повторить отправку" : "Завершить попытку"}
-      </Button>
+      <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_310px]">
+        <fieldset
+          className="min-w-0 space-y-4"
+          disabled={busy}
+          aria-label="Вопросы"
+        >
+          {test.questions.map((question, i) => (
+            <Question
+              key={question.id}
+              number={i + 1}
+              question={question}
+              answer={draft[question.id] ?? {}}
+              missing={missing === question.id}
+              showHint={test.rules.hints === "immediate"}
+              update={(value) => {
+                const next = {
+                  ...draft,
+                  [question.id]: { ...draft[question.id], ...value },
+                };
+                setDraft(next);
+                if (draftKey) setFailed(!saveDraft(draftKey, next));
+                if (missing === question.id && !value.hint)
+                  setMissing(undefined);
+              }}
+            />
+          ))}
+        </fieldset>
+        <section className="min-w-0 rounded-2xl bg-base p-4 sm:p-6 min-[900px]:sticky min-[900px]:top-[calc(var(--header-height)+5rem)]">
+          <h2 className="text-lg font-semibold">
+            {empty.length
+              ? "Без ответа — " + empty.length + " из " + answers.length
+              : "Все вопросы заполнены"}
+          </h2>
+          <p className="mt-2 text-dark-gray">
+            Проверьте ответы. После сдачи изменить их нельзя.
+          </p>
+          {separate && (
+            <p
+              role="alert"
+              ref={error ? undefined : alert}
+              tabIndex={-1}
+              className="mt-3 scroll-mt-44 rounded-xl bg-status-warning p-3 text-yellow"
+            >
+              На сервере уже есть отдельные ответы. Они останутся без изменений.
+              При завершении из черновика добавятся только недостающие ответы.
+            </p>
+          )}
+          {error && (
+            <p
+              role="alert"
+              ref={alert}
+              tabIndex={-1}
+              className="mt-3 scroll-mt-44 text-red"
+            >
+              Не удалось сдать попытку. {error}
+            </p>
+          )}
+          {busy && (
+            <p role="status" className="mt-3">
+              Проверяем отправку…
+            </p>
+          )}
+          <Button
+            type="submit"
+            loading={busy}
+            className="mt-4 h-auto min-h-11 w-full whitespace-normal px-3 py-2"
+          >
+            {separate
+              ? "Завершить с сохранёнными ответами"
+              : error
+                ? "Повторить отправку"
+                : "Завершить попытку"}
+          </Button>
+        </section>
+      </div>
     </form>
   );
 }

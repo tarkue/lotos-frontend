@@ -1,249 +1,260 @@
 "use client";
-import { useRemaining } from "./use-remaining";
-import { useState, useEffect, useRef } from "react";
-import { isAxiosError } from "axios";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { api, getApiErrorMessage } from "@/src/shared/api";
-import type {
-  TestResultResponseDTO,
-  SubmitTestRequestDTO,
-} from "@/src/shared/api/dto/student.dto";
+import { useAuth } from "@/src/shared/api/context/auth-context";
+import { RoleType } from "@/src/shared/api/exports";
 import { Button } from "@/src/shared/ui/button";
+import { useExam, type ExamIds } from "../hooks/use-exam";
+import { examError } from "../models/conditions";
 import { Attempt } from "./attempt";
-import { Result, TestSummary } from "./test-summary";
+import { History, Rules, TestSummary } from "./test-summary";
+import { Result } from "./result";
 
-function examError(error: unknown) {
-  const detail = isAxiosError(error) ? error.response?.data?.detail : null;
-  if (typeof detail === "string") {
-    if (
-      [
-        "Тест ещё не открыт",
-        "Приём ответов завершён",
-        "Попытки исчерпаны",
-      ].includes(detail)
-    )
-      return detail;
-    const prefix = "You are blocked from taking this test until ";
-    if (detail.startsWith(prefix)) {
-      const until = new Date(detail.slice(prefix.length).replace(" ", "T"));
-      return Number.isNaN(until.getTime())
-        ? "Сделайте перерыв перед следующей попыткой."
-        : "Следующая попытка доступна с " + until.toLocaleString("ru") + ".";
-    }
-    if (detail.startsWith("You have an active test attempt"))
-      return "Попытка уже начата. Обновите условия, чтобы продолжить.";
-  }
-  return getApiErrorMessage(error);
-}
-const options = {
-  retry: false,
-  refetchOnWindowFocus: false,
-  refetchOnReconnect: false,
-  gcTime: 0,
-} as const;
-export function TestFormWrapper({
-  ids,
+type ExamProps = { ids: ExamIds; navigation: ReactNode };
+export function TestUnavailable({
+  navigation,
+  message = "Прохождение теста доступно только ученикам.",
+  retry = false,
 }: {
-  ids: [number, number, number, number];
+  navigation: ReactNode;
+  message?: string;
+  retry?: boolean;
 }) {
-  const preview = useQuery({
-    ...options,
-    queryKey: ["exam", ...ids],
-    queryFn: () => api.student.getTest(...ids),
-  });
-  const history = useQuery({
-    ...options,
-    queryKey: ["exam-history", ...ids],
-    queryFn: () => api.student.getMyTestAttempts(...ids),
-  });
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<TestResultResponseDTO>();
-  const [feedback, setFeedback] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const test = preview.data;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    heading.current?.focus();
-  }, [running, result]);
-  const { beforeOpen, remaining: untilClose } = useRemaining(
-    test?.attempt_id ? test.deadline_at : (test?.rules.closes_at ?? null),
-    test?.attempt_id ? null : (test?.rules.opens_at ?? null),
+  const router = useRouter();
+  return (
+    <>
+      {navigation}
+      <div className="my-9 space-y-3 rounded-2xl bg-base p-5">
+        <p role="alert">{message}</p>
+        {retry && (
+          <Button variant="secondary" onClick={() => router.refresh()}>
+            Повторить
+          </Button>
+        )}
+      </div>
+    </>
   );
+}
+
+export function TestFormWrapper(props: ExamProps) {
+  const { user, isLoading } = useAuth();
+  if (isLoading)
+    return (
+      <p role="status" className="py-9">
+        Проверяем доступ…
+      </p>
+    );
+  if (!user || user.role_id !== RoleType.STUDENT)
+    return <TestUnavailable navigation={props.navigation} />;
+  const account = user.id + ":" + (api.auth.tokenStorage.getSessionId() ?? "");
+  return <Exam key={account} account={account} {...props} />;
+}
+
+function Exam({ ids, navigation, account }: ExamProps & { account: string }) {
+  const exam = useExam(ids, account);
+  const {
+    test,
+    screen,
+    loading,
+    busy,
+    error,
+    refresh,
+    used,
+    previewError,
+    historyError,
+  } = exam;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const active = screen.kind === "attempt";
+  const { beforeOpen, remaining } = exam;
+  const exhausted =
+    test?.rules.max_attempts != null &&
+    used >= test.rules.max_attempts &&
+    !test.attempt_id;
   const unavailable = beforeOpen
     ? "Тест ещё не открыт"
-    : untilClose === 0
+    : remaining === 0
       ? test?.attempt_id
         ? "Время попытки истекло"
         : "Тест закрыт"
-      : null;
-  const attempts = history.data ?? [];
-  const exhausted =
-    test?.rules.max_attempts != null &&
-    attempts.some((a) => a.attempt_number >= test.rules.max_attempts!);
-  async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await action();
-    } catch (e) {
-      setError(examError(e));
-    } finally {
-      setBusy(false);
+      : exhausted
+        ? "Попытки исчерпаны"
+        : !test?.num_questions
+          ? "В тесте пока нет вопросов"
+          : null;
+  const pending = screen.kind === "conditions" && loading;
+  const showConditions = !previewError && (!!test?.attempt_id || !historyError);
+  useEffect(() => {
+    if (
+      pending ||
+      busy ||
+      (screen.kind === "attempt" && (error || screen.separate))
+    )
+      return;
+    const control =
+      screen.kind === "conditions" && screen.focus
+        ? document.getElementById(screen.focus)
+        : null;
+    if (control) {
+      control.focus();
+      return;
     }
-  }
-  function refresh() {
-    setRunning(false);
-    setResult(undefined);
-    setFeedback("");
-    setError("");
-    void preview.refetch();
-    void history.refetch();
-  }
-  function start() {
-    if (!test || unavailable) return;
-    void run(async () => {
-      if (!test.attempt_id) {
-        const attempt = await api.student.startTest(...ids);
-        const next = await preview.refetch();
-        if (next.error) throw next.error;
-        if (next.data?.attempt_id !== attempt.id) {
-          setError("Обновите условия, чтобы продолжить попытку.");
-          return;
-        }
-      }
-      setRunning(true);
-    });
-  }
-  function submit(data: SubmitTestRequestDTO) {
-    const id = test?.attempt_id;
-    if (!id) return;
-    void run(async () => {
-      let response;
-      try {
-        response = await api.student.submitAnswerAll(...ids, id, data, true);
-      } catch (cause) {
-        // Сервер мог принять ответы до разрыва соединения.
-        if (
-          isAxiosError(cause) &&
-          cause.response?.status === 409 &&
-          cause.response.data?.detail === "Время попытки истекло"
-        ) {
-          setRunning(false);
-          setFeedback("Время попытки истекло. Сервер не принял ответы.");
-          setResult(await api.student.getTestResult(id));
-          return;
-        }
-        const saved = await api.student.getTestResult(id).catch(() => null);
-        if (!saved) throw cause;
-        setRunning(false);
-        setResult(saved);
-        return;
-      }
-      setRunning(false);
-      setFeedback(
-        [response.message, response.feedback_text].filter(Boolean).join("\n"),
-      );
-      void history.refetch();
-      void preview.refetch();
-      setResult(await api.student.getTestResult(id));
-    });
-  }
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screen, pending, busy, error]);
+
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-5 rounded-2xl bg-base p-4 [overflow-wrap:anywhere] sm:p-8">
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="scroll-mt-28 text-2xl font-semibold outline-none"
-      >
-        {result?.test_title ?? test?.title ?? "Тест"}
-      </h1>
-      {error && !running && (
-        <p role="alert" className="text-red">
-          {error}
-        </p>
-      )}
-      {feedback && <p className="whitespace-pre-wrap">{feedback}</p>}
-      {result ? (
-        <>
-          <Result result={result} />
-          <Button onClick={refresh} variant="muted">
-            К попыткам
-          </Button>
-        </>
-      ) : running && test?.attempt_id ? (
-        <Attempt
-          remaining={untilClose}
-          error={error}
-          test={test}
-          busy={busy}
-          submit={submit}
-          refresh={refresh}
-        />
-      ) : (
-        <>
-          {preview.isFetching || history.isFetching ? (
-            <p role="status">Загружаем условия…</p>
-          ) : (
-            <>
-              {preview.error && <p role="alert">{examError(preview.error)}</p>}
-              {history.error && (
-                <p role="alert">
-                  {getApiErrorMessage(
-                    history.error,
-                    "Не удалось загрузить попытки.",
-                  )}
-                </p>
-              )}
-              {test && !preview.error && (
-                <>
-                  <TestSummary
-                    test={test}
-                    left={test.attempt_id ? untilClose : null}
-                  />
-                  {unavailable ? (
-                    <p role="status">{unavailable}</p>
-                  ) : exhausted && !test.attempt_id ? (
-                    <p role="status">Попытки исчерпаны</p>
-                  ) : (
-                    <Button variant="primary" loading={busy} onClick={start}>
-                      {test.attempt_id
-                        ? "Продолжить попытку"
-                        : "Начать попытку"}
-                    </Button>
-                  )}
-                </>
-              )}
-              {(preview.error || history.error || error || unavailable) && (
-                <Button disabled={busy} variant="muted" onClick={refresh}>
-                  Обновить
-                </Button>
-              )}
-              {attempts
-                .filter((a) => a.finished_at)
-                .map((a) => (
-                  <div key={a.id}>
-                    <Button
-                      className="min-h-11 h-auto max-w-full whitespace-normal py-2"
-                      variant="muted"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          setFeedback("");
-                          setResult(await api.student.getTestResult(a.id));
-                        })
-                      }
-                    >
-                      Попытка №{a.attempt_number} ·{" "}
-                      {a.score == null ? "Результат" : a.score + "%"}
-                    </Button>
-                  </div>
-                ))}
-            </>
+    <>
+      {!active && navigation}
+      <div className="flex w-full min-w-0 flex-col gap-5 pb-8 pt-5 [overflow-wrap:anywhere] md:pt-9 [&_.katex]:inline-block [&_.katex]:max-w-full [&_.katex]:overflow-x-auto [&_.katex]:align-middle">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <div className="min-w-0">
+            {active && (
+              <p className="text-sm text-dark-gray">
+                {screen.number
+                  ? "Попытка №" + screen.number
+                  : "Текущая попытка"}
+              </p>
+            )}
+            <h1
+              ref={heading}
+              tabIndex={-1}
+              className="scroll-mt-32 text-2xl font-semibold outline-none md:text-3xl"
+            >
+              {(screen.kind === "result"
+                ? screen.result?.test_title
+                : undefined) ??
+                test?.title ??
+                exam.attempts[0]?.test_title ??
+                "Тест"}
+            </h1>
+          </div>
+          {active && remaining !== 0 && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              className="text-primary-hover hover:underline"
+              onClick={refresh}
+            >
+              <ArrowLeft size={18} aria-hidden />К условиям
+            </Button>
           )}
-        </>
-      )}
-    </div>
+        </div>
+        {error && !active && (
+          <p role="alert" className="rounded-xl bg-status-error p-4 text-red">
+            {error}
+          </p>
+        )}
+        {screen.kind === "result" ? (
+          <>
+            {screen.notice &&
+              (!screen.result || screen.notice !== "Ответы приняты.") && (
+                <p role="status">{screen.notice}</p>
+              )}
+            {screen.result ? (
+              <Result
+                result={screen.result}
+                conditions={screen.conditions}
+                feedback={screen.feedback}
+                back={refresh}
+              />
+            ) : busy ? (
+              <p role="status">Загружаем результат…</p>
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => exam.showResult(screen.id)}>
+                  Загрузить результат
+                </Button>
+                <Button variant="secondary" onClick={refresh}>
+                  К попыткам
+                </Button>
+              </div>
+            )}
+          </>
+        ) : active ? (
+          <Attempt
+            key={screen.test.attempt_id}
+            test={screen.test}
+            draftKey={exam.draftKey(screen.test.attempt_id!)}
+            busy={busy}
+            remaining={remaining}
+            error={error}
+            separate={screen.separate}
+            submit={exam.submit}
+            refresh={refresh}
+          />
+        ) : pending ? (
+          <p role="status">Загружаем условия…</p>
+        ) : (
+          <>
+            {previewError && (
+              <p role="alert" className="rounded-2xl bg-base p-4">
+                {examError(previewError)}
+              </p>
+            )}
+            {historyError && !previewError && (
+              <p role="alert">
+                Не удалось загрузить попытки. {getApiErrorMessage(historyError)}
+              </p>
+            )}
+            {test && showConditions && (
+              <TestSummary
+                test={test}
+                left={remaining}
+                used={used}
+                activeNumber={exam.activeNumber}
+              >
+                {unavailable ? (
+                  <p role="status" className="font-semibold">
+                    {unavailable}
+                  </p>
+                ) : (
+                  <Button
+                    id="exam-start"
+                    className="h-auto min-h-11 w-full scroll-mt-28 whitespace-normal px-3 py-2 sm:w-auto sm:px-5"
+                    loading={busy}
+                    onClick={exam.start}
+                  >
+                    {test.attempt_id ? "Продолжить попытку" : "Начать попытку"}
+                  </Button>
+                )}
+              </TestSummary>
+            )}
+            {(historyError ||
+              previewError ||
+              error ||
+              (unavailable && !exhausted)) && (
+              <Button
+                className="self-start"
+                variant="secondary"
+                disabled={busy}
+                onClick={refresh}
+              >
+                Обновить
+              </Button>
+            )}
+            <div
+              className={
+                "grid items-start gap-5 " +
+                (test && showConditions
+                  ? "min-[1160px]:grid-cols-[1.4fr_1fr]"
+                  : "")
+              }
+            >
+              {test && !previewError && <Rules test={test} />}
+              {exam.historyLoading && <p role="status">Загружаем историю…</p>}
+              {!exam.historyLoading && !historyError && (
+                <History
+                  attempts={exam.attempts}
+                  show={exam.showResult}
+                  busy={busy}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 }

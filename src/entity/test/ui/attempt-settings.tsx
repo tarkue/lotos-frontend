@@ -1,4 +1,5 @@
 "use client";
+import { Select } from "@/src/shared/ui/select";
 import { Input } from "@/src/shared/ui/input";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { Label } from "@/src/shared/ui/label";
@@ -59,7 +60,10 @@ export function AttemptSettings({
           </div>
         ))}
         {(["shuffle_questions", "shuffle_options"] as const).map((key) => (
-          <div key={key} className="[&>fieldset>label]:flex [&>fieldset>label]:min-h-11 [&>fieldset>label]:flex-1 [&>fieldset>label]:items-center">
+          <div
+            key={key}
+            className="[&>fieldset>label]:flex [&>fieldset>label]:min-h-11 [&>fieldset>label]:flex-1 [&>fieldset>label]:items-center"
+          >
             <CheckboxField
               field={
                 key === "shuffle_questions"
@@ -99,29 +103,64 @@ export function AttemptSettings({
           </div>
         ))}
       </fieldset>
-      <fieldset className="min-w-0 space-y-3 border-t border-base-border pt-4">
+      <fieldset
+        className="min-w-0 space-y-3 border-t border-base-border pt-4"
+        onKeyDownCapture={(event) => {
+          // A closed react-select otherwise consumes Escape before the dialog can handle it.
+          if (
+            event.key === "Escape" &&
+            event.target instanceof HTMLElement &&
+            event.target.getAttribute("aria-expanded") === "false"
+          )
+            event.stopPropagation();
+        }}
+      >
         <legend className="pr-3 font-semibold">Когда показывать</legend>
         {(Object.keys(policies) as (keyof typeof policies)[]).map((key) => (
           <div key={key} className="space-y-1">
             <Label htmlFor={id + "-" + key}>{policies[key]}</Label>
-            <select
-              id={id + "-" + key}
-              className="text-field text-field-single min-h-11 w-full rounded-xl border border-base-border bg-base px-3 focus-visible:outline-primary"
-              value={rules[key]}
-              onChange={(e) => onChange({ ...rules, [key]: e.target.value })}
-            >
-              {Object.entries(visibility)
+            <Select
+              inputId={id + "-" + key}
+              instanceId={id + "-" + key}
+              isSearchable={false}
+              blurInputOnSelect={false}
+              menuPlacement="auto"
+              menuPosition="fixed"
+              minMenuHeight={192}
+              maxMenuHeight={192}
+              styles={{
+                control: (base) => ({ ...base, minHeight: 48 }),
+                option: (base) => ({
+                  ...base,
+                  minHeight: 44,
+                  display: "flex",
+                  alignItems: "center",
+                }),
+              }}
+              screenReaderStatus={({ count }) => "Вариантов — " + count}
+              ariaLiveMessages={{
+                guidance: ({ context }) =>
+                  context === "menu"
+                    ? "Выберите стрелками, подтвердите клавишей Enter или закройте список клавишей Escape."
+                    : "Нажмите стрелку вниз, чтобы открыть список.",
+                onChange: ({ label, labels }) =>
+                  "Выбрано — " + (label || labels.join(", ")),
+                onFocus: ({ label, isSelected }) =>
+                  label + (isSelected ? ", выбран" : ""),
+                onFilter: ({ resultsMessage }) => resultsMessage,
+              }}
+              value={{ value: rules[key], label: visibility[rules[key]] }}
+              options={Object.entries(visibility)
                 .filter(
                   ([value]) =>
                     value !==
                     (key === "correct_answers" ? "immediate" : "feedback_only"),
                 )
-                .map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-            </select>
+                .map(([value, label]) => ({ value, label }))}
+              onChange={(option) => {
+                if (option) onChange({ ...rules, [key]: option.value });
+              }}
+            />
           </div>
         ))}
       </fieldset>

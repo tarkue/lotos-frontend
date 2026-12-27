@@ -35,7 +35,7 @@ export function pressedShortcut(event: KeyboardEvent) {
 }
 
 const rowClass =
-  "flex h-7 w-full items-center gap-3 whitespace-nowrap rounded-md px-2 text-left font-ui text-sm outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
+  "flex h-7 w-full any-pointer-coarse:min-h-11 items-center gap-3 whitespace-nowrap rounded-md px-2 text-left font-ui text-sm outline-none hover:bg-base-sunken focus-visible:bg-primary-subtitle disabled:opacity-45";
 
 export function BlockActions({
   actions,
@@ -185,7 +185,10 @@ export function BlockActions({
             "Mod",
             isMac ? "Meta" : "Control",
           )}
-          onClick={select}
+          onClick={() => {
+            if (showFormats) dismiss();
+            select();
+          }}
         >
           {label}
           {shortcut && (

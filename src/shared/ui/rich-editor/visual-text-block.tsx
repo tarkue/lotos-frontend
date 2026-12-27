@@ -228,6 +228,7 @@ export function VisualTextBlock({
     existing: boolean;
   } | null>(null);
   const [tools, setTools] = useState(false);
+  const [pickerReady, setPickerReady] = useState(false);
   const [textSelection, setTextSelection] = useState<Range | null>(null);
   const formatPopup = useRef<HTMLDivElement>(null);
   const [slash, setSlash] = useState<Slash | null>(null);
@@ -269,8 +270,12 @@ export function VisualTextBlock({
 
   function openLink(current: Editor, position?: number, href?: string) {
     const { selection, doc, schema } = current.state;
-    const start =
-      position === undefined ? selection.$from : doc.resolve(position);
+    // Select all can span the document node. Link marks belong to its text.
+    const from = selection.from === 0 && doc.firstChild?.isTextblock
+      ? 1 : selection.from;
+    const to = selection.to === doc.content.size && doc.lastChild?.isTextblock
+      ? selection.to - 1 : selection.to;
+    const start = doc.resolve(position ?? from);
     const mark = schema.marks.link;
     if (!start.parent.type.allowsMarkType(mark)) return false;
 
@@ -280,15 +285,12 @@ export function VisualTextBlock({
       : undefined;
     if (position !== undefined && !matched) return false;
     const existing = Boolean(
-      matched && (position !== undefined || selection.to <= matched.to),
+      matched && (position !== undefined || to <= matched.to),
     );
     const range =
       existing && matched
         ? matched
-        : {
-            from: selection.from,
-            to: selection.to,
-          };
+        : { from, to };
     const selected = doc.textBetween(range.from, range.to, " ");
     setLink({
       range,
@@ -404,6 +406,12 @@ export function VisualTextBlock({
 
         const unmodified =
           !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+        // ProseMirror handles Escape as a selection command before React bubbles it.
+        if (event.key === "Escape" && !slash && !tools && !link && !formula) {
+          event.stopPropagation();
+          onFinish();
+          return true;
+        }
         if (unmodified && event.key === "Backspace") {
           const item = emptyListItem(selection);
           if (item?.previous) {
@@ -530,6 +538,13 @@ export function VisualTextBlock({
     },
     onCreate({ editor }) {
       editorRef.current = editor;
+      // TipTap applies autofocus on the next frame. Let it finish before
+      // the picker can take focus, or its first option will immediately blur.
+      if (!handle) {
+        requestAnimationFrame(() => {
+          if (!editor.isDestroyed) setPickerReady(true);
+        });
+      }
       if (caret || verticalCaret) {
         requestAnimationFrame(() => {
           if (editor.isDestroyed) return;
@@ -591,8 +606,9 @@ export function VisualTextBlock({
         previous?.from === currentCommand?.from ? currentCommand : null,
       );
     },
-    onBlur() {
+    onBlur({ event }) {
       setSlash(null);
+      if (event.relatedTarget instanceof Node && formatPopup.current?.contains(event.relatedTarget)) return;
       setTextSelection(null);
     },
   });
@@ -604,7 +620,7 @@ export function VisualTextBlock({
     open: showFormatPopup,
     itemCount: marks.length + 2,
     preferredWidth: 208,
-    maxHeight: 80,
+    maxHeight: 100,
     getAnchorRect: () =>
       editor && textSelection
         ? posToDOMRect(editor.view, textSelection.from, textSelection.to)
@@ -661,40 +677,52 @@ export function VisualTextBlock({
         event.stopPropagation();
         if (link) setLink(null);
         else if (formula !== null) setFormula(null);
-        else if (tools) setTools(false);
-        else return onFinish();
+        else if (tools) {
+          setTools(false);
+          editor?.view.focus();
+          return;
+        } else return onFinish();
         editor?.commands.focus();
       }}
     >
       <div className="editor-block-row flex min-w-0 items-start">
         {handle ?? (
-          <div ref={pickerRef} className="relative shrink-0">
+          <div
+            ref={pickerRef}
+            className={pickerReady ? "relative shrink-0" : "invisible shrink-0"}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget))
+                setTools(false);
+            }}
+            onKeyDown={(event) => {
+              if (!tools) return;
+              if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key))
+                return;
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActiveOption((index) =>
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? entries.length - 1
+                    : (index + step + entries.length) % entries.length,
+              );
+            }}
+          >
             <Button
               type="button"
               variant="ghost"
               size="small"
               aria-label="Добавить элемент"
+              disabled={!pickerReady}
+              aria-haspopup="listbox"
               aria-expanded={tools}
               aria-controls={tools ? `${id}-picker` : undefined}
-              className="editor-block-control size-6 rounded-md text-dark-gray transition-opacity"
+              className="editor-block-control size-6 any-pointer-coarse:size-11 rounded-md text-dark-gray transition-opacity"
               onClick={() => {
                 setSlash(null);
                 setActiveOption(0);
                 setTools(!tools);
-              }}
-              onKeyDown={(event) => {
-                if (!tools) return;
-                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                  event.preventDefault();
-                  const step = event.key === "ArrowDown" ? 1 : -1;
-                  setActiveOption(
-                    (index) => (index + step + entries.length) % entries.length,
-                  );
-                }
-                if (event.key === "Enter" && entries[activeOption]) {
-                  event.preventDefault();
-                  choose(entries[activeOption].action);
-                }
               }}
             >
               <Icon glyph="add" size="16" color="dark-gray" />
@@ -702,6 +730,7 @@ export function VisualTextBlock({
             {tools && (
               <BlockSuggestions
                 id={`${id}-picker`}
+                focusActive
                 active={activeOption}
                 commands={entries.map(({ label, action }) => ({
                   label,
@@ -810,9 +839,19 @@ export function VisualTextBlock({
       {showFormatPopup && (
         <div
           ref={formatPopup}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setTextSelection(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            setTextSelection(null);
+            editor?.commands.focus();
+          }}
           role="group"
           aria-label="Форматирование текста"
-          className="absolute z-30 flex flex-wrap items-center gap-0.5 overflow-y-auto rounded-md border border-base-border bg-base p-0.5 shadow-md"
+          className="absolute z-30 flex flex-wrap items-center gap-0.5 overflow-y-auto rounded-md border border-base-border bg-base p-0.5 shadow-md any-pointer-coarse:grid any-pointer-coarse:grid-cols-3 any-pointer-coarse:justify-items-center any-pointer-coarse:[&>button]:size-11"
         >
           {marks.map(({ name, label, Icon }, index) => (
             <Toggle

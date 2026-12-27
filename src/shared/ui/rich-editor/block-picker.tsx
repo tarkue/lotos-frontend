@@ -42,12 +42,14 @@ export function BlockSuggestions({
   commands,
   active,
   onHighlight,
+  focusActive = false,
   getAnchorRect,
 }: {
   id: string;
   commands: BlockCommand[];
   active: number;
   onHighlight: (index: number) => void;
+  focusActive?: boolean;
   getAnchorRect?: () => { top: number; bottom: number; left: number };
 }) {
   const selected = useRef<HTMLButtonElement>(null);
@@ -62,12 +64,13 @@ export function BlockSuggestions({
     const option = selected.current;
     const list = popup.current;
     if (!option || !list) return;
+    if (focusActive) option.focus({ preventScroll: true });
     const bounds = list.getBoundingClientRect();
     const item = option.getBoundingClientRect();
     if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
     if (item.bottom > bounds.bottom)
       list.scrollTop += item.bottom - bounds.bottom;
-  }, [active, commands.length]);
+  }, [active, commands.length, focusActive]);
 
   return (
     <div
@@ -86,7 +89,7 @@ export function BlockSuggestions({
             aria-selected={index === active}
             variant="ghost"
             size="none"
-            className="min-h-8 w-full justify-start rounded-md px-2 py-1 text-left text-sm whitespace-normal hover:bg-base-sunken aria-selected:bg-primary-subtitle aria-selected:text-primary"
+            className="min-h-8 any-pointer-coarse:min-h-11 w-full justify-start rounded-md px-2 py-1 text-left text-sm whitespace-normal hover:bg-base-sunken aria-selected:bg-primary-subtitle aria-selected:text-primary"
             onPointerMove={(event) => {
               if (event.pointerType === "mouse") onHighlight(index);
             }}

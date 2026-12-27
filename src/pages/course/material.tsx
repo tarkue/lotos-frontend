@@ -154,6 +154,8 @@ export async function MaterialPage({
   ]);
 
   const mediaLesson = isMediaLesson(material);
+  const editInHeader =
+    manage && material.has_tests && !material.text_content && !homework;
   const media = <LessonMedia material={material} manage={manage} />;
   const actions = (
     <MaterialAction
@@ -189,7 +191,7 @@ export async function MaterialPage({
         material={material}
         homework={homework}
         test={test}
-        headerAction={!mediaLesson && actions}
+        headerAction={!mediaLesson && (editInHeader ? footer : actions)}
         bodyAction={
           <>
             {!mediaLesson && media}
@@ -218,7 +220,7 @@ export async function MaterialPage({
                   />
                 </Suspense>
               )}
-            {!mediaLesson && footer}
+            {!mediaLesson && (editInHeader ? actions : footer)}
           </>
         }
       />

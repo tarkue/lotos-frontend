@@ -90,7 +90,7 @@ function Frame({
                 <ModuleSidebar
                   module={{ ...courseModule, materials: lessons }}
                   currentId={material.id}
-                  mediaLesson
+                  collapseManagement
                 />
                 <Container
                   component="main"
