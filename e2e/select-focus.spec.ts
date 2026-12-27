@@ -2,7 +2,10 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 function luminance(rgb: string) {
-  const channels = rgb.match(/\d+/g)!.slice(0, 3);
+  // Chromium serializes translucent tokens as rgba(). Only opaque colors can
+  // be compared directly without compositing them over the element below.
+  expect(rgb).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+  const channels = rgb.match(/\d+/g)!;
   return channels.reduce((sum, channel, index) => {
     const x = Number(channel) / 255;
     const linear = x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
