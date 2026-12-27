@@ -183,6 +183,16 @@ test("Меню вставки переносит фокус на выбранн�
   await expect(editor).toBeFocused();
 });
 
+async function submitMixedVariant(page: Page) {
+  await page.getByRole("button", { name: "Начать попытку" }).click();
+  await page.getByLabel("Меркурий").check();
+  await page.getByRole("textbox", { name: "Ваш ответ" }).fill("Луна");
+  await page.getByLabel("Юпитер").check();
+  await page.getByLabel("Сатурн").check();
+  await page.getByRole("button", { name: "Завершить попытку" }).click();
+  await expect(page.getByRole("button", { name: "К попыткам" })).toBeVisible();
+}
+
 test("Разбор помнит условия выданной попытки, не переносит их между сессиями и запрашивает ответы заново", async ({
   page,
 }) => {
@@ -193,16 +203,7 @@ test("Разбор помнит условия выданной попытки, 
   const warning = page.getByText(/максимум 67% при пороге 70%/);
   const release = page.getByText(/Правильные ответы откроются 1 июня 2032/);
   await page.goto("/api/exam-mixed");
-  const submit = async () => {
-    await button("Начать попытку").click();
-    await page.getByLabel("Меркурий").check();
-    await page.getByRole("textbox", { name: "Ваш ответ" }).fill("Луна");
-    await page.getByLabel("Юпитер").check();
-    await page.getByLabel("Сатурн").check();
-    await button("Завершить попытку").click();
-    await expect(back).toBeVisible();
-  };
-  await submit();
+  await submitMixedVariant(page);
   await expect(warning).toBeVisible();
   await expect(release).toBeVisible();
   await expect(answers).toHaveCount(0);
@@ -219,7 +220,7 @@ test("Разбор помнит условия выданной попытки, 
     return route.fulfill({ response, json: test });
   });
   await page.reload();
-  await submit();
+  await submitMixedVariant(page);
   await expect(page.getByText(/максимум 67% при пороге 80%/)).toBeVisible();
   await expect(page.getByText(/ответы откроются 2 июля 2033/)).toBeVisible();
   await back.click();
@@ -229,15 +230,13 @@ test("Разбор помнит условия выданной попытки, 
   await expect(answers).toHaveCount(0);
 
   await back.click();
-  await page
-    .context()
-    .addCookies([
-      {
-        name: "lotos_session",
-        value: "another",
-        url: new URL(page.url()).origin,
-      },
-    ]);
+  await page.context().addCookies([
+    {
+      name: "lotos_session",
+      value: "another",
+      url: new URL(page.url()).origin,
+    },
+  ]);
   await page.reload();
   await first.click();
   await expect(page.getByText("Ваш ответ — Луна")).toBeVisible();
@@ -254,3 +253,45 @@ test("Разбор помнит условия выданной попытки, 
   await first.click();
   await expect(page.getByText("Правильный ответ — Меркурий")).toBeVisible();
 });
+
+for (const recovery of [
+  "Загрузить результат",
+  "К попыткам",
+  "Обновить страницу",
+]) {
+  test(`Первое чтение вернуло 503, условия и доступный разбор сохраняются через «${recovery}»`, async ({
+    page,
+  }) => {
+    const button = (name: string | RegExp) =>
+      page.getByRole("button", { name });
+    let submissions = 0;
+    let reads = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/78/submit-with-feedback")) submissions++;
+      if (request.url().endsWith("/78/result")) reads++;
+    });
+    await page.route(
+      "**/test-attempts/78/result",
+      (route) => route.fulfill({ status: 503, json: {} }),
+      { times: 1 },
+    );
+    await page.goto("/api/exam-mixed");
+    await submitMixedVariant(page);
+    await expect(page.getByText(/Ответы приняты/)).toBeVisible();
+    await expect(button("Загрузить результат")).toBeEnabled();
+
+    if (recovery === "Обновить страницу") await page.reload();
+    else await button(recovery).click();
+    if (recovery !== "Загрузить результат") await button(/Попытка №1/).click();
+
+    await expect(page.getByText("Ваш ответ — Луна")).toBeVisible();
+    await expect(page.getByText("67%", { exact: true })).toBeVisible();
+    await expect(page.getByText(/максимум 67% при пороге 70%/)).toBeVisible();
+    await expect(
+      page.getByText(/Правильные ответы откроются 1 июня 2032/),
+    ).toBeVisible();
+    await expect(page.getByText(/Правильный ответ —/)).toHaveCount(0);
+    expect(submissions).toBe(1);
+    expect(reads).toBe(2);
+  });
+}

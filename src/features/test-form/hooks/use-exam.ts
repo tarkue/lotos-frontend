@@ -221,7 +221,7 @@ export function useExam(ids: ExamIds, account: string) {
       result,
       notice: context?.notice,
       feedback: context?.feedback,
-      conditions: review(prefix, result, context?.conditions),
+      conditions: review.forResult(prefix, result, context?.conditions),
     });
   }
 
@@ -238,12 +238,16 @@ export function useExam(ids: ExamIds, account: string) {
     if (test.deadline_at && Date.parse(test.deadline_at) <= Date.now()) return;
     void run(async () => {
       let feedback;
+      const conditions = reviewConditions(test);
       let notice = "Ответы приняты.";
       let result;
       try {
         const response = screen.separate
           ? await finishSavedAttempt(ids, id, data)
           : await api.student.submitAnswerAll(...ids, id, data, true);
+        // The user may leave or reload before the first result GET succeeds.
+        if (response.id === id && response.test_id === test.id)
+          review.remember(prefix, id, response.started_at, conditions);
         feedback = [
           response.blocked || response.message?.includes("исчерпаны")
             ? response.message
@@ -278,7 +282,7 @@ export function useExam(ids: ExamIds, account: string) {
         }
       }
       clearDraft(draftKey(id));
-      const context = { conditions: reviewConditions(test), feedback, notice };
+      const context = { conditions, feedback, notice };
       if (!result) {
         setScreen({ kind: "result", id, ...context });
         result = await api.student.getTestResult(id);

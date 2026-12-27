@@ -27,35 +27,60 @@ export function reviewConditions(test: TestForStudentDTO): ReviewConditions {
 // The result endpoint omits the issued rules. Keep only those facts, never
 // the answer key, question content, or anything the server can later hide.
 export function createReviewHistory() {
-  const fallback = new Map<string, ReviewConditions>();
-  return (
+  const memory = new Map<string, ReviewConditions>();
+  function key(scope: string, id: number, startedAt: string) {
+    return `review:${scope}${id}:${startedAt}`;
+  }
+
+  function remember(
+    scope: string,
+    id: number,
+    startedAt: string,
+    issued: ReviewConditions,
+  ) {
+    if (!startedAt) return;
+    const name = key(scope, id, startedAt);
+    if (memory.get(name) === issued) return;
+    memory.set(name, issued);
+    try {
+      sessionStorage.setItem(name, JSON.stringify(issued));
+    } catch {
+      // The current page can still reopen a submitted attempt from memory.
+    }
+  }
+
+  function forResult(
     scope: string,
     result: TestResultResponseDTO,
     issued?: ReviewConditions,
-  ): ReviewConditions | undefined => {
-    const key = `review:${scope}${result.attempt_id}:${result.started_at}`;
+  ): ReviewConditions | undefined {
+    const {
+      attempt_id: id,
+      started_at: startedAt,
+      total_questions: total,
+    } = result;
     if (issued) {
-      if (issued.total !== result.total_questions) return;
-      try {
-        sessionStorage.setItem(key, JSON.stringify(issued));
-        fallback.delete(key);
-      } catch {
-        fallback.set(key, issued);
-      }
+      if (issued.total !== total) return;
+      // A successful GET can also confirm submission after a lost POST response.
+      remember(scope, id, startedAt, issued);
       return issued;
     }
+    if (!startedAt) return;
+    const name = key(scope, id, startedAt);
     try {
       const saved = conditions.safeParse(
-        fallback.get(key) ?? JSON.parse(sessionStorage.getItem(key) ?? "null"),
+        memory.get(name) ?? JSON.parse(sessionStorage.getItem(name) ?? "null"),
       );
       if (
         saved.success &&
-        saved.data.total === result.total_questions &&
-        saved.data.texts <= saved.data.total
+        saved.data.total === total &&
+        saved.data.texts <= total
       )
         return saved.data;
     } catch {
       // With no reliable snapshot, avoid using the current preview's rules.
     }
-  };
+  }
+
+  return { remember, forResult };
 }
