@@ -126,11 +126,13 @@ export function examFixture(req, res, url, send) {
     "/api/students/my-courses/71",
     root,
     root + "/materials/73",
+    root + "/materials/73/homework",
   ].includes(url);
   const managed = [
     "/api/teacher/courses/71",
     teacher,
     teacher + "/materials/73",
+    teacher + "/materials/73/homework",
   ].includes(url);
   if (req.method === "GET" && (enrolled || managed)) {
     if (url === root && req.headers.authorization === "Bearer exam-unavailable")
@@ -143,6 +145,7 @@ export function examFixture(req, res, url, send) {
         : !session
     )
       return reply({ detail: "Нет доступа" }, 403);
+    if (url.endsWith("/materials/73/homework")) return reply([]);
     if (url.endsWith("/materials/73"))
       return reply({
         ...material,
