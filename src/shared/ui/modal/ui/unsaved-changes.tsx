@@ -3,7 +3,8 @@ import { cycleDialogFocus } from "./cycle-focus";
 
 import { useEffect, useRef } from "react";
 import { Button } from "../../button";
-import { Typography } from "../../typography";
+
+const actionClass = "min-h-11 max-w-full whitespace-normal wrap-anywhere";
 
 export function UnsavedChangesDialog({
   canSave,
@@ -34,28 +35,44 @@ export function UnsavedChangesDialog({
       ref={dialog}
       role="alertdialog"
       aria-label="Несохранённые изменения"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-base p-5 text-black shadow-xl backdrop:bg-black/35 sm:p-6"
+      className="m-auto w-[calc(100%-24px)] max-w-lg scroll-py-2 rounded-2xl bg-base p-[16px] wrap-anywhere text-black shadow-xl backdrop:bg-black/35 sm:p-6"
       onKeyDown={cycleDialogFocus}
       onCancel={(event) => {
         event.preventDefault();
         finish(onCancel);
       }}
     >
-      <Typography.Subtitle>Несохранённые изменения</Typography.Subtitle>
+      <h2 className="font-ui text-lg/6 font-semibold hyphens-auto">
+        Несохранённые изменения
+      </h2>
       <p className="mt-2 text-dark-gray">
         {onSave
           ? "Сохранить изменения перед закрытием?"
           : "Закрыть без сохранения? Введённый текст будет потерян."}
       </p>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => finish(onCancel)}>
+        <Button
+          size="small"
+          className={actionClass}
+          type="button"
+          variant="ghost"
+          onClick={() => finish(onCancel)}
+        >
           Отмена
         </Button>
-        <Button type="button" variant="muted" onClick={() => finish(onDiscard)}>
+        <Button
+          size="small"
+          className={actionClass}
+          type="button"
+          variant="muted"
+          onClick={() => finish(onDiscard)}
+        >
           Не сохранять
         </Button>
         {onSave && (
           <Button
+            size="small"
+            className={actionClass}
             type="button"
             variant="primary"
             disabled={!canSave}

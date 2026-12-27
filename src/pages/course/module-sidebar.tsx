@@ -14,11 +14,11 @@ import type { Module } from "@/src/entity/module";
 export function ModuleSidebar({
   module: moduleFromCourse,
   currentId,
-  mediaLesson,
+  collapseManagement,
 }: {
   module: Module;
   currentId: number;
-  mediaLesson: boolean;
+  collapseManagement: boolean;
 }) {
   const management = (
     <>
@@ -65,7 +65,7 @@ export function ModuleSidebar({
   return (
     <SidebarPortal>
       <ModuleSidebarContent>
-        {mediaLesson ? (
+        {collapseManagement ? (
           <>
             <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
               {back}

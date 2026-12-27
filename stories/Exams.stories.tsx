@@ -1,5 +1,12 @@
 import { useState } from "react";
-import type { Meta } from "@storybook/nextjs-vite";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, spyOn, userEvent, within } from "storybook/test";
+import { QuestionField } from "@/src/entity/question";
+import { AddLesson } from "@/src/features/create-lesson";
+import { api } from "@/src/shared/api";
+import { QuestionType } from "@/src/shared/api/exports";
+import { ModalProvider } from "@/src/shared/ui/modal";
+import { Button } from "@/src/shared/ui/button";
 import { AttemptSettings, defaults } from "@/src/entity/test";
 import {
   Attempt,
@@ -20,7 +27,6 @@ export function Settings() {
   );
 }
 
-import { QuestionType } from "@/src/shared/api/enum/question-type.enum";
 const question = {
   id: 12,
   type: QuestionType.SINGLE,
@@ -46,7 +52,10 @@ const exam = {
 export function Conditions() {
   return (
     <div className="max-w-80 p-4">
-      <TestSummary test={exam} left={null} />
+      <TestSummary
+        test={{ ...exam, attempt_id: null, questions: [] }}
+        left={null}
+      />
     </div>
   );
 }
@@ -59,7 +68,7 @@ export function MobileAttempt() {
   return (
     <div className="max-w-80 p-4 [overflow-wrap:anywhere]">
       {done ? (
-        <button onClick={() => setDone(false)}>Попробовать снова</button>
+        <Button onClick={() => setDone(false)}>Попробовать снова</Button>
       ) : (
         <Attempt
           remaining={remaining}
@@ -117,3 +126,94 @@ export function HiddenReview() {
     </div>
   );
 }
+
+export function MixedResume() {
+  return (
+    <TestSummary
+      test={{
+        ...exam,
+        num_questions: 3,
+        questions: [
+          question,
+          {
+            ...question,
+            id: 99,
+            position: 2,
+            type: QuestionType.TEXT,
+            options: [],
+          },
+          { ...question, id: 100, position: 3 },
+        ],
+      }}
+      left={428}
+      activeNumber={1}
+    >
+      <Button>Продолжить попытку</Button>
+    </TestSummary>
+  );
+}
+
+export function AnswerField() {
+  const [answer, setAnswer] = useState({ value: "Меркурий", checked: true });
+  return (
+    <div className="max-w-md">
+      <QuestionField
+        label="Вариант ответа 1"
+        {...answer}
+        onChange={(value, checked) => setAnswer({ value, checked })}
+      />
+    </div>
+  );
+}
+
+function lessonStory(pending: boolean): StoryObj {
+  return {
+    render: () => (
+      <ModalProvider>
+        <AddLesson
+          module={{ id: 72, course_id: 71, title: "Астрономия", position: 1 }}
+        />
+      </ModalProvider>
+    ),
+    beforeEach: () => {
+      const mock = spyOn(api.teacher, "createMaterial").mockImplementation(
+        () => new Promise<never>(() => {}),
+      );
+      return () => mock.mockRestore();
+    },
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement);
+      await userEvent.click(
+        canvas.getByRole("button", { name: "Создать урок" }),
+      );
+      await userEvent.type(
+        await canvas.findByPlaceholderText("Название урока"),
+        "Наблюдения",
+      );
+      await userEvent.click(canvas.getByText("Текстовый материал"));
+      await userEvent.click(canvas.getByRole("button", { name: "Далее" }));
+      const editor = await canvas.findByRole("textbox", {
+        name: "Текст блока",
+      });
+      await userEvent.click(editor);
+      await userEvent.keyboard("Солнце освещает Луну.");
+      const save = canvas.getByRole("button", { name: "Сохранить" });
+      await expect(save).toBeEnabled();
+      if (pending) {
+        await userEvent.click(save);
+        await expect(await canvas.findByText("Сохраняем урок…")).toBeVisible();
+        await expect(save).toBeDisabled();
+      } else {
+        await userEvent.click(
+          await canvas.findByRole("button", { name: "Добавить элемент" }),
+        );
+        await expect(
+          await canvas.findByRole("option", { name: "Заголовок 1" }),
+        ).toHaveFocus();
+      }
+    },
+  };
+}
+
+export const InsertMenu = lessonStory(false);
+export const SavingLesson = lessonStory(true);

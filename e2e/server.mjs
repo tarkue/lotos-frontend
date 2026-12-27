@@ -115,7 +115,15 @@ createServer((req, res) => {
     }
     return send(200, { courses: [], total: 0, page: 1, page_size: 20, total_pages: 0 });
   }
-  if (pathname === "/api/users/profile" && authorized) {
+  // The student catalogue can reject a request after a successful profile check.
+  const catalogFailure = /^Bearer catalog-(401|403|503|disconnect)$/.exec(
+    req.headers.authorization || "",
+  )?.[1];
+  if (pathname === "/api/students/courses" && catalogFailure) {
+    if (catalogFailure === "disconnect") return res.destroy();
+    return send(Number(catalogFailure), { detail: "Catalogue fixture failure" });
+  }
+  if (pathname === "/api/users/profile" && (authorized || catalogFailure)) {
     return send(200, {
       id: 1,
       first_name:

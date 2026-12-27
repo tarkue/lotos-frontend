@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, useState } from "react";
+import { type ComponentProps, type MouseEvent, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
@@ -16,10 +16,21 @@ import {
 } from "./common";
 import { Publish } from "./publish";
 
+const actionClass =
+  "min-h-11 max-w-full whitespace-normal wrap-anywhere text-balance";
+
 type AdminClient = Pick<
   typeof api.documents,
   "groups" | "publish" | "published" | "recipients" | "response"
 >;
+
+function AdminPages(props: ComponentProps<typeof Pages>) {
+  return (
+    <div className="empty:hidden [&>div]:flex-wrap [&_button]:shrink-0 [&_button]:w-auto [&_button]:min-w-8">
+      <Pages {...props} />
+    </div>
+  );
+}
 
 function Recipients({
   id,
@@ -73,7 +84,7 @@ function Recipients({
           </li>
         ))}
       </ul>
-      <Pages page={page} total={list.data.total} onPage={onPage} />
+      <AdminPages page={page} total={list.data.total} onPage={onPage} />
     </section>
   );
 }
@@ -128,10 +139,16 @@ export function AdminDocuments({
   };
 
   return (
-    <div className="w-full min-w-0 space-y-5">
+    <div className="w-full min-w-0 space-y-5 wrap-anywhere">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Запросы документов</h1>
-        <Button type="button" aria-haspopup="dialog" onClick={createRequest}>
+        <Button
+          size="small"
+          className={actionClass}
+          type="button"
+          aria-haspopup="dialog"
+          onClick={createRequest}
+        >
           Создать запрос
         </Button>
       </div>
@@ -146,7 +163,7 @@ export function AdminDocuments({
           {list.data.items.map((item) => (
             <article
               key={item.id}
-              className="space-y-3 rounded-2xl bg-white p-4 sm:p-6"
+              className="space-y-3 rounded-2xl bg-white p-[12px] sm:p-6"
             >
               <h2 className="text-lg font-semibold wrap-anywhere">
                 {item.title}
@@ -155,6 +172,8 @@ export function AdminDocuments({
                 {item.description}
               </p>
               <Button
+                size="small"
+                className={actionClass}
                 variant="muted"
                 aria-expanded={open === item.id}
                 onClick={() =>
@@ -175,7 +194,7 @@ export function AdminDocuments({
               )}
             </article>
           ))}
-          <Pages
+          <AdminPages
             page={page}
             total={list.data.total}
             onPage={(p) => showRequests(p, null)}

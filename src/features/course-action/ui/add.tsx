@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
@@ -128,7 +128,9 @@ export const AddCourse = () => {
   const { addModal } = useModals();
   const { role } = useAuth();
 
-  const handle = () => {
+  const handle = (event: MouseEvent<HTMLButtonElement>) => {
+    // Some browsers do not focus buttons on pointer activation.
+    event.currentTarget.focus({ preventScroll: true });
     addModal({
       title: "Создать курс",
       maxWidth: "700px",
@@ -141,7 +143,12 @@ export const AddCourse = () => {
   }
 
   return (
-    <Button variant="primary" onClick={handle}>
+    <Button
+      variant="primary"
+      size="small"
+      className="min-h-11 max-w-full whitespace-normal wrap-anywhere"
+      onClick={handle}
+    >
       Создать
     </Button>
   );

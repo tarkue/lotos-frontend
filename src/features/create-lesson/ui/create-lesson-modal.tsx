@@ -48,6 +48,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
       addModal({
         title: "Создать текстовый материал",
         fullScreen: true,
+        scrollContent: false,
         fields: <LectureForm module={module} lessonTitle={title} />,
       });
     } else if (lessonType === MaterialType.PRESENTATION) {
@@ -82,7 +83,7 @@ export const CreateLessonModal: React.FC<ModuleProps> = ({ module }) => {
       )}
       <div className="flex flex-col gap-2">
         <span className="text-base font-medium">Выберите тип урока:</span>
-        <RadioGroup>
+        <RadioGroup className="any-pointer-coarse:[&>label]:min-h-11">
           <RadioField
             name="lessonType"
             value={MaterialType.TEXT}
