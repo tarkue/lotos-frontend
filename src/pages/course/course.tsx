@@ -4,7 +4,7 @@ import { roleSwitcher } from "@/src/shared/libs/role-switcher";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
 import { Course } from "@/src/widgets/course";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { SettingsNotFound as CourseNotFound } from "./settings/not-found";
 
 const defaultFunc = async <T,>(
   role: string | undefined,
@@ -29,7 +29,7 @@ export async function fetchCourse(slug: string) {
   const cookieStore = await cookies();
 
   if (!Number.isInteger(Number.parseInt(slug))) {
-    notFound();
+    return null;
   }
 
   const courseId = Number.parseInt(slug);
@@ -59,12 +59,12 @@ export async function fetchCourse(slug: string) {
       },
     });
   } catch {
-    notFound();
+    return null;
   }
 }
 
 export default async function CoursePage({ slug }: { slug: string }) {
   const course = await fetchCourse(slug);
 
-  return <Course course={course} />;
+  return course ? <Course course={course} /> : <CourseNotFound />;
 }
