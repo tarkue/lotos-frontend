@@ -274,14 +274,19 @@ test("Перенос не меняет код, просроченные резу
 
 test("Урок из меню модуля, возврат к черновику и навигация курса", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/api/homework-demo");
   const sidebar = page.getByRole("complementary");
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await sidebar.getByRole("link", { name: "Знаки слагаемых" }).click();
   await expect(page).toHaveURL(/\/912\/91\/902(?:#lesson-heading)?$/);
   const input = page.getByRole("textbox", { name: "Текстовый ответ" });
   await page.clock.install();
   await input.fill("Числа с разными знаками");
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await sidebar.getByRole("link", { name: "Ввод данных" }).click();
   await expect(
     page
@@ -340,8 +345,11 @@ test("Отдельные работы и редактор для каждого 
 
 test("Поправка после ошибок создания не создаёт второй материал", async ({
   page,
+  isMobile,
 }) => {
   await page.goto("/api/homework-teacher");
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await page.getByRole("button", { name: "Создать урок" }).click();
   const dialog = page.getByRole("dialog").last();
   await dialog.getByPlaceholder("Название урока").fill("Сложение");
@@ -574,15 +582,22 @@ test("При пересдаче во время проверки нельзя о
   expect(posted).toHaveLength(0);
 });
 
-test("Комментарий изменился, черновик ученика остался", async ({ page }) => {
+test("Комментарий изменился, черновик ученика остался", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/api/homework-comment");
   const input = page.getByRole("textbox", { name: "Текстовый ответ" });
   await input.fill("Мой пример");
   const sidebar = page.getByRole("complementary");
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await sidebar.getByRole("link", { name: "Ввод данных" }).click();
   await expect(
     page.getByText("Считайте два целых числа из одной строки."),
   ).toBeVisible();
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await sidebar.getByRole("link", { name: "Знаки слагаемых" }).click();
   await expect(page.getByText("Теперь проверьте знак ещё раз.")).toBeVisible();
   await expect(input).toHaveValue("Мой пример");
@@ -742,13 +757,11 @@ test("Выбранные фото переживают переход в сос�
   await roundTrip();
   await expect(remove).toHaveCount(0);
   await expect(photo.getByText("решение.png")).toBeVisible();
-  await photo
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "не-фото.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("wrong"),
-    });
+  await photo.locator("input[type=file]").setInputFiles({
+    name: "не-фото.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("wrong"),
+  });
   await expect(photo.getByRole("alert")).toContainText("Проверьте формат");
   await expect(photo.getByText("не-фото.txt")).toHaveCount(0);
   await expect(photo.getByText("решение.png")).toBeVisible();
@@ -785,3 +798,64 @@ test("При выходе черновик и выбранное фото бол
   await expect(page.getByText("личное.png")).toHaveCount(0);
   await expect(text).toHaveCount(0);
 });
+
+for (const role of ["retry", "review"]) {
+  test(
+    "Содержание модуля с клавиатуры, текущий урок и управление — " + role,
+    async ({ page, isMobile }) => {
+      await page.goto("/api/homework-" + role);
+      const sidebar = page.getByRole("complementary");
+      const toggle = sidebar.getByRole("button", { name: /Содержание модуля/ });
+      const active = sidebar.locator('a[aria-current="page"]');
+      const create = sidebar.getByRole("button", { name: "Создать урок" });
+      const back = sidebar.getByRole("link", { name: "Вернуться к курсу" });
+      await expect(back).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Знаки слагаемых", exact: true }),
+      ).toBeInViewport();
+      if (isMobile) {
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await expect(toggle).toContainText("Урок 2 из 3");
+        await expect(active).toBeHidden();
+        await expect(create).toBeHidden();
+        if (role === "review")
+          await expect(page.getByRole("searchbox")).toBeInViewport({
+            ratio: 1,
+          });
+        await back.press("Tab");
+        await expect(toggle).toBeFocused();
+        await toggle.press("Enter");
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+        await toggle.press("Tab");
+        await expect(
+          sidebar.getByRole("link", { name: "Сумма чисел" }),
+        ).toBeFocused();
+        await page.keyboard.press("Escape");
+        await expect(toggle).toBeFocused();
+        await expect(active).toBeHidden();
+        await toggle.press("Space");
+      } else await expect(toggle).toBeHidden();
+      await expect(active).toHaveCount(1);
+      await expect(active).toBeVisible();
+      await expect(active).toHaveText("Знаки слагаемых");
+      if (role === "review") {
+        await expect(create).toBeVisible();
+        expect((await create.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      } else await expect(create).toHaveCount(0);
+      await sidebar.getByRole("link", { name: "Ввод данных" }).press("Enter");
+      await expect(page).toHaveURL(/\/912\/91\/903$/);
+      await expect(active).toHaveText("Ввод данных");
+      if (isMobile)
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await page.setViewportSize({ width: 985, height: 800 });
+      await expect(active).toBeVisible();
+      await expect(toggle).toBeHidden();
+      await active.focus();
+      await page.setViewportSize({ width: 984, height: 800 });
+      await expect(toggle).toBeFocused();
+      await expect(active).toBeHidden();
+      await page.setViewportSize({ width: 985, height: 800 });
+      await expect(active).toBeFocused();
+    },
+  );
+}

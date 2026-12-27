@@ -66,8 +66,13 @@ test("Преподаватель видит примеры без формы у�
   );
   await expect(page.getByRole("button", { name: "Запустить" })).toHaveCount(0);
 });
-test("Создание задания с открытыми и скрытыми примерами", async ({ page }) => {
+test("Создание задания с открытыми и скрытыми примерами", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto("/api/homework-teacher");
+  if (isMobile)
+    await page.getByRole("button", { name: /Содержание модуля/ }).click();
   await page.getByRole("button", { name: "Создать урок" }).click();
   await page.getByPlaceholder("Название урока").fill("Сумма");
   await page

@@ -1,0 +1,102 @@
+"use client";
+
+import { cn } from "@/src/shared/libs/utils";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+export function ModuleOutline({
+  back,
+  heading,
+  caption,
+  title,
+  children,
+}: {
+  back: ReactNode;
+  heading: ReactNode;
+  caption: string;
+  title: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 985px)");
+    const reset = () => setOpen(false);
+    desktop.addEventListener("change", reset);
+    return () => desktop.removeEventListener("change", reset);
+  }, []);
+
+  function close() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  return (
+    <div
+      className="min-w-0 md:contents"
+      onBlurCapture={({ target, relatedTarget }) => {
+        // Resizing can hide the keyboard target without focusing another element.
+        if (relatedTarget || target.getClientRects().length) return;
+        if (trigger.current?.getClientRects().length) trigger.current.focus();
+        else
+          panel.current
+            ?.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+            ?.focus();
+      }}
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          close();
+        }
+      }}
+    >
+      <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
+        {back}
+        <div className="hidden md:contents">{heading}</div>
+        <button
+          ref={trigger}
+          type="button"
+          aria-controls={id}
+          aria-expanded={open}
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-1 rounded-lg text-left text-primary-hover hover:bg-base-sunken focus-visible:outline-2 focus-visible:outline-offset-2 md:hidden"
+          onClick={() => setOpen(!open)}
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            <span className="sr-only">Содержание модуля. </span>
+            <span className="block text-sm text-dark-gray">{caption}</span>
+            <span className="block font-semibold">{title}</span>
+          </span>
+          <ChevronDown
+            aria-hidden
+            size={18}
+            className={open ? "shrink-0 rotate-180" : "shrink-0"}
+          />
+        </button>
+      </div>
+      <div
+        ref={panel}
+        id={id}
+        className={cn(
+          "md:contents md:[&>button]:shrink-0",
+          open ? "mt-3 flex flex-col gap-3" : "hidden",
+        )}
+        onClick={(event) => {
+          if (
+            open &&
+            event.target instanceof Element &&
+            event.target.closest("a") &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          )
+            close();
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

@@ -159,6 +159,7 @@ export async function MaterialPage({
   const multiple = assignments.items.length > 1;
 
   const mediaLesson = isMediaLesson(material);
+  const actionsBelow = mediaLesson || (manage && Boolean(homework));
   const media = <LessonMedia material={material} manage={manage} />;
   const actions = (
     <MaterialAction
@@ -190,7 +191,7 @@ export async function MaterialPage({
         media={mediaLesson ? media : undefined}
         material={material}
         test={test}
-        headerAction={!mediaLesson && actions}
+        headerAction={!actionsBelow && actions}
         bodyAction={
           <>
             {!mediaLesson && media}
@@ -244,11 +245,11 @@ export async function MaterialPage({
                 ))}
               </LessonAssignments>
             )}
-            {!mediaLesson && footer}
+            {!actionsBelow && footer}
           </>
         }
       />
-      {mediaLesson && (
+      {actionsBelow && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
           {actions}
           {footer}
