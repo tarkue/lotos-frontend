@@ -78,6 +78,7 @@ export function ModuleSidebar({
           back={back}
           heading={heading}
           title={moduleFromCourse.title}
+          currentTitle={current?.title}
           caption={`Модуль ${moduleFromCourse.position}${number ? ` · Урок ${number} из ${materials.length}` : ""}`}
         >
           {lessons}

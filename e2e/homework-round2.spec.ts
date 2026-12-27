@@ -429,6 +429,24 @@ test("Задание и проверка укладываются в ширин�
     for (const width of widths) {
       await page.setViewportSize({ width, height: width === 320 ? 640 : 900 });
       await expect(page.getByRole("banner")).toBeVisible();
+      if (width < 985) {
+        const sidebar = page.getByRole("complementary");
+        const outline = sidebar.getByRole("button", {
+          name: /Содержание модуля/,
+        });
+        await expect(outline).toHaveAccessibleName(
+          mode === "review"
+            ? /Текущий урок — Знаки слагаемых/
+            : /Текущий урок — Сумма чисел/,
+        );
+        await outline.tap();
+        await expect(sidebar.locator('a[aria-current="page"]')).toBeVisible();
+        await expect(
+          sidebar.getByRole("button", { name: "Редактировать модуль" }),
+        ).toHaveCount(mode === "review" ? 1 : 0);
+        await outline.tap();
+        await expect(outline).toHaveAttribute("aria-expanded", "false");
+      }
       const region = main.getByRole("region", {
         name: "Домашнее задание",
         exact: true,
@@ -842,9 +860,33 @@ for (const role of ["retry", "review"]) {
         await expect(create).toBeVisible();
         expect((await create.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       } else await expect(create).toHaveCount(0);
+      const remove = page
+        .getByRole("main")
+        .getByRole("button", { name: "Удалить урок" });
+      if (role === "review") {
+        await expect(remove).toBeVisible();
+        expect(
+          await remove.evaluate((el) => el.getBoundingClientRect().top),
+        ).toBeGreaterThan(
+          await page
+            .getByRole("searchbox")
+            .evaluate((el) => el.getBoundingClientRect().bottom),
+        );
+      } else await expect(remove).toHaveCount(0);
       await sidebar.getByRole("link", { name: "Ввод данных" }).press("Enter");
       await expect(page).toHaveURL(/\/912\/91\/903$/);
       await expect(active).toHaveText("Ввод данных");
+      if (role === "review") {
+        const lesson = page.getByText(
+          "Считайте два целых числа из одной строки.",
+        );
+        await expect(lesson).toBeVisible();
+        expect(
+          await remove.evaluate((el) => el.getBoundingClientRect().top),
+        ).toBeGreaterThan(
+          await lesson.evaluate((el) => el.getBoundingClientRect().bottom),
+        );
+      }
       if (isMobile)
         await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await page.setViewportSize({ width: 985, height: 800 });

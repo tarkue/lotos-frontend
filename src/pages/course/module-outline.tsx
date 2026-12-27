@@ -8,12 +8,14 @@ export function ModuleOutline({
   back,
   heading,
   caption,
+  currentTitle,
   title,
   children,
 }: {
   back: ReactNode;
   heading: ReactNode;
   caption: string;
+  currentTitle?: string;
   title: string;
   children: ReactNode;
 }) {
@@ -67,6 +69,9 @@ export function ModuleOutline({
             <span className="sr-only">Содержание модуля. </span>
             <span className="block text-sm text-dark-gray">{caption}</span>
             <span className="block font-semibold">{title}</span>
+            {currentTitle && (
+              <span className="sr-only">. Текущий урок — {currentTitle}</span>
+            )}
           </span>
           <ChevronDown
             aria-hidden

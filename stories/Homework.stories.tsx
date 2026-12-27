@@ -5,7 +5,8 @@ import type { Meta } from "@storybook/nextjs-vite";
 import { Bell, ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { MaterialCard } from "@/src/entity/material";
+import { MaterialList } from "@/src/entity/material";
+import { ModuleOutline } from "@/src/pages/course/module-outline";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   HomeworkReviewResult,
@@ -94,28 +95,44 @@ function Lesson({
           <div className="pt-(--header-height)">
             <SidebarProvider>
               <SidebarPortal>
-                <div className="flex items-center rounded-xl bg-base-gray py-3 pr-3 text-dark-gray">
-                  <Link
-                    href="/catalog/courses/912"
-                    className="grid size-11 shrink-0 place-items-center"
-                    aria-label="Вернуться к курсу"
-                  >
-                    <ChevronLeft size={20} />
-                  </Link>
-                  <div>
-                    <Typography.Caption>Модуль 1</Typography.Caption>
-                    <Typography.Subtitle>Программирование</Typography.Subtitle>
-                  </div>
-                </div>
-                <MaterialCard
-                  href={pathname}
-                  material={{
-                    id: 901,
-                    position: 1,
-                    title: "Сумма чисел",
-                    type: "text",
-                  }}
-                />
+                <ModuleOutline
+                  back={
+                    <Link
+                      href="/catalog/courses/912"
+                      className="grid size-11 shrink-0 place-items-center rounded-lg text-dark-gray"
+                      aria-label="Вернуться к курсу"
+                    >
+                      <ChevronLeft size={20} />
+                    </Link>
+                  }
+                  heading={
+                    <div className="flex min-w-0 flex-col gap-1 text-dark-gray">
+                      <Typography.Caption>Модуль 1</Typography.Caption>
+                      <Typography.Subtitle>
+                        Программирование
+                      </Typography.Subtitle>
+                    </div>
+                  }
+                  title="Программирование"
+                  caption="Модуль 1 · Урок 1 из 3"
+                  currentTitle="Сумма чисел"
+                >
+                  <MaterialList
+                    courseId={912}
+                    moduleId={91}
+                    currentId={901}
+                    materials={[
+                      "Сумма чисел",
+                      "Знаки слагаемых",
+                      "Ввод данных",
+                    ].map((title, index) => ({
+                      id: 901 + index,
+                      position: 1 + index,
+                      title,
+                      type: "text",
+                    }))}
+                  />
+                </ModuleOutline>
               </SidebarPortal>
               <Container component="main" className="flex-col gap-6 py-9">
                 <Typography.Heading>Сумма чисел</Typography.Heading>
