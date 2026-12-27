@@ -1,6 +1,6 @@
-import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { MediaRow } from "@/src/features/media/row";
+import { useState } from "react";
+import { MediaRow } from "@/src/features/media";
 const meta = {
   title: "Обучение/Обработка файлов",
   component: MediaRow,
@@ -19,56 +19,55 @@ export const Failed: Story = {
   },
 };
 export const Ready: Story = {
-  args: { title: "Презентация в PDF", status: "Готово", action: "Скачать PDF" },
+  args: {
+    title: "Презентация в PDF",
+    status: "Готово",
+    ready: true,
+    action: "Скачать PDF",
+  },
 };
-import { ResultBody } from "@/src/features/media/result";
-import { Button } from "@/src/shared/ui/button";
+
 export const Student: Story = {
-  render: function Example(args) {
-    const [open, setOpen] = useState(true);
+  name: "Ученик · расшифровка",
+  render: function Disclosure(args) {
+    const [open, setOpen] = useState(false);
     return (
-      <div className="max-w-80 rounded-xl border border-base-border p-4 [overflow-wrap:anywhere]">
-        <div id="example">
-          <video
-            controls
-            className="w-full"
-            src="/fixtures/player-sample.mp4"
-          />
-        </div>
-        <h3 className="my-3 font-semibold">
-          Дополнительные_материалы_к_лекции_гидросфера.mp4
-        </h3>
-        <MediaRow
-          {...args}
-          expanded={open}
-          action={open ? "Свернуть" : "Открыть"}
-          onAction={() => setOpen(!open)}
-        />
-      </div>
+      <MediaRow
+        {...args}
+        expanded={open}
+        action={open ? "Свернуть" : "Открыть"}
+        onAction={() => setOpen(!open)}
+      >
+        {open && (
+          <p className="mt-3 rounded-xl bg-base-raised p-3">
+            Вода испаряется с поверхности океана.
+          </p>
+        )}
+      </MediaRow>
     );
   },
-  name: "Ученик · расшифровка",
   args: {
     title: "Расшифровка",
+    ready: true,
     status: "Готово",
-    action: "Свернуть",
-    children: (
-      <div className="mt-3 space-y-3 rounded-xl bg-base-raised p-3">
-        <p>Скачать субтитры</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary">SRT</Button>
-          <Button variant="secondary">VTT</Button>
-        </div>
-        <ResultBody
-          playerId="example"
-          data={{
-            text: "",
-            segments: [
-              { start: 1, text: "Вода испаряется с поверхности океана." },
-            ],
-          }}
-        />
-      </div>
-    ),
+    action: "Открыть",
+    expanded: false,
   },
+};
+export const Processing: Story = {
+  args: { title: "Конспект", status: "В обработке" },
+};
+export const Loading: Story = {
+  args: { title: "Целостность файла", status: "Проверяем статус…" },
+};
+export const Forbidden: Story = {
+  args: {
+    title: "Расшифровка",
+    status: "Статус недоступен",
+    error: "Недостаточно прав для этого действия.",
+    action: "Обновить",
+  },
+};
+export const Unavailable: Story = {
+  args: { title: "Конспект", status: "Недоступно на вашем тарифе" },
 };

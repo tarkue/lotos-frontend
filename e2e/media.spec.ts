@@ -24,7 +24,7 @@ test("ученик читает готовые материалы и скачи�
   await expect(
     page.getByRole("button", { name: "Свернуть · Расшифровка" }),
   ).toHaveAttribute("aria-expanded", "true");
-  const stamp = page.getByText("00:13", { exact: true });
+  const stamp = page.getByText("00:02", { exact: true });
   expect(
     await stamp.evaluate(
       (el) =>
@@ -57,8 +57,23 @@ test("преподаватель повторяет задание, видит �
     name: "Текст документа",
     exact: true,
   });
-  await doc.getByRole("button", { name: /Повторить/ }).click();
-  await doc.getByRole("button", { name: /Открыть/ }).click();
+  const focus = await doc.evaluateHandle((region) => {
+    const names: string[] = [];
+    region.addEventListener("focusin", ({ target }) => {
+      if (target instanceof HTMLElement)
+        names.push(target.textContent?.trim() ?? "");
+    });
+    return names;
+  });
+  await doc.getByRole("button", { name: /Повторить/ }).press("Enter");
+  await expect(doc.getByRole("status")).toBeFocused();
+  await expect(doc.getByRole("button", { name: /Открыть/ })).toBeFocused();
+  expect(await focus.jsonValue()).toEqual([
+    "Повторить",
+    "В очереди",
+    "Открыть",
+  ]);
+  await page.keyboard.press("Enter");
   await expect(
     doc.getByText("Выпишите виды облаков.", { exact: true }),
   ).toBeVisible();

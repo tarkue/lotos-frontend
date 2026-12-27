@@ -15,11 +15,14 @@ export type Material = {
   file_ids?: number[];
   transcript?: string | null;
   tests?: Test[];
+  homework?: { description: string; deadline: string }[];
 };
 export type Module = { title: string; position: number; materials: Material[] };
 export type Content = {
   title: string;
   description?: string | null;
+  img_url?: string | null;
+  theme?: unknown;
   modules: Module[];
 };
 export type Draft = { course_id: number; revision: number; content: Content };
@@ -30,11 +33,11 @@ export type Version = {
   created_at: string;
   restored_from: number | null;
 };
-export const field =
-  "mt-1 block w-full min-w-0 rounded-lg border border-base-border bg-base px-3 py-2 min-h-11 focus:outline-2 focus:outline-primary-hover";
 export const panel =
-  "min-w-0 rounded-2xl bg-base p-4 sm:p-5 space-y-4 [overflow-wrap:anywhere]";
+  "min-w-0 scroll-mt-[calc(var(--header-height)+0.75rem)] rounded-2xl bg-base p-4 sm:p-6 space-y-4 [overflow-wrap:anywhere]";
 export const action = "max-w-full !h-auto min-h-11 !whitespace-normal py-2";
+export const jumpLink =
+  "inline-flex min-h-11 items-center gap-2 rounded-lg font-semibold text-primary-hover hover:underline focus-visible:outline-2";
 export function nextPosition(items: { position: number }[]) {
   return Math.max(0, ...items.map((item) => item.position)) + 1;
 }

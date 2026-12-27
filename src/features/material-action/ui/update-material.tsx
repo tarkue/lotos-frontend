@@ -90,6 +90,9 @@ export const UpdateMaterial: React.FC<
     }
   };
 
+  const media = [MaterialType.VIDEO, MaterialType.PRESENTATION].some(
+    (type) => type === material.type,
+  );
   return (
     <>
       {homework && (material.text_content || material.has_tests) && (
@@ -101,11 +104,12 @@ export const UpdateMaterial: React.FC<
         ref={editButton}
         aria-label="Редактировать материал"
         className={material.has_tests ? "min-h-11 min-w-11" : undefined}
-        variant="ghost"
-        size="small"
+        variant={media ? "secondary" : "ghost"}
+        size={media ? "default" : "small"}
         onClick={handleEdit}
       >
         <Icon glyph="change" color="dark-gray" size="20" />
+        {media && "Редактировать"}
       </Button>
     </>
   );

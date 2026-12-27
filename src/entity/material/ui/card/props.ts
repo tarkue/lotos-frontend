@@ -5,4 +5,5 @@ export interface MaterialCardProps
   extends React.HTMLAttributes<HTMLDivElement> {
   material?: Material;
   href: string;
+  current?: boolean;
 }

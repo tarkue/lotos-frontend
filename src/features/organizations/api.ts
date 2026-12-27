@@ -32,52 +32,83 @@ export const addDomain = (id: number, hostname: string) =>
     method: "POST",
     data: { hostname },
   });
-export const assignRole = (id: number, user: number, role: string) =>
-  api.request<{ user_id: number; role: "student" | "teacher" }>({
+export type MemberRole = "student" | "teacher";
+export const assignRole = (id: number, user: number, role: MemberRole) =>
+  api.request<{ tenant_id: number; user_id: number; role: MemberRole }>({
     url: tenantUrl(id) + "/members/" + user,
     method: "PUT",
     data: { role },
   });
-export function failure(error: unknown) {
-  if (isAxiosError(error)) {
-    const response = error.response;
-    if (response?.status === 404)
-      return response.data?.detail === "Account not found"
-        ? "Пользователь не найден."
-        : "Организация не найдена.";
-    if (response?.status === 409)
-      return response.data?.detail === "Domain already registered"
-        ? "Домен уже зарегистрирован."
-        : "Подписка изменилась. Обновите данные и повторите изменения.";
-    if (response?.status === 422) {
-      const url = error.config?.url;
-      if (url === tenants || url?.endsWith("/domains"))
-        return "Проверьте домен. Укажите имя без протокола, пути и пустых частей.";
-      if (url?.endsWith("/subscription"))
-        return "Проверьте тариф и срок подписки.";
-      return "Проверьте введённые данные.";
-    }
-  }
-  return getApiErrorMessage(error);
+
+export function problem(error: unknown) {
+  const response = isAxiosError(error) ? error.response : undefined;
+  const status = response?.status;
+  const detail = response?.data?.detail;
+  if (status === 404 && detail === "Account not found")
+    return {
+      status,
+      kind: "account",
+      message: "Пользователь не найден.",
+    } as const;
+  if (status === 404)
+    return {
+      status,
+      kind: "tenant",
+      message: "Организация не найдена.",
+    } as const;
+  if (status === 409 && detail === "Domain already registered")
+    return {
+      status,
+      kind: "domain",
+      message: "Домен уже зарегистрирован.",
+    } as const;
+  if (status === 409)
+    return {
+      status,
+      kind: "conflict",
+      message: "Подписка изменилась. Обновите данные и повторите изменения.",
+    } as const;
+  if (status === 422)
+    return {
+      status,
+      kind: "invalid",
+      message: "Проверьте введённые данные.",
+    } as const;
+  return {
+    status,
+    kind: "general",
+    message: getApiErrorMessage(error),
+  } as const;
 }
 
-export const readSubscription = (url: string, signal: AbortSignal) =>
-  api.request<Subscription>({ url, signal });
-export function saveSubscription(
-  s: Subscription,
-  data: FormData,
-  starts_at: string | null,
-  ends_at: string | null,
-) {
+export const readSubscription = (id: number | undefined, signal: AbortSignal) =>
+  api.request<Subscription>({ url: subscriptionUrl(id), signal });
+export type SubscriptionUpdate = {
+  plan: Subscription["plan"];
+  status: "active" | "suspended";
+  starts_at: string | null;
+  ends_at: string | null;
+};
+export function saveSubscription(s: Subscription, update: SubscriptionUpdate) {
   return api.request<Subscription>({
     url: subscriptionUrl(s.tenant_id),
     method: "PUT",
-    data: {
-      expected_revision: s.revision,
-      plan: data.get("plan"),
-      status: data.get("status"),
-      starts_at,
-      ends_at,
-    },
+    data: { expected_revision: s.revision, ...update },
   });
 }
+
+export const organizationApi = {
+  current: () => api.getOrganization(),
+  readSubscription,
+  createOrganization,
+  assignRole,
+  addDomain,
+  saveSubscription,
+};
+
+export function parseId(value: string) {
+  const id = Number(value);
+  // Tenant.id и User.id — PostgreSQL integer.
+  return /^[0-9]+$/.test(value) && id > 0 && id <= 2147483647 ? id : undefined;
+}
+export const invalidId = "Введите целый ID от 1 до 2 147 483 647.";

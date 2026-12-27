@@ -8,7 +8,7 @@ import { MaterialTypeIconGlyphMap } from "./models";
 import { MaterialType } from "@/src/shared/api/exports";
 
 export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
-  ({ material, href, className, ...props }, ref) => {
+  ({ material, href, current, className, ...props }, ref) => {
     if (material === undefined) {
       return <></>;
     }
@@ -18,6 +18,7 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
         className={cn(
           "relative flex p-3 gap-2.5 w-full justify-between items-center bg-base-100 transition-colors duration-300 rounded-md",
           !material.is_locked && "hover:bg-base-raised active:bg-base-sunken",
+          current && "bg-primary-subtitle hover:bg-primary-subtitle",
           className,
         )}
         {...props}
@@ -30,15 +31,26 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
             glyph={MaterialTypeIconGlyphMap[material.type as MaterialType]}
           />
           <Typography.Body
+            title={material.title}
             className={cn(
-              "w-full text-wrap",
+              "min-w-0 w-full text-wrap [overflow-wrap:anywhere]",
               material.is_locked ? "text-gray" : "text-black",
+              current !== undefined && "max-md:line-clamp-2",
+              current && "font-semibold text-primary-hover",
             )}
           >
             {material.title}
           </Typography.Body>
         </div>
-        {material.is_completed && <Icon glyph="done" className="bg-success" />}
+        {material.is_completed && (
+          <Icon
+            glyph="done"
+            color="green"
+            size="20"
+            role="img"
+            aria-label="Изучено"
+          />
+        )}
         {material.is_locked && (
           <Icon
             glyph="lock"
@@ -53,7 +65,11 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
     }
 
     return (
-      <Link href={href} className="w-full">
+      <Link
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className="block w-full rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-hover"
+      >
         {content}
       </Link>
     );
