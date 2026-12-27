@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Typography } from "@/src/shared/ui/typography";
 import { ProgressBar } from "@/src/shared/ui/progress-bar";
 import { type Subscription } from "./api";
+import type { ConfirmedActions } from "./session";
 
 const statuses = {
   active: "действует",
@@ -100,6 +101,34 @@ export function Overview({
         </div>
       </div>
       {children}
+    </section>
+  );
+}
+
+export function RecentActions({ actions }: { actions: ConfirmedActions }) {
+  const title = "Последние действия в этой вкладке";
+  return (
+    <section
+      aria-label={title}
+      className="grid min-w-0 gap-1 border-t border-base-border pt-3 text-sm"
+    >
+      <h3 className="font-semibold">{title}</h3>
+      {actions.created && (
+        <p>
+          При создании указан домен <strong>{actions.created.hostname}</strong>
+        </p>
+      )}
+      {actions.domain && (
+        <p>
+          Добавлен домен <strong>{actions.domain}</strong>
+        </p>
+      )}
+      {actions.member && (
+        <p>
+          Роль «{actions.member.role === "teacher" ? "Преподаватель" : "Ученик"}
+          » назначена пользователю ID {actions.member.id}
+        </p>
+      )}
     </section>
   );
 }

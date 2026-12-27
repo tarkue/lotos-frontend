@@ -225,3 +225,50 @@ export const Retry: Story = {
     await expect(await canvas.findByText("Подписка сохранена.")).toBeVisible();
   },
 };
+
+export const RecentActions: Story = {
+  play: async (context) => {
+    await Create.play!(context);
+    const canvas = within(context.canvasElement);
+    const create = within(
+      canvas.getByRole("form", { name: "Новая организация" }),
+    );
+    fireEvent.change(create.getByLabelText("Название организации"), {
+      target: { value: "Лицей Урал" },
+    });
+    fireEvent.change(create.getByLabelText(/Домен без/), {
+      target: { value: "ural.example.test" },
+    });
+    await userEvent.click(create.getByRole("button"));
+    await canvas.findByRole("heading", { name: /Лицей Урал.*42/ });
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Новая организация" }),
+    );
+    await userEvent.click(canvas.getByText("Добавить домен"));
+    const domain = within(canvas.getByRole("form", { name: "Добавить домен" }));
+    fireEvent.change(domain.getByLabelText(/Домен без/), {
+      target: { value: "campus.example.test" },
+    });
+    await userEvent.click(domain.getByRole("button"));
+    await canvas.findByText("campus.example.test");
+    await userEvent.click(canvas.getByText("Добавить домен"));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "К роли участника" }),
+    );
+    fireEvent.change(canvas.getByLabelText("ID пользователя"), {
+      target: { value: "57" },
+    });
+    await userEvent.click(canvas.getByText("Преподаватель"));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Назначить роль" }),
+    );
+    const recent = within(
+      canvas.getByRole("region", { name: "Последние действия в этой вкладке" }),
+    );
+    await expect(await recent.findByText(/Преподаватель.*57/)).toBeVisible();
+    await userEvent.click(canvas.getByText("Назначить роль участнику"));
+    canvas
+      .getByRole("heading", { name: "Организации" })
+      .scrollIntoView({ block: "center" });
+  },
+};

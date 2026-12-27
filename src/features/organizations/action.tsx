@@ -6,7 +6,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { Operation, useOrganizationSession } from "./session";
+import type {
+  Operation,
+  useOrganizationSession,
+  ConfirmedActions,
+} from "./session";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { Button } from "@/src/shared/ui/button";
 import type { organizationApi } from "./api";
@@ -15,6 +19,7 @@ import { FieldError, messageFor } from "./errors";
 
 export const Editing = createContext<{
   client: typeof organizationApi;
+  record: (school: number, action: ConfirmedActions) => void;
   busy: boolean;
   begin: ReturnType<typeof useOrganizationSession>["begin"];
   refresh: () => void;

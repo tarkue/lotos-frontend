@@ -687,6 +687,18 @@ test("название созданной школы возвращается в
   ).toBeVisible();
   await expect(page.getByLabel("ID организации")).toHaveValue("");
   await expect(school).toHaveCount(0);
+  const input = page.getByLabel("ID организации");
+  await input.fill("42");
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: /Организация.*42/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Последние действия в этой вкладке")).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByText("ural.example.test", { exact: true }),
+  ).toHaveCount(0);
 });
 
 test("после возврата из документов черновики привязаны к школе и очищаются после записи или отказа", async ({
@@ -938,4 +950,87 @@ test("фикстура отличает анонимную сессию от н�
   const headers = { Authorization: "Bearer access_token-test" };
   expect((await request.get(admin, { headers })).status()).toBe(403);
   expect((await request.get(own, { headers })).status()).toBe(200);
+});
+
+test("возврат через меню и историю сохраняет выбор, имя и последние действия только в нужной школе", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/admin/tenants") && request.method() !== "GET")
+      writes.push(request.method());
+  });
+  await page.goto("/api/organizations-qa");
+  await page.getByRole("button", { name: "Новая организация" }).click();
+  const create = page.getByRole("form", { name: "Новая организация" });
+  await create.getByLabel("Название организации").fill("Лицей Урал");
+  await create.getByLabel("Домен без").fill("ural.example.test");
+  await create.getByRole("button").click();
+  const heading = page.getByRole("heading", { name: /Лицей Урал.*42/ });
+  await expect(heading).toBeVisible();
+  await page.getByText("Добавить домен").click();
+  const domain = page.getByRole("form", { name: "Добавить домен" });
+  await domain.getByLabel("Домен без").fill("Campus-Ural.test");
+  await domain.getByRole("button").click();
+  await expect(domain.getByText(/campus-ural.test добавлен/)).toBeVisible();
+  await page.getByRole("button", { name: "К роли участника" }).click();
+  await page.getByLabel("ID пользователя").fill("57");
+  await page.getByRole("radio", { name: "Преподаватель" }).press("Space");
+  await page
+    .getByRole("button", { name: "Назначить роль", exact: true })
+    .click();
+  await expect(page.getByText(/57 · Преподаватель.*42/)).toBeVisible();
+  const actions = page.getByRole("region", {
+    name: "Последние действия в этой вкладке",
+  });
+  const verify = async () => {
+    await expect(heading).toBeVisible();
+    await expect(page.getByLabel("ID организации")).toHaveValue("42");
+    await expect(
+      actions.getByText("ural.example.test", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      actions.getByText("campus-ural.test", { exact: true }),
+    ).toBeVisible();
+    await expect(actions.getByText(/Преподаватель.*57/)).toBeVisible();
+    expect(writes).toEqual(["POST", "POST", "PUT"]);
+  };
+  const nav = page.getByRole("navigation", { name: "Управление", exact: true });
+  for (const back of [true, false]) {
+    await nav.getByRole("link", { name: "Преподаватели" }).click();
+    await expect(page).toHaveURL("/admin/teachers");
+    if (back) await page.goBack();
+    else await nav.getByRole("link", { name: "Организации" }).click();
+    await verify();
+    if (process.env.ORG_EVIDENCE && !back) {
+      await actions.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path:
+          "evidence/round2/organizations/return-menu-" +
+          page.viewportSize()!.width +
+          ".png",
+      });
+    }
+  }
+  await page.getByText("Добавить домен").click();
+  await domain.getByLabel("Домен без").fill("taken.test");
+  await domain.getByRole("button").click();
+  await expect(domain.getByText("Домен уже зарегистрирован.")).toBeVisible();
+  await expect(
+    actions.getByText("campus-ural.test", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Моя организация" }).click();
+  await page.getByRole("button", { name: "Не сохранять" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Школа Лотос/ }),
+  ).toBeVisible();
+  await expect(actions).toHaveCount(0);
+  const id = page.getByLabel("ID организации");
+  await id.fill("42");
+  await id.press("Enter");
+  await expect(heading).toBeVisible();
+  await expect(
+    actions.getByText("campus-ural.test", { exact: true }),
+  ).toBeVisible();
+  expect(writes).toEqual(["POST", "POST", "PUT", "POST"]);
 });

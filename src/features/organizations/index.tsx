@@ -1,6 +1,11 @@
 "use client";
 import { useId, useRef, useState } from "react";
-import { useOrganizationSession, type Target, type Operation } from "./session";
+import {
+  useConfirmedActions,
+  useOrganizationSession,
+  type Target,
+  type Operation,
+} from "./session";
 import { Plus, RefreshCw } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -13,7 +18,7 @@ import { Typography } from "@/src/shared/ui/typography";
 import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { Editing } from "./action";
 import { Actions, Create, createTitle } from "./forms";
-import { Overview } from "./overview";
+import { Overview, RecentActions } from "./overview";
 import styles from "./organizations.module.css";
 import {
   organizationApi,
@@ -93,6 +98,10 @@ export function OrganizationPanel({
   });
   const selected = target ?? current.data;
   const id = selected?.id;
+  const { actions, record } = useConfirmedActions(
+    userId,
+    manage ? id : undefined,
+  );
   const queryKey = ["subscription", userId, manage ? "admin" : "profile", id];
   const subscription = useQuery({
     queryKey,
@@ -193,6 +202,7 @@ export function OrganizationPanel({
   );
   const controls = {
     client,
+    record,
     begin,
     refresh: () => confirmDiscard(refreshPlan, true),
     busy,
@@ -403,7 +413,7 @@ export function OrganizationPanel({
               >
                 <Overview
                   value={value}
-                  name={selected?.name}
+                  name={selected?.name ?? actions?.created?.name}
                   refresh={
                     manage && (
                       <Button
@@ -426,6 +436,7 @@ export function OrganizationPanel({
                     )
                   }
                 >
+                  {manage && actions && <RecentActions actions={actions} />}
                   {manage && (
                     <div className="flex flex-wrap gap-2">
                       {home}

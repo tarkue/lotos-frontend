@@ -66,7 +66,7 @@ export function Create({
 }: {
   onCreate: (target: { id: number; name: string }) => void;
 }) {
-  const { client } = useEditing();
+  const { client, record } = useEditing();
   return (
     <Action
       operation="create"
@@ -77,9 +77,20 @@ export function Create({
         const name = String(data.get("name")).trim();
         if (!name)
           throw new FieldError("name", "Укажите название организации.");
-        const target = await client.createOrganization(name, hostname(data));
+        const primary = hostname(data);
+        const target = await client.createOrganization(name, primary);
+        record(target.id, {
+          created: { name: target.name, hostname: primary },
+        });
         onCreate(target);
-        return "Создана организация " + target.name + " · ID " + target.id;
+        return (
+          "Создана организация " +
+          target.name +
+          " · ID " +
+          target.id +
+          " · домен при создании " +
+          primary
+        );
       }}
     >
       {(describe, initial) => (
@@ -105,7 +116,7 @@ type RoleTarget = {
   detailsRef: React.Ref<HTMLDetailsElement>;
 };
 function Member({ id, memberId, detailsRef }: { id: number } & RoleTarget) {
-  const { client, drafts } = useEditing();
+  const { client, drafts, record } = useEditing();
   const prefix = useId();
   const [role, setRole] = useState<MemberRole | undefined>(() => {
     const initial = drafts.member?.fields.role;
@@ -139,6 +150,7 @@ function Member({ id, memberId, detailsRef }: { id: number } & RoleTarget) {
               "",
               "Не удалось подтвердить назначение роли. Проверьте организацию и пользователя.",
             );
+          record(id, { member: { id: result.user_id, role: result.role } });
           return (
             "Пользователь ID " +
             result.user_id +
@@ -218,7 +230,7 @@ export function Actions({
   planVersion: number;
   onSave: (s: Subscription) => void;
 } & RoleTarget) {
-  const { client } = useEditing();
+  const { client, record } = useEditing();
   const id = s.tenant_id;
   const domainTitle = "Добавить домен";
   const planTitle = "Тариф и срок подписки";
@@ -233,6 +245,7 @@ export function Actions({
           button="Привязать домен"
           submit={async (data) => {
             const result = await client.addDomain(id, hostname(data));
+            record(id, { domain: result.hostname });
             return (
               "Домен " + result.hostname + " добавлен к организации ID " + id
             );
