@@ -77,19 +77,19 @@ export function HeaderNavigation({
           menu.current?.querySelector("summary")?.focus();
       }}
     >
-      {/* At 16px, 69.5rem is the 1160px header minus its two 24px insets.
+      {/* At 16px, 68rem leaves room at 1160px for two 24px insets and a scrollbar.
           A container query also tracks changes to the root font size. */}
       <nav
         aria-label="Основное меню"
         ref={desktopNav}
-        className="hidden min-[1160px]:@min-[69.5rem]/header:flex gap-1 [&>a]:min-h-[44px] [&>a]:py-[8px]"
+        className="hidden min-[1160px]:@min-[68rem]/header:flex gap-1 [&>a]:min-h-[44px] [&>a]:py-[8px]"
       >
         {links}
       </nav>
       <details
         ref={menu}
         key={pathname}
-        className="min-[1160px]:@min-[69.5rem]/header:hidden"
+        className="min-[1160px]:@min-[68rem]/header:hidden"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget))
             e.currentTarget.open = false;
