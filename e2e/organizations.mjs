@@ -1,3 +1,9 @@
+import {
+  initialSubscription,
+  updateSubscription,
+  domainResult,
+  subscriptionView,
+} from "../fixtures/organizations.mjs";
 const subscriptions = new Map();
 export function organizations(req, res, path, send) {
   if (path === "/api/organizations-qa") {
@@ -13,9 +19,20 @@ export function organizations(req, res, path, send) {
   }
   const own = path === "/api/organization/subscription";
   const admin = req.headers.authorization === "Bearer documents-admin";
+  const session =
+    admin ||
+    [
+      "access_token-test",
+      "documents-teacher",
+      "student-pages",
+      "signed-in",
+      "files-demo",
+      "new-access",
+      "versions-demo",
+      "bank-demo",
+    ].some((token) => req.headers.authorization === "Bearer " + token);
+  if (!session) return send(401, { detail: "Not authenticated" });
   if (!own && !admin) return send(403, { detail: "Forbidden" });
-  if (!req.headers.authorization)
-    return send(401, { detail: "Not authenticated" });
   const allowed = own
     ? ["GET"]
     : path.endsWith("/subscription")
@@ -28,62 +45,24 @@ export function organizations(req, res, path, send) {
   const id = own ? 1 : Number(path.split("/")[4]);
   if (id === 404) return send(404, { detail: "Organization not found" });
   if (id === 403) return send(403, { detail: "Forbidden" });
-  const current = subscriptions.get(id) ?? {
-    tenant_id: id,
-    revision: 1,
-    plan: id === 42 ? "Default" : "Plus",
-    status: "active",
-    starts_at: "2026-01-01T00:00:00Z",
-    ends_at: null,
-  };
-  function view(s) {
-    const status =
-      s.status === "suspended"
-        ? "suspended"
-        : Date.parse(s.starts_at) > Date.now()
-          ? "scheduled"
-          : s.ends_at && Date.parse(s.ends_at) <= Date.now()
-            ? "expired"
-            : "active";
-    const effective_plan = status === "active" ? s.plan : "Default";
-    const limit_bytes =
-      { Default: 5, Plus: 20, Pro: 50 }[effective_plan] * 2 ** 30;
-    const used_bytes = 8 * 2 ** 30,
-      reserved_bytes = 2 ** 29;
-    return {
-      ...s,
-      status,
-      effective_plan,
-      features: {
-        lecture_summaries: effective_plan !== "Default",
-        theme_versions: effective_plan !== "Default",
-      },
-      storage: {
-        used_bytes,
-        reserved_bytes,
-        limit_bytes,
-        available_bytes: Math.max(0, limit_bytes - used_bytes - reserved_bytes),
-        over_quota: limit_bytes < used_bytes + reserved_bytes,
-      },
-    };
-  }
-  if (req.method === "GET") return send(200, view(current));
+  const current = () => subscriptions.get(id) ?? initialSubscription(id);
+  if (req.method === "GET") return send(200, subscriptionView(current()));
   let body = "";
   req.on("data", (chunk) => (body += chunk));
   req.on("end", () => {
     const data = JSON.parse(body);
+    if (req.method === "POST") {
+      const result = domainResult(data.hostname ?? "");
+      if (result.detail) return send(result.status, { detail: result.detail });
+      if (path === "/api/admin/tenants")
+        return send(201, { id: 42, name: data.name, plan: "Default" });
+      return send(201, { hostname: result.hostname });
+    }
     if (
-      data.hostname?.includes("..") ||
-      (path.includes("/members/") &&
-        !["student", "teacher"].includes(data.role))
+      path.includes("/members/") &&
+      !["student", "teacher"].includes(data.role)
     )
       return send(422, { detail: [{ msg: "Invalid input" }] });
-    if (data.hostname === "taken.test")
-      return send(409, { detail: "Domain already registered" });
-    if (path === "/api/admin/tenants")
-      return send(201, { id: 42, name: data.name, plan: "Default" });
-    if (path.endsWith("/domains"))
-      return send(201, { hostname: data.hostname.toLowerCase() });
     if (path.endsWith("/members/404"))
       return send(404, { detail: "Account not found" });
     if (path.includes("/members/"))
@@ -92,12 +71,12 @@ export function organizations(req, res, path, send) {
         user_id: Number(path.split("/").at(-1)),
         role: data.role,
       });
-    if (data.expected_revision !== current.revision || id === 409)
+    const saved = updateSubscription(current(), data);
+    if (!saved || id === 409)
       return send(409, {
         detail: "Subscription changed; reload before updating",
       });
-    const saved = { ...current, ...data, revision: current.revision + 1 };
     subscriptions.set(id, saved);
-    send(200, view(saved));
+    send(200, subscriptionView(saved));
   });
 }

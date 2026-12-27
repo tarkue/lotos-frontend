@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
+import { Typography } from "@/src/shared/ui/typography";
 import { ProgressBar } from "@/src/shared/ui/progress-bar";
 import { type Subscription } from "./api";
 
 const statuses = {
-  active: "Действует",
-  scheduled: "Запланирована",
-  expired: "Истекла",
-  suspended: "Приостановлена",
+  active: "действует",
+  scheduled: "запланирована",
+  expired: "истекла",
+  suspended: "приостановлена",
 };
 const date = (iso: string) =>
   new Date(iso).toLocaleString("ru-RU", {
@@ -19,7 +21,7 @@ function size(bytes: number) {
     (bytes / 1024 ** unit).toLocaleString("ru-RU", {
       maximumFractionDigits: 2,
     }) +
-    " " +
+    " " +
     ["Б", "КиБ", "МиБ", "ГиБ"][unit]
   );
 }
@@ -27,30 +29,43 @@ function size(bytes: number) {
 export function Overview({
   value: s,
   name,
+  refresh,
+  children,
 }: {
   value: Subscription;
   name?: string;
+  refresh?: ReactNode;
+  children?: ReactNode;
 }) {
   const q = s.storage;
   const occupied = q.used_bytes + q.reserved_bytes;
   return (
-    <section className="grid gap-4 rounded-2xl bg-white p-4 sm:p-6 [overflow-wrap:anywhere]">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">
-          {name ?? "Организация"}
-          <span className="block text-sm font-normal">ID {s.tenant_id}</span>
-        </h2>
-        <span className="rounded-full bg-base-raised px-3 py-1 text-sm">
-          Подписка · {statuses[s.status]}
-        </span>
-      </header>
-      <div className="grid gap-4 md:grid-cols-2">
+    <section className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl bg-white p-4 sm:p-6 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-44">
+          <Typography.Subtitle component="h2">
+            {name ?? "Организация"} · ID {s.tenant_id}
+          </Typography.Subtitle>
+          <span
+            className={
+              "mt-2 inline-block rounded-full px-3 py-1 text-sm " +
+              (s.status === "active"
+                ? "bg-status-success text-green"
+                : "bg-status-warning text-yellow")
+            }
+          >
+            Подписка {statuses[s.status]}
+          </span>
+        </div>
+        {refresh}
+      </div>
+      <div className="grid grid-cols-1 gap-5 sm-2:grid-cols-2">
         <div className="grid content-start gap-2">
           <p>
             Действующий тариф <strong>{s.effective_plan}</strong>
           </p>
-          <p className="text-sm">
-            Подписка {s.plan} с {date(s.starts_at)}{" "}
+          <p className="text-sm text-dark-gray">
+            Подписка {s.plan} · с {date(s.starts_at)}{" "}
             {s.ends_at ? "до " + date(s.ends_at) : "· бессрочно"}
           </p>
           <p className="text-sm">
@@ -72,18 +87,19 @@ export function Overview({
               percent={(occupied / q.limit_bytes) * 100}
             />
           )}
-          <p className="text-sm">
+          <p className="text-sm text-dark-gray">
             Свободно {size(q.available_bytes)} · в резерве{" "}
             {size(q.reserved_bytes)}
           </p>
           {(q.over_quota || !q.available_bytes) && (
-            <p className="text-danger">
+            <p className="text-red">
               {q.over_quota ? "Лимит превышен" : "Нет свободного места"}. Новые
               загрузки недоступны.
             </p>
           )}
         </div>
       </div>
+      {children}
     </section>
   );
 }

@@ -1,152 +1,197 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
-import { Button } from "@/src/shared/ui/button";
+import { useId, useState, type ComponentProps } from "react";
+import { CalendarDays, Globe, UserRound } from "lucide-react";
 import { Input } from "@/src/shared/ui/input";
 import { NativeSelect } from "@/src/shared/ui/native-select";
-import {
-  addDomain,
-  assignRole,
-  createOrganization,
-  failure,
-  saveSubscription,
-  type Subscription,
-} from "./api";
+import { RadioButton } from "@/src/shared/ui/radio";
+import { Action, Disclosure, useEditing } from "./action";
+import { FieldError } from "./errors";
+import { invalidId, parseId, type Subscription, type MemberRole } from "./api";
 
-export function IdInput({
+import styles from "./organizations.module.css";
+
+function TextField({
   label,
-  defaultValue,
-}: {
-  label: string;
-  defaultValue?: number;
-}) {
+  id,
+  className = "",
+  ...props
+}: ComponentProps<typeof Input>) {
+  const generated = useId();
   return (
-    <Input
-      name="id"
-      defaultValue={defaultValue}
-      label={label}
-      type="number"
-      required
-      min={1}
-      max={Number.MAX_SAFE_INTEGER}
-    />
+    <div className="grid min-w-0 gap-1">
+      <label htmlFor={id ?? generated} className="text-sm font-semibold">
+        {label}
+      </label>
+      <Input
+        id={id ?? generated}
+        className={styles.field + " " + className}
+        floatingLabel={false}
+        {...props}
+      />
+    </div>
   );
 }
-function Domain() {
+
+function hostname(data: FormData) {
+  const value = String(data.get("hostname")).trim();
+  if (!value || /[\s/]/.test(value))
+    throw new FieldError(
+      "hostname",
+      "Проверьте домен. Укажите имя без протокола и пути.",
+    );
+  return value;
+}
+
+function Domain(props: {
+  defaultValue?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
+}) {
   return (
-    <Input
+    <TextField
       label="Домен без https://"
       name="hostname"
       placeholder="school.example.ru"
       required
-      pattern="[^\/\s]+"
       autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      {...props}
     />
   );
 }
-export const Saving = createContext((busy: boolean) => {
-  void busy;
-});
-function reveal(node: HTMLParagraphElement | null) {
-  node?.scrollIntoView({ block: "nearest" });
-}
-function Action({
-  title,
-  button,
-  children,
-  submit,
-  resetOnSuccess = false,
-}: {
-  title: string;
-  button: string;
-  children: ReactNode;
-  resetOnSuccess?: boolean;
-  submit: (data: FormData) => Promise<string>;
-}) {
-  const saving = useContext(Saving);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  return (
-    <details className="min-w-0 rounded-2xl bg-white px-4 sm:px-6">
-      <summary className="cursor-pointer rounded-lg py-4 font-semibold hover:text-primary-hover focus-visible:outline-primary-hover">
-        {title}
-      </summary>
-      <form
-        onChange={() => {
-          setMessage("");
-          setError("");
-        }}
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (busy) return;
-          const form = event.currentTarget;
-          const data = new FormData(form);
-          setBusy(true);
-          saving(true);
-          setMessage("");
-          setError("");
-          try {
-            setMessage(await submit(data));
-            if (resetOnSuccess) form.reset();
-          } catch (e) {
-            setError(e instanceof RangeError ? e.message : failure(e));
-          } finally {
-            setBusy(false);
-            saving(false);
-          }
-        }}
-      >
-        <fieldset
-          disabled={busy}
-          className="grid min-w-0 gap-4 pb-5 [overflow-wrap:anywhere]"
-        >
-          {children}
-          <Button className="sm:justify-self-start" loading={busy}>
-            {button}
-          </Button>
-          {error && (
-            <p ref={reveal} role="alert" className="text-danger">
-              {error}
-            </p>
-          )}
-          {message && (
-            <p ref={reveal} role="status">
-              {message}
-            </p>
-          )}
-        </fieldset>
-      </form>
-    </details>
-  );
-}
+
+export const createTitle = "Новая организация";
 export function Create({
   onCreate,
 }: {
   onCreate: (target: { id: number; name: string }) => void;
 }) {
+  const { client } = useEditing();
   return (
     <Action
+      operation="create"
       resetOnSuccess
-      title="Новая организация"
+      title={createTitle}
       button="Создать организацию"
       submit={async (data) => {
         const name = String(data.get("name")).trim();
-        if (!name) throw new RangeError("Укажите название организации.");
-        const target = await createOrganization(
-          name,
-          String(data.get("hostname")).trim(),
-        );
+        if (!name)
+          throw new FieldError("name", "Укажите название организации.");
+        const target = await client.createOrganization(name, hostname(data));
         onCreate(target);
         return "Создана организация " + target.name + " · ID " + target.id;
       }}
     >
-      <Input
-        name="name"
-        label="Название организации"
-        required
-        maxLength={160}
-      />
-      <Domain />
+      {(describe, initial) => (
+        <>
+          <TextField
+            name="name"
+            defaultValue={initial.name}
+            label="Название организации"
+            required
+            maxLength={160}
+            {...describe("name")}
+          />
+          <Domain defaultValue={initial.hostname} {...describe("hostname")} />
+        </>
+      )}
     </Action>
+  );
+}
+
+const memberTitle = "Назначить роль участнику";
+type RoleTarget = {
+  memberId: string;
+  detailsRef: React.Ref<HTMLDetailsElement>;
+};
+function Member({ id, memberId, detailsRef }: { id: number } & RoleTarget) {
+  const { client, drafts } = useEditing();
+  const prefix = useId();
+  const [role, setRole] = useState<MemberRole | undefined>(() => {
+    const initial = drafts.member?.fields.role;
+    if (initial === "student" || initial === "teacher") return initial;
+  });
+  return (
+    <Disclosure
+      detailsRef={detailsRef}
+      operation="member"
+      title={memberTitle}
+      icon={UserRound}
+    >
+      <Action
+        operation="member"
+        title={memberTitle}
+        resetOnSuccess
+        button="Назначить роль"
+        disabled={!role}
+        onReset={() => setRole(undefined)}
+        submit={async (data) => {
+          const user = parseId(String(data.get("id")));
+          if (!user) throw new FieldError("id", invalidId);
+          if (!role) throw new FieldError("", "Выберите роль.");
+          const result = await client.assignRole(id, user, role);
+          if (
+            result.tenant_id !== id ||
+            result.user_id !== user ||
+            result.role !== role
+          )
+            throw new FieldError(
+              "",
+              "Не удалось подтвердить назначение роли. Проверьте организацию и пользователя.",
+            );
+          return (
+            "Пользователь ID " +
+            result.user_id +
+            " · " +
+            (result.role === "teacher" ? "Преподаватель" : "Ученик") +
+            " · организация ID " +
+            result.tenant_id
+          );
+        }}
+      >
+        {(describe, initial) => (
+          <>
+            <p className="text-sm text-dark-gray">
+              Организация ID {id}. Новая роль заменит прежнюю.
+            </p>
+            <TextField
+              id={memberId}
+              defaultValue={initial.id}
+              label="ID пользователя"
+              name="id"
+              inputMode="numeric"
+              autoComplete="off"
+              className="max-w-72"
+              required
+              {...describe("id")}
+            />
+            <fieldset className="min-w-0">
+              <legend className="text-sm font-semibold">Роль</legend>
+              <div className="flex flex-wrap gap-x-6">
+                {(["student", "teacher"] as const).map((value) => (
+                  <div key={value} className="flex items-center">
+                    <RadioButton
+                      id={prefix + value}
+                      required
+                      name="role"
+                      value={value}
+                      checked={role === value}
+                      onChange={() => setRole(value)}
+                    />
+                    <label
+                      htmlFor={prefix + value}
+                      className="flex min-h-11 cursor-pointer items-center pl-2"
+                    >
+                      {value === "teacher" ? "Преподаватель" : "Ученик"}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+          </>
+        )}
+      </Action>
+    </Disclosure>
   );
 }
 
@@ -161,127 +206,168 @@ function timestamp(value: string, original: string | null) {
   if (value === local(original)) return original;
   return value ? new Date(value).toISOString() : null;
 }
+
 export function Actions({
+  planVersion,
+  memberId,
+  detailsRef,
   value: s,
   onSave,
 }: {
   value: Subscription;
+  planVersion: number;
   onSave: (s: Subscription) => void;
-}) {
+} & RoleTarget) {
+  const { client } = useEditing();
   const id = s.tenant_id;
+  const domainTitle = "Добавить домен";
+  const planTitle = "Тариф и срок подписки";
   return (
     <>
-      <Action
-        title="Тариф и срок подписки"
-        button="Сохранить подписку"
-        submit={async (data) => {
-          const starts_at = timestamp(String(data.get("start")), s.starts_at);
-          const ends_at = timestamp(String(data.get("end")), s.ends_at);
-          if (
-            ends_at &&
-            Date.parse(ends_at) <= Date.parse(starts_at ?? s.starts_at)
-          )
-            throw new RangeError("Окончание должно быть позже начала.");
-          const saved = await saveSubscription(s, data, starts_at, ends_at);
-          onSave(saved);
-          return "Подписка сохранена.";
-        }}
+      <Member id={id} memberId={memberId} detailsRef={detailsRef} />
+      <Disclosure operation="domain" title={domainTitle} icon={Globe}>
+        <Action
+          operation="domain"
+          resetOnSuccess
+          title={domainTitle}
+          button="Привязать домен"
+          submit={async (data) => {
+            const result = await client.addDomain(id, hostname(data));
+            return (
+              "Домен " + result.hostname + " добавлен к организации ID " + id
+            );
+          }}
+        >
+          {(describe, initial) => (
+            <>
+              <p className="text-sm text-dark-gray">Организация ID {id}</p>
+              <Domain
+                defaultValue={initial.hostname}
+                {...describe("hostname")}
+              />
+            </>
+          )}
+        </Action>
+      </Disclosure>
+      <Disclosure
+        key={planVersion}
+        operation="subscription"
+        title={planTitle}
+        icon={CalendarDays}
       >
-        <p>
-          Организация ID {id}. Вне срока действия и при приостановке доступен
-          тариф Default.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label>
-            Тариф
-            <NativeSelect name="plan" defaultValue={s.plan}>
-              {["Default", "Plus", "Pro"].map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label>
-            Состояние
-            <NativeSelect
-              name="status"
-              defaultValue={s.status === "suspended" ? "suspended" : "active"}
-            >
-              <option value="active">По сроку действия</option>
-              <option value="suspended">Приостановить</option>
-            </NativeSelect>
-          </label>
-          <label>
-            Начало
-            <Input
-              type="datetime-local"
-              required
-              name="start"
-              defaultValue={local(s.starts_at)}
-            />
-          </label>
-          <label>
-            Окончание
-            <Input
-              type="datetime-local"
-              name="end"
-              defaultValue={local(s.ends_at)}
-            />
-          </label>
-        </div>
-        <p className="text-sm">
-          Местное время. Без даты окончания подписка бессрочная.
-        </p>
-      </Action>
-      <Action
-        resetOnSuccess
-        title="Добавить домен"
-        button="Привязать домен"
-        submit={async (data) => {
-          const result = await addDomain(
-            id,
-            String(data.get("hostname")).trim(),
-          );
-          return (
-            "Домен " + result.hostname + " добавлен к организации ID " + id
-          );
-        }}
-      >
-        <p>Организация ID {id}</p>
-        <Domain />
-      </Action>
-      <Action
-        resetOnSuccess
-        title="Назначить роль участнику"
-        button="Назначить роль"
-        submit={async (data) => {
-          const result = await assignRole(
-            id,
-            Number(data.get("id")),
-            String(data.get("role")),
-          );
-          return (
-            "Пользователь ID " +
-            result.user_id +
-            " · " +
-            (result.role === "teacher" ? "Преподаватель" : "Ученик") +
-            " · организация ID " +
-            id
-          );
-        }}
-      >
-        <p>Роль заменит прежнюю в организации ID {id}.</p>
-        <IdInput label="ID пользователя" />
-        <label>
-          Роль
-          <NativeSelect name="role" required defaultValue="">
-            <option disabled value="">
-              Выберите роль
-            </option>
-            <option value="student">Ученик</option>
-            <option value="teacher">Преподаватель</option>
-          </NativeSelect>
-        </label>
-      </Action>
+        <Action
+          operation="subscription"
+          revision={s.revision}
+          title={planTitle}
+          button="Сохранить подписку"
+          submit={async (data) => {
+            const starts_at = timestamp(String(data.get("start")), s.starts_at);
+            const ends_at = timestamp(String(data.get("end")), s.ends_at);
+            if (
+              ends_at &&
+              Date.parse(ends_at) <= Date.parse(starts_at ?? s.starts_at)
+            )
+              throw new FieldError(
+                "end",
+                "Окончание должно быть позже начала.",
+              );
+            const plan = data.get("plan");
+            const status = data.get("status");
+            if (
+              (plan !== "Default" && plan !== "Plus" && plan !== "Pro") ||
+              (status !== "active" && status !== "suspended")
+            )
+              throw new FieldError("", "Проверьте тариф и состояние подписки.");
+            const saved = await client.saveSubscription(s, {
+              plan,
+              status,
+              starts_at,
+              ends_at,
+            });
+            if (saved.tenant_id === id && saved.revision > s.revision + 1)
+              throw new FieldError(
+                "",
+                "После сохранения подписку изменили ещё раз. Обновите данные и сверьте тариф.",
+                true,
+              );
+            if (
+              saved.tenant_id !== id ||
+              saved.revision !== s.revision + 1 ||
+              saved.plan !== plan
+            )
+              throw new FieldError(
+                "",
+                "Не удалось подтвердить изменение подписки. Обновите данные.",
+                true,
+              );
+            onSave(saved);
+            return "Подписка сохранена.";
+          }}
+        >
+          {(describe, initial) => (
+            <>
+              <p className="text-sm text-dark-gray">
+                Организация ID {id}. Вне срока действия и при приостановке
+                доступен тариф Default.
+              </p>
+              <div
+                className="grid min-w-0 gap-3 sm-2:grid-cols-2"
+                key={s.revision}
+              >
+                <label className="min-w-0">
+                  Тариф
+                  <NativeSelect
+                    className={styles.select}
+                    name="plan"
+                    defaultValue={initial.plan ?? s.plan}
+                  >
+                    {["Default", "Plus", "Pro"].map((p) => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </NativeSelect>
+                </label>
+                <label className="min-w-0">
+                  Состояние
+                  <NativeSelect
+                    className={styles.select}
+                    name="status"
+                    defaultValue={
+                      initial.status ??
+                      (s.status === "suspended" ? "suspended" : "active")
+                    }
+                  >
+                    <option value="active">По сроку действия</option>
+                    <option value="suspended">Приостановить</option>
+                  </NativeSelect>
+                </label>
+                <label className="min-w-0">
+                  Начало
+                  <Input
+                    type="datetime-local"
+                    required
+                    name="start"
+                    className={styles.field}
+                    defaultValue={initial.start ?? local(s.starts_at)}
+                  />
+                </label>
+                <label className="min-w-0">
+                  Окончание
+                  <Input
+                    type="datetime-local"
+                    name="end"
+                    className={styles.field}
+                    defaultValue={initial.end ?? local(s.ends_at)}
+                    {...describe("end")}
+                  />
+                </label>
+              </div>
+              <p className="text-sm text-dark-gray">
+                Местное время. Без даты окончания подписка бессрочная.
+              </p>
+            </>
+          )}
+        </Action>
+      </Disclosure>
     </>
   );
 }
