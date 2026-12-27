@@ -30,6 +30,7 @@ import {
   HomeworkTable,
   type SubmissionPage,
 } from "@/src/widgets/homework-table";
+import { LessonBody } from "./lesson-body";
 
 export async function fetchMaterial(slug: [string, string, string]) {
   const cookieStore = await cookies();
@@ -192,7 +193,7 @@ export async function MaterialPage({
       : undefined;
 
   return (
-    <div className="w-full min-h-full flex flex-col mt-9 gap-6">
+    <LessonBody>
       <MaterialContent
         media={mediaLesson ? media : undefined}
         material={material}
@@ -278,6 +279,6 @@ export async function MaterialPage({
           />
         </section>
       </Suspense>
-    </div>
+    </LessonBody>
   );
 }

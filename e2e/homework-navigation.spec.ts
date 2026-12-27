@@ -229,3 +229,60 @@ for (const [mode, title] of [
     },
   );
 }
+
+test("Список работ — фокус между строками, на границах и после возврата", async ({
+  page,
+  isMobile,
+}) => {
+  for (const width of isMobile ? [320, 768] : [985, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 800 : 540 });
+    await page.goto("/api/homework-review");
+    const main = page.getByRole("main");
+    const list = main.getByRole("region", { name: "Сданные работы" });
+    const search = list.getByRole("searchbox");
+    const first = list.getByRole("button", { name: /Проверить.*Дарья/ });
+    const last = list.getByRole("button", { name: /Открыть.*Александр/ });
+    const next = main.getByRole("button", { name: "Удалить урок" });
+    await expect(last).toBeVisible();
+    await expect(main.getByText(/Комментарии \(/).first()).toBeVisible();
+
+    const header = page.locator("header").first();
+    const bottom = await header.evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    // The preceding row is inside the viewport but underneath the fixed header.
+    await first.evaluate((el) =>
+      window.scrollBy(0, el.getBoundingClientRect().top - 13),
+    );
+    await last.focus();
+    expect((await first.boundingBox())!.y).toBeLessThan(bottom);
+    await tabToVisibleControl(page, true);
+    await expect(first).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Проверка работы" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(first).toBeFocused();
+    expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(bottom + 4);
+
+    for (const [target, reverse] of [
+      [search, true],
+      [first, false],
+      [last, false],
+      [next, false],
+      [last, true],
+      [first, true],
+    ] as const) {
+      const box = (await target.boundingBox())!;
+      const position = await page.evaluate(() => window.scrollY);
+      const visible =
+        box.y >= bottom + 4 &&
+        box.y + box.height <= page.viewportSize()!.height;
+      await tabToVisibleControl(page, reverse);
+      await expect(target).toBeFocused();
+      if (visible)
+        expect(await page.evaluate(() => window.scrollY)).toBe(position);
+    }
+  }
+});
