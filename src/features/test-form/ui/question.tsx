@@ -38,6 +38,8 @@ export function Question({
         aria-describedby={id + "-prompt"}
         className="min-w-0 scroll-mt-44 space-y-2"
         onFocus={(e) => {
+          // Moving a pressed choice before pointerup cancels its click.
+          if (!e.target.matches(":focus-visible")) return;
           const box = e.currentTarget.getBoundingClientRect();
           if (box.top < 160 && box.height < window.innerHeight - 185)
             e.currentTarget.scrollIntoView({ block: "start" });

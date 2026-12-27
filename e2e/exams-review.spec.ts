@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
 const materials = "**/teacher/courses/71/modules/72/materials";
@@ -295,3 +295,84 @@ for (const recovery of [
     expect(reads).toBe(2);
   });
 }
+
+// Use one physical press at the visible input's center. Locator.check() could
+// scroll again and hide a missed click caused by a moving target.
+async function chooseOnce(
+  page: Page,
+  input: Locator,
+  top: number,
+  touch: boolean,
+) {
+  const point = await input.evaluate((element, top) => {
+    const group = element.closest("fieldset")!;
+    window.scrollBy({
+      top: group.getBoundingClientRect().top - top,
+      behavior: "instant",
+    });
+    const box = element.getBoundingClientRect();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    return {
+      x,
+      y,
+      groupTop: group.getBoundingClientRect().top,
+      visible: document.elementFromPoint(x, y) === element,
+      offset: window.scrollY,
+    };
+  }, top);
+  expect(point.visible).toBe(true);
+  expect(point.groupTop).toBeLessThan(160);
+  if (touch) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  expect.soft(await input.isChecked()).toBe(true);
+  expect.soft(await page.evaluate(() => window.scrollY)).toBe(point.offset);
+}
+
+test("Первое нажатие на кружок и квадрат сохраняет ответ без сдвига вопроса", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/api/exam-mixed");
+  await page.getByRole("button", { name: "Начать попытку" }).click();
+  const touch = Boolean(info.project.use.hasTouch);
+  const mercury = page.getByRole("radio", { name: "Меркурий" });
+  const saturn = page.getByRole("checkbox", { name: "Сатурн" });
+  await chooseOnce(page, mercury, 110, touch);
+  await chooseOnce(page, saturn, 134, touch);
+  await expect(page.getByText("Ответов 2 из 3")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(saturn).not.toBeChecked();
+  await page.keyboard.press("Space");
+  await expect(saturn).toBeChecked();
+});
+
+test("Первое нажатие исправляет выбранную планету и меняет отправленный ответ", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/api/exam-mixed");
+  await page.getByRole("button", { name: "Начать попытку" }).click();
+  const venus = page.getByRole("radio", { name: "Венера" });
+  const mercury = page.getByRole("radio", { name: "Меркурий" });
+  await venus.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await expect(mercury).toBeChecked();
+  await page.keyboard.press("ArrowUp");
+  await expect(venus).toBeChecked();
+  await page.getByRole("textbox", { name: "Ваш ответ" }).fill("Луна");
+  await page.getByRole("checkbox", { name: "Юпитер" }).check();
+  await page.getByRole("checkbox", { name: "Сатурн" }).check();
+  await chooseOnce(page, mercury, 110, Boolean(info.project.use.hasTouch));
+  const request = page.waitForRequest((r) =>
+    r.url().endsWith("/78/submit-with-feedback"),
+  );
+  await page.getByRole("button", { name: "Завершить попытку" }).click();
+  expect
+    .soft((await request).postDataJSON().answers[0].answer.selected_option_ids)
+    .toEqual([76]);
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("Ваш ответ — Меркурий");
+  await expect(first).toContainText("Балл за вопрос — 100%");
+  await expect(page.getByText("67%", { exact: true })).toBeVisible();
+});
