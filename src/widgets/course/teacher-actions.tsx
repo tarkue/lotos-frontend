@@ -104,7 +104,11 @@ function SectionMenu({
         aria-controls={id}
         aria-expanded={expanded}
         aria-label={"Разделы курса, " + title}
-        className="flex w-full min-h-11 items-center justify-between rounded-lg bg-primary-subtitle px-3 font-semibold text-primary-hover md:hidden"
+        onFocus={({ currentTarget }) => {
+          if (currentTarget.matches(":focus-visible"))
+            currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }}
+        className="flex w-full min-h-11 scroll-mt-[calc(var(--header-height)+8px)] scroll-mb-[4px] items-center justify-between rounded-lg bg-primary-subtitle px-3 font-semibold text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover md:hidden"
         onClick={() => setExpanded(!expanded)}
       >
         {title}
