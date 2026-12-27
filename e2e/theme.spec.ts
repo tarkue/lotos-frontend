@@ -884,7 +884,9 @@ test("Отмена возвращает фокус в видимую навиг�
 test("Обратный Tab к цветам не скрывает поле за шапкой", async ({ page }) => {
   await page.goto("/api/theme-demo");
   await chooseVersion(page, 2);
-  await page.getByRole("button", { name: "Проверить черновик" }).press("Enter");
+  const check = page.getByRole("button", { name: "Проверить черновик" });
+  await expect(check).toBeEnabled();
+  await check.press("Enter");
   await expect(
     page.getByRole("button", { name: "Восстановить в черновик" }),
   ).toBeFocused();
