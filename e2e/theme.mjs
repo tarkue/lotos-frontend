@@ -20,6 +20,7 @@ const card = {
   created_at: "2026-01-01T00:00:00Z",
 };
 const course = { ...card, modules: [] };
+const secondCourse = { ...course, id: 920, title: "Рисунок и перспектива" };
 const access = { teacher: 2, admin: 3, foreign: 2, student: 1 };
 const page = { page: 1, page_size: 10, total: 0, total_pages: 0 };
 export function themeFixture(req, res, path, send) {
@@ -30,6 +31,9 @@ export function themeFixture(req, res, path, send) {
     const selected = params.get("role");
     const role = Object.hasOwn(access, selected) ? selected : "teacher";
     const mode = params.get("mode");
+    // Server Component requests forward authorization but not the demo cookie.
+    const identity =
+      mode === "history" && role === "teacher" ? "history" : role;
     sessions.set(key, {
       theme: defaults,
       revision: 3,
@@ -44,7 +48,7 @@ export function themeFixture(req, res, path, send) {
     res.writeHead(302, {
       "Set-Cookie": [
         `theme_demo=${key}; Path=/`,
-        `access_token=theme-${role}; Path=/`,
+        `access_token=theme-${identity}; Path=/`,
         "refresh_token=refresh_token-test; Path=/",
         `role=${access[role]}; Path=/`,
       ],
@@ -64,9 +68,10 @@ export function themeFixture(req, res, path, send) {
     return true;
   };
   const token = req.headers.authorization;
-  const role = token?.match(
-    /^Bearer theme-(teacher|admin|student|foreign)$/,
-  )?.[1];
+  const history = token === "Bearer theme-history";
+  const role = history
+    ? "teacher"
+    : token?.match(/^Bearer theme-(teacher|admin|student|foreign)$/)?.[1];
   const canEdit = role === "teacher" || role === "admin";
   const denied = () => reply({ detail: "Access denied" }, 403);
   if (
@@ -105,14 +110,20 @@ export function themeFixture(req, res, path, send) {
       role_id: access[role],
       created_at: course.created_at,
     });
-  if (role && path === "/api/teacher/courses" && canEdit)
-    return reply({ ...page, courses: [course], total: 1, total_pages: 1 });
+  if (role && path === "/api/teacher/courses" && canEdit) {
+    const courses = history ? [course, secondCourse] : [course];
+    return reply({ ...page, courses, total: courses.length, total_pages: 1 });
+  }
   const settings = path.match(
-    /^\/api\/teacher\/courses\/919(?:\/(editors|applications|students))?$/,
+    /^\/api\/teacher\/courses\/(919|920)(?:\/(editors|applications|students))?$/,
   );
   if (settings && req.method === "GET") {
+    const [, id, list] = settings;
+    if (id === "920" && !history) return false;
     if (!canEdit) return denied();
-    return reply(settings[1] ? { ...page, [settings[1]]: [] } : course);
+    return reply(
+      list ? { ...page, [list]: [] } : id === "920" ? secondCourse : course,
+    );
   }
   if (
     path === "/api/students/my-courses/919" &&
