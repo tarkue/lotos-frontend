@@ -75,7 +75,11 @@ export function Action({
   revision?: number;
   title: string;
   button: string;
-  children: (describe: Describe, initial: Record<string, string>) => ReactNode;
+  children: (
+    describe: Describe,
+    initial: Record<string, string>,
+    change: (name: string, value: string) => void,
+  ) => ReactNode;
   resetOnSuccess?: boolean;
   disabled?: boolean;
   onReset?: () => void;
@@ -130,20 +134,24 @@ export function Action({
     error?.field === name
       ? { "aria-invalid": true, "aria-describedby": errorId }
       : {};
+  function saveDraft(data: FormData) {
+    setMessage("");
+    if (!error?.conflict) setError(undefined);
+    edit(operation, data, initial?.revision ?? revision);
+  }
+  function change(name: string, value: string) {
+    if (!formRef.current || busy) return;
+    // react-select обновит скрытое поле только после вызова onChange.
+    const data = new FormData(formRef.current);
+    data.set(name, value);
+    saveDraft(data);
+  }
   return (
     <form
       ref={formRef}
       aria-label={title}
       onReset={onReset}
-      onChange={(event) => {
-        setMessage("");
-        if (!error?.conflict) setError(undefined);
-        edit(
-          operation,
-          new FormData(event.currentTarget),
-          initial?.revision ?? revision,
-        );
-      }}
+      onChange={(event) => saveDraft(new FormData(event.currentTarget))}
       onSubmit={async (event) => {
         event.preventDefault();
         if (saving || disabled || error?.conflict) return;
@@ -175,7 +183,7 @@ export function Action({
         key={initial ? "restored" : "new"}
         className="grid min-w-0 max-w-2xl grid-cols-1 gap-4 [overflow-wrap:anywhere]"
       >
-        {children(describe, initial?.fields ?? {})}
+        {children(describe, initial?.fields ?? {}, change)}
         {error && (
           <p
             id={errorId}

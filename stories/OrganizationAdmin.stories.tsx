@@ -215,10 +215,8 @@ export const Retry: Story = {
     );
     await canvas.findByText(/Подписка Pro/);
     await userEvent.click(canvas.getByText("Тариф и срок подписки"));
-    await userEvent.selectOptions(
-      canvas.getByRole("combobox", { name: "Тариф" }),
-      "Plus",
-    );
+    await userEvent.click(canvas.getByRole("combobox", { name: "Тариф" }));
+    await userEvent.click(await canvas.findByRole("option", { name: "Plus" }));
     await userEvent.click(
       canvas.getByRole("button", { name: "Сохранить подписку" }),
     );

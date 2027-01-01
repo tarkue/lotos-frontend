@@ -1,7 +1,7 @@
 import { useId, useState, type ComponentProps } from "react";
 import { CalendarDays, Globe, UserRound } from "lucide-react";
 import { Input } from "@/src/shared/ui/input";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { SelectField } from "@/src/shared/ui/select/field";
 import { RadioButton } from "@/src/shared/ui/radio";
 import { Action, Disclosure, useEditing } from "./action";
 import { FieldError } from "./errors";
@@ -230,7 +230,7 @@ export function Actions({
   planVersion: number;
   onSave: (s: Subscription) => void;
 } & RoleTarget) {
-  const { client, record } = useEditing();
+  const { client, busy, record } = useEditing();
   const id = s.tenant_id;
   const domainTitle = "Добавить домен";
   const planTitle = "Тариф и срок подписки";
@@ -317,7 +317,7 @@ export function Actions({
             return "Подписка сохранена.";
           }}
         >
-          {(describe, initial) => (
+          {(describe, initial, change) => (
             <>
               <p className="text-sm text-dark-gray">
                 Организация ID {id}. Вне срока действия и при приостановке
@@ -327,32 +327,33 @@ export function Actions({
                 className="grid min-w-0 gap-3 sm-2:grid-cols-2"
                 key={s.revision}
               >
-                <label className="min-w-0">
-                  Тариф
-                  <NativeSelect
-                    className={styles.select}
-                    name="plan"
-                    defaultValue={initial.plan ?? s.plan}
-                  >
-                    {["Default", "Plus", "Pro"].map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </NativeSelect>
-                </label>
-                <label className="min-w-0">
-                  Состояние
-                  <NativeSelect
-                    className={styles.select}
-                    name="status"
-                    defaultValue={
-                      initial.status ??
-                      (s.status === "suspended" ? "suspended" : "active")
-                    }
-                  >
-                    <option value="active">По сроку действия</option>
-                    <option value="suspended">Приостановить</option>
-                  </NativeSelect>
-                </label>
+                <SelectField
+                  label="Тариф"
+                  className={styles.select}
+                  name="plan"
+                  disabled={busy}
+                  initial={initial.plan ?? s.plan}
+                  options={["Default", "Plus", "Pro"].map((value) => ({
+                    value,
+                    label: value,
+                  }))}
+                  onChange={(value) => change("plan", value)}
+                />
+                <SelectField
+                  label="Состояние"
+                  className={styles.select}
+                  name="status"
+                  disabled={busy}
+                  initial={
+                    initial.status ??
+                    (s.status === "suspended" ? "suspended" : "active")
+                  }
+                  options={[
+                    { value: "active", label: "По сроку действия" },
+                    { value: "suspended", label: "Приостановить" },
+                  ]}
+                  onChange={(value) => change("status", value)}
+                />
                 <label className="min-w-0">
                   Начало
                   <Input

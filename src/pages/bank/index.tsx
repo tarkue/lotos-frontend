@@ -10,7 +10,6 @@ import { SectionTabs } from "@/src/shared/ui/section-tabs";
 import { Button } from "@/src/shared/ui/button";
 import {
   BankContext,
-  Levels,
   Pending,
   levels,
   useRead,
@@ -20,8 +19,8 @@ import {
 } from "./model";
 import { Container } from "@/src/shared/ui/container";
 import { Input } from "@/src/shared/ui/input";
-import { NativeSelect } from "@/src/shared/ui/native-select";
-import { Question } from "./question";
+import { SelectField } from "@/src/shared/ui/select/field";
+import { difficulties, Question } from "./question";
 export { BankForm } from "./form";
 export { DraftFields } from "./draft-fields";
 export { Editor, Question } from "./question";
@@ -219,17 +218,14 @@ function Workspace({ course }: { course: number }) {
                 ),
               )}
             </datalist>
-            <NativeSelect
-              aria-label="Сложность"
-              value={inputs.difficulty}
-              onChange={(e) =>
-                setInputs({ ...inputs, difficulty: e.target.value })
-              }
+            <SelectField
+              label="Сложность"
+              hideLabel
               name="difficulty"
-            >
-              <option value="">Любая сложность</option>
-              <Levels />
-            </NativeSelect>
+              value={inputs.difficulty}
+              options={[{ value: "", label: "Любая сложность" }, ...difficulties]}
+              onChange={(difficulty) => setInputs({ ...inputs, difficulty })}
+            />
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary">Применить</Button>
               {(filter.category || filter.difficulty) && (

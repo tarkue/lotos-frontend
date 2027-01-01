@@ -1,7 +1,6 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
 import { Input } from "@/src/shared/ui/input";
-import { Select } from "@/src/shared/ui/select";
-import { defaultProps } from "@/src/shared/ui/select/default-props";
+export { SelectField as QuestionSelect } from "@/src/shared/ui/select/field";
 
 export const answerTypes = [
   { value: "single", label: "Один ответ" },
@@ -30,46 +29,6 @@ export function QuestionInput({
         onInvalid={() => setInvalid(true)}
         onChange={(event) => {
           if (invalid) setInvalid(!event.currentTarget.validity.valid);
-        }}
-      />
-    </div>
-  );
-}
-
-export function QuestionSelect({
-  label,
-  name,
-  options,
-  initial,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  options: typeof answerTypes;
-  initial: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className={fieldClass}>
-      <label htmlFor={id}>{label}</label>
-      <Select
-        inputId={id}
-        name={name}
-        options={options}
-        defaultValue={options.find((option) => option.value === initial)}
-        isDisabled={disabled}
-        isSearchable={false}
-        menuPlacement="auto"
-        classNames={{
-          ...defaultProps.classNames,
-          control: (state) => defaultProps.classNames.control(state) + " h-12",
-          singleValue: () => "text-black",
-        }}
-        onChange={(option) => {
-          if (option) onChange(option.value);
         }}
       />
     </div>

@@ -3,7 +3,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { CourseCardResponseDTO } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { SelectField } from "@/src/shared/ui/select/field";
 import { SidebarNavigation, SidebarPortal } from "@/src/shared/ui/sidebar";
 import { Typography } from "@/src/shared/ui/typography";
 
@@ -39,23 +39,15 @@ export function ProgressTeacherSidebar({
           items={items}
         />
       </div>
-      <NativeSelect
+      <SelectField
         className="md:hidden"
-        aria-label="Курс"
+        label="Курс"
+        hideLabel
+        placeholder="Выберите курс"
         value={pathname ?? ""}
-        onChange={(event) => router.push(event.target.value)}
-      >
-        {!items.some(([href]) => href === pathname) && (
-          <option value={pathname ?? ""} disabled>
-            Выберите курс
-          </option>
-        )}
-        {items.map(([href, title]) => (
-          <option key={href} value={href}>
-            {title}
-          </option>
-        ))}
-      </NativeSelect>
+        options={items.map(([value, label]) => ({ value, label }))}
+        onChange={(href) => router.push(href)}
+      />
     </SidebarPortal>
   );
 }

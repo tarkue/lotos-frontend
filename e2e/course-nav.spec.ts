@@ -1,3 +1,4 @@
+import { chooseOption } from "./select";
 import { test, expect, mockSession } from "./fixtures";
 import type { Page, Route } from "@playwright/test";
 
@@ -125,7 +126,7 @@ test("Панель остаётся на месте при фильтрации 
   await expect(menu).toBeVisible();
   const filters = page.getByRole("button", { name: "Фильтры" });
   if (await filters.isVisible()) await filters.click();
-  await page.getByLabel("Сложность").selectOption("hard");
+  await chooseOption(page.getByLabel("Сложность"), "Сложный");
   const pending = Promise.withResolvers<Route>();
   await page.route("**/question-bank?*difficulty=hard*", pending.resolve);
   await page.getByRole("button", { name: "Применить" }).click();

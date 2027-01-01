@@ -451,10 +451,15 @@ test("Прогресс различает одноимённые курсы и �
   await page.goto("/progress/42");
   const sidebar = page.getByRole("complementary");
   const select = sidebar.getByRole("combobox", { name: "Курс" });
-  if (hasTouch) await select.selectOption("/progress/43");
-  else await sidebar.locator('a[href="/progress/43"]').click();
+  if (hasTouch) {
+    await expect(select).toBeVisible();
+    await sidebar.locator(".text-field").tap();
+    const option = sidebar.getByRole("option", { name: /№43$/ });
+    await expect(option).toBeInViewport();
+    await option.tap();
+  } else await sidebar.locator('a[href="/progress/43"]').click();
   await expect(page).toHaveURL(/\/progress\/43$/);
-  if (hasTouch) await expect(select).toHaveValue("/progress/43");
+  if (hasTouch) await expect(sidebar.locator(".text-field")).toContainText("№43");
   else
     await expect(sidebar.locator('a[aria-current="page"]')).toHaveAttribute(
       "href",
@@ -462,7 +467,7 @@ test("Прогресс различает одноимённые курсы и �
     );
   await page.goBack();
   await expect(page).toHaveURL(/\/progress\/42$/);
-  if (hasTouch) await expect(select).toHaveValue("/progress/42");
+  if (hasTouch) await expect(sidebar.locator(".text-field")).toContainText("№42");
   else
     await expect(sidebar.locator('a[aria-current="page"]')).toHaveAttribute(
       "href",

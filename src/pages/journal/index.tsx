@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { Container } from "@/src/shared/ui/container";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { handleSelectEscape, SelectField } from "@/src/shared/ui/select/field";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -77,6 +77,9 @@ function ExportCsv() {
       </Button>
       <NativeDialog
         onBackdrop={() => dialog.current?.close()}
+        onKeyDownCapture={(event) =>
+          handleSelectEscape(event, () => dialog.current?.close())
+        }
         ref={dialog}
         aria-label="Экспорт CSV"
         className={dialogStyle + " max-w-md space-y-4"}
@@ -84,18 +87,18 @@ function ExportCsv() {
         <h2 className="text-lg font-semibold">Экспорт CSV</h2>
         <p>Все записи курса без фильтров</p>
         <div className="flex flex-wrap gap-2">
-          <NativeSelect
-            aria-label="Данные для экспорта"
+          <SelectField
+            label="Данные для экспорта"
+            hideLabel
+            className="w-full"
             disabled={busy}
             value={kind}
-            onChange={(e) => setKind(e.target.value)}
-          >
-            {Object.entries(exportsCsv).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </NativeSelect>
+            options={Object.entries(exportsCsv).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={setKind}
+          />
           <Button variant="secondary" onClick={() => dialog.current?.close()}>
             Закрыть
           </Button>

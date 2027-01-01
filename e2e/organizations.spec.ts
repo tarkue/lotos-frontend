@@ -1,3 +1,4 @@
+import { chooseOption } from "./select";
 import { test, expect, mockSession } from "./fixtures";
 const path = "/admin/organizations";
 test("организация, домен и роль для выбранного ID", async ({ page }) => {
@@ -74,8 +75,8 @@ test("подписка сохраняет ревизию и даты, конфл
   await save.click();
   await expect(page.getByText(/позже начала/)).toBeVisible();
   await page.getByLabel("Окончание").fill("");
-  await page.getByLabel("Состояние").selectOption("suspended");
-  await page.getByRole("combobox", { name: "Тариф" }).selectOption("Pro");
+  await chooseOption(page.getByLabel("Состояние"), "Приостановить");
+  await chooseOption(page.getByRole("combobox", { name: "Тариф" }), "Pro");
   const request = page.waitForRequest(
     (r) => r.url().endsWith("/subscription") && r.method() === "PUT",
   );
@@ -109,7 +110,7 @@ test("подписка сохраняет ревизию и даты, конфл
   await page.getByRole("button", { name: "Обновить данные" }).click();
   await expect(page.getByText(/Подписка изменилась/)).toHaveCount(0);
   await page.getByText("Тариф и срок подписки").click();
-  await expect(page.getByRole("combobox", { name: "Тариф" })).toHaveValue(
+  await expect(page.locator('input[name="plan"]')).toHaveValue(
     "Plus",
   );
   const retry = page.waitForRequest(
@@ -349,7 +350,7 @@ test("длинное название, период и формы помещаю
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
     const overflow = await page
-      .locator("main button, main input, main select, main summary")
+      .locator("main button, main input:not([type=hidden], [role=combobox]), main .text-field:has([role=combobox]), main summary")
       .evaluateAll((controls) =>
         controls
           .filter((node) => {
@@ -402,7 +403,7 @@ test("просроченная подписка и переполненное х
   await page.getByText("Тариф и срок подписки").click();
   await page.getByLabel("Начало").fill("2021-06-01T13:00");
   await page.getByLabel("Окончание").fill("2021-06-02T13:00");
-  await page.getByRole("combobox", { name: "Тариф" }).selectOption("Pro");
+  await chooseOption(page.getByRole("combobox", { name: "Тариф" }), "Pro");
   const response = page.waitForResponse(
     (r) => r.url().endsWith(path) && r.request().method() === "PUT",
   );
@@ -602,13 +603,13 @@ test("при конфликте можно получить актуальную
   const title = page.getByText("Тариф и срок подписки");
   await title.click();
   const plan = page.getByRole("combobox", { name: "Тариф" });
-  await plan.selectOption("Pro");
+  await chooseOption(plan, "Pro");
   await page.getByRole("button", { name: "Сохранить подписку" }).click();
   await expect(page.getByText(/Подписка изменилась/)).toBeFocused();
   const reload = page.getByRole("button", { name: "Обновить подписку" });
   await reload.click();
   await page.getByRole("button", { name: "Отмена", exact: true }).click();
-  await expect(plan).toHaveValue("Pro");
+  await expect(page.locator('input[name="plan"]')).toHaveValue("Pro");
   await expect(reload).toBeFocused();
   await reload.click();
   await page.getByRole("button", { name: "Не сохранять" }).click();
@@ -616,7 +617,7 @@ test("при конфликте можно получить актуальную
     page.getByRole("region", { name: "Организация ID 409" }),
   ).toBeFocused();
   await title.click();
-  await expect(plan).toHaveValue("Plus");
+  await expect(page.locator('input[name="plan"]')).toHaveValue("Plus");
   await expect(domain).toHaveValue("keep.test");
   await expect(user).toHaveValue("57");
 });
@@ -635,7 +636,7 @@ test("при увеличении текста действия админки �
   const issues = await page.locator("main").evaluate((main, width) => {
     return [
       ...main.querySelectorAll(
-        "button, input:not([type=radio]), select, summary, label, h1, h2",
+        "button, input:not([type=radio], [type=hidden], [role=combobox]), .text-field:has([role=combobox]), summary, label, h1, h2",
       ),
     ]
       .filter((node) => {
@@ -730,13 +731,13 @@ test("после возврата из документов черновики �
   await domain.fill("draft.test");
   await page.getByText("Тариф и срок подписки").click();
   const plan = page.getByRole("combobox", { name: "Тариф" });
-  await plan.selectOption("Pro");
+  await chooseOption(plan, "Pro");
   await back();
   await expect(name).toHaveValue("Черновик лицея");
   await expect(domain).toHaveValue("draft.test");
   await expect(user).toHaveValue("57");
   await expect(role).toBeChecked();
-  await expect(plan).toHaveValue("Pro");
+  await expect(page.locator('input[name="plan"]')).toHaveValue("Pro");
   await page.getByRole("button", { name: "Привязать домен" }).click();
   await expect(page.getByText(/draft.test добавлен/)).toBeVisible();
   await expect(domain).toHaveValue("");
@@ -829,11 +830,11 @@ test("более новая ревизия в ответе требует све
   await page.goto("/api/organizations-qa");
   await page.getByText("Тариф и срок подписки").click();
   const plan = page.getByRole("combobox", { name: "Тариф" });
-  await plan.selectOption("Pro");
+  await chooseOption(plan, "Pro");
   const save = page.getByRole("button", { name: "Сохранить подписку" });
   await save.click();
   await expect(page.getByText(/подписку изменили ещё раз/i)).toBeFocused();
-  await expect(plan).toHaveValue("Pro");
+  await expect(page.locator('input[name="plan"]')).toHaveValue("Pro");
   await expect(save).toBeDisabled();
   await expect(page.getByText("Подписка сохранена.")).toHaveCount(0);
   await expect(
@@ -860,20 +861,20 @@ test("черновик тарифа не затирает изменение д�
   await expect(page.getByRole("heading", { name: /ID 631/ })).toBeVisible();
   await page.getByText("Тариф и срок подписки").click();
   const plan = page.getByRole("combobox", { name: "Тариф" });
-  await plan.selectOption("Pro");
+  await chooseOption(plan, "Pro");
   revision++;
   for (const choice of ["Pro", "Default"]) {
     await page.getByRole("link", { name: "Запросы документов" }).click();
     await expect(page).toHaveURL("/admin/documents");
     await page.goBack();
-    await expect(plan).toHaveValue(choice);
+    await expect(page.locator('input[name="plan"]')).toHaveValue(choice);
     await expect(
       page.getByText(/Подписка изменилась с момента ввода/),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Сохранить подписку" }),
     ).toBeDisabled();
-    await plan.selectOption("Default");
+    await chooseOption(plan, "Default");
   }
 });
 
@@ -916,7 +917,7 @@ test("поздний PUT не заменяет уже открытую боле�
   await input.press("Enter");
   await expect(page.getByRole("heading", { name: /ID 643/ })).toBeVisible();
   await page.getByText("Тариф и срок подписки").click();
-  await page.getByRole("combobox", { name: "Тариф" }).selectOption("Pro");
+  await chooseOption(page.getByRole("combobox", { name: "Тариф" }), "Pro");
   await page.getByRole("button", { name: "Сохранить подписку" }).click();
   await expect.poll(() => submitted).toBe(true);
   const latest = page.getByText(/Действующий тариф Default/);

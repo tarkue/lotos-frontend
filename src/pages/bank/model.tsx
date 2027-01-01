@@ -125,10 +125,3 @@ export function Pending({
     <p role="status">Загрузка…</p>
   );
 }
-export function Levels() {
-  return Object.entries(levels).map(([id, label]) => (
-    <option key={id} value={id}>
-      {label}
-    </option>
-  ));
-}

@@ -76,7 +76,7 @@ export function Question({
   );
 }
 
-const difficulties = Object.entries(levels).map(([value, label]) => ({
+export const difficulties = Object.entries(levels).map(([value, label]) => ({
   value,
   label,
 }));

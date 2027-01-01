@@ -1,3 +1,4 @@
+import { chooseOption } from "./select";
 import { expect, test, mockSession, openCourseSections } from "./fixtures";
 async function openCourse(page: import("@playwright/test").Page) {
   await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(0);
@@ -80,7 +81,7 @@ test("выбор и сборка с проверкой ревизии", async ({
     },
     { times: 1 },
   );
-  await page.getByLabel(/Материал черновика/).selectOption("2-3");
+  await chooseOption(page.getByLabel(/Материал черновика/), /Океаны Земли/);
   await send.click();
   await expect(page.getByText(/Черновик изменился/)).toBeVisible();
   await page.route("**/811/draft", (route) =>
@@ -100,11 +101,10 @@ test("выбор и сборка с проверкой ревизии", async ({
     }),
   );
   await page.getByRole("button", { name: "Обновить черновик" }).click();
-  await expect(page.getByLabel(/Материал черновика · версия 8/)).toHaveValue(
-    "",
-  );
+  await expect(page.getByLabel(/Материал черновика · версия 8/)).toBeVisible();
+  await expect(page.getByText("Выберите материал")).toBeVisible();
   await expect(send).toBeDisabled();
-  await page.getByLabel(/Материал черновика/).selectOption("5-4");
+  await chooseOption(page.getByLabel(/Материал черновика/), /Новый модуль.*Океаны/);
   const retry = page.waitForRequest("**/question-bank/build-test");
   await send.click();
   expect((await retry).method()).toBe("POST");
@@ -129,7 +129,7 @@ test("администратор фильтрует, генерирует и с�
   await category.click();
   await expect(category).toHaveCSS("background-position-y", "50%");
   await expect(category).toHaveCSS("background-image", /rgb\(240, 242, 245\) 50%/);
-  await page.getByLabel("Сложность").selectOption("hard");
+  await chooseOption(page.getByLabel("Сложность"), "Сложный");
   await page.getByRole("button", { name: "Применить" }).click();
   await expect(page.getByText(/скрыто 1/)).toBeVisible();
   await page.getByRole("button", { name: "Создать с ИИ" }).click();
@@ -139,7 +139,7 @@ test("администратор фильтрует, генерирует и с�
     "background-image",
     /rgb\(255, 255, 255\) 50%, rgb\(255, 255, 255\) 50%/,
   );
-  await form.getByLabel(/Материал черновика/).selectOption("2-3");
+  await chooseOption(form.getByLabel(/Материал черновика/), /Океаны Земли/);
   await form.getByText("Оба типа", { exact: true }).click();
   await form.getByRole("option", { name: "Несколько ответов" }).click();
   const request = page.waitForRequest("**/question-bank/generate");
@@ -156,7 +156,7 @@ test("администратор фильтрует, генерирует и с�
   });
   await expect(page.getByText(/Добавлено вопросов/)).toBeVisible();
   await page.getByRole("button", { name: "Аналитика" }).click();
-  await page.getByRole("combobox", { name: "Тест" }).selectOption("31");
+  await chooseOption(page.getByRole("combobox", { name: "Тест" }), /№31$/);
   await expect(page.getByText("Верно · 12 из 16 (75%)")).toBeVisible();
   expect(
     await page.evaluate(
@@ -238,6 +238,68 @@ test("ручной вопрос, проверка вариантов, правк
     "DELETE /api/courses/811/question-bank/42",
   ]);
 });
+test("выбор материала защищает черновик при закрытии с клавиатуры", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  await page.getByRole("button", { name: "Создать с ИИ" }).click();
+  const dialog = page.getByRole("dialog");
+  const material = dialog.getByRole("combobox", { name: /Материал черновика/ });
+  await material.press("ArrowDown");
+  const option = dialog.getByRole("option", { name: /Океаны Земли/ });
+  await expect(option).toBeInViewport();
+  expect((await option.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await material.press("Enter");
+  await material.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByText(/Океаны Земли/).first()).toBeVisible();
+  await material.press("Backspace");
+  await expect(dialog.getByText("Выберите материал")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Сгенерировать" })).toBeDisabled();
+});
+
+test("аналитика сбрасывает тест при смене страницы и модуля", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.route("**/teacher/courses/811", (route) =>
+    route.fulfill({
+      json: {
+        title: "География",
+        modules: [
+          { id: 21, title: "Вода" },
+          { id: 22, title: "Воздух" },
+        ],
+      },
+    }),
+  );
+  await page.route("**/modules/21/tests?*", (route) => {
+    const first = new URL(route.request().url()).searchParams.get("page") === "1";
+    return route.fulfill({
+      json: {
+        total_pages: 2,
+        tests: [{ id: first ? 31 : 32, title: first ? "Океаны" : "Реки" }],
+      },
+    });
+  });
+  await page.route("**/modules/22/tests?*", (route) =>
+    route.fulfill({ json: { total_pages: 1, tests: [] } }),
+  );
+  await page.goto(url);
+  await page.getByRole("button", { name: "Аналитика" }).click();
+  const report = page.getByRole("combobox", { name: "Тест", exact: true });
+  await chooseOption(report, /Океаны · №31/);
+  const results = page.getByText(/Завершено попыток/);
+  await expect(results).toBeVisible();
+  await chooseOption(page.getByLabel("Страница тестов"), "2");
+  await expect(page.getByText("Выберите тест", { exact: true })).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await report.press("ArrowDown");
+  await expect(page.getByRole("option", { name: /Реки · №32/ })).toBeVisible();
+  await report.press("Escape");
+  await chooseOption(page.getByLabel("Модуль"), "Воздух");
+  await expect(page.getByText("В модуле пока нет тестов.")).toBeVisible();
+  await expect(page.getByLabel("Страница тестов")).toHaveCount(0);
+});
+
 test("аналитика по номеру при запрете списка, пустые попытки", async ({
   page,
 }) => {
@@ -338,10 +400,10 @@ test("генерация требует явного открытия черно
   await modal.getByRole("button", { name: "Открыть черновик" }).click();
   await modal.getByLabel("Категория").fill("Океаны");
   const source = modal.getByLabel(/Материал черновика/);
-  await source.selectOption("1-1");
+  await chooseOption(source, /Файл/);
   const generate = modal.getByRole("button", { name: "Сгенерировать" });
   await expect(generate).toBeDisabled();
-  await source.selectOption("1-2");
+  await chooseOption(source, /Запись/);
   await expect(modal.getByText("Пример расшифровки")).toBeVisible();
   await generate.click();
   await expect(modal.getByRole("alert")).toContainText(
@@ -545,7 +607,7 @@ test("возврат в курс после аналитики и повторн
   await mockSession(page, 2);
   await page.goto(url);
   await page.getByRole("button", { name: "Аналитика", exact: true }).click();
-  await page.getByRole("combobox", { name: "Тест" }).selectOption("31");
+  await chooseOption(page.getByRole("combobox", { name: "Тест" }), /№31$/);
   await expect(page.getByText(/Завершено попыток/)).toBeVisible();
   await page.getByRole("button", { name: "Вопросы", exact: true }).click();
   await openCourse(page);
@@ -590,7 +652,7 @@ test("две генерации сохраняют разные вопросы, 
     await click("Создать с ИИ");
     const modal = page.getByRole("dialog");
     await modal.getByLabel("Категория").fill("Вода");
-    await modal.getByLabel(/Материал черновика/).selectOption("2-3");
+    await chooseOption(modal.getByLabel(/Материал черновика/), /Океаны Земли/);
     await click("Сгенерировать");
     await page.getByRole("checkbox", { name: "Океан " + id }).press("Space");
   }
@@ -683,7 +745,7 @@ test("возврат с курса восстанавливает выбор т�
   const filters = page.getByRole("button", { name: /^Фильтры/ });
   if (await filters.isVisible()) await filters.click();
   await page.getByLabel("Категория").fill("География");
-  await page.getByLabel("Сложность").selectOption("medium");
+  await chooseOption(page.getByLabel("Сложность"), "Средний");
   await page.getByRole("button", { name: "Применить" }).click();
   await expect(page.getByRole("checkbox")).toHaveCount(1);
   await question.press("Space");
@@ -725,7 +787,7 @@ test("состав черновика, выбор и сравнение с ан�
   await boxes.first().press("Space");
   await page.getByRole("button", { name: "Собрать тест" }).click();
   await page.getByLabel("Название теста").fill("Океаны");
-  await page.getByLabel(/Материал черновика/).selectOption("2-3");
+  await chooseOption(page.getByLabel(/Материал черновика/), /Океаны Земли/);
   const saved = page.waitForResponse("**/question-bank/build-test");
   await page.getByRole("button", { name: "Добавить в черновик" }).click();
   expect(
@@ -746,8 +808,8 @@ test("состав черновика, выбор и сравнение с ан�
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Аналитика", exact: true }).click();
     const report = page.getByRole("combobox", { name: "Тест" });
-    if (!i) await report.selectOption("31");
-    await expect(report).toHaveValue("31");
+    if (!i) await chooseOption(report, /№31$/);
+    await expect(page.locator(".text-field").filter({ has: report })).toContainText("№31");
     await expect(
       page.getByRole("progressbar", { name: "Доля верных ответов" }),
     ).toHaveAttribute("aria-valuenow", "75");

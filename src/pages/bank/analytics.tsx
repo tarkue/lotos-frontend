@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
 import { useId, useState } from "react";
 import { Input } from "@/src/shared/ui/input";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { SelectField } from "@/src/shared/ui/select/field";
 import { Pending, useBank, useRead } from "./model";
 import { testNumberSchema } from "./schema";
 
@@ -109,34 +109,33 @@ function ModuleTests({ path }: { path: string }) {
   return (
     <>
       {total_pages > 1 && (
-        <label className="block">
-          Страница тестов
-          <NativeSelect
-            value={page}
-            onChange={(e) => {
-              setId(0);
-              setPage(+e.target.value);
-            }}
-          >
-            {Array.from({ length: total_pages }, (_, i) => (
-              <option key={i}>{i + 1}</option>
-            ))}
-          </NativeSelect>
-        </label>
+        <SelectField
+          label="Страница тестов"
+          value={String(page)}
+          options={Array.from({ length: total_pages }, (_, i) => ({
+            value: String(i + 1),
+            label: String(i + 1),
+          }))}
+          onChange={(value) => {
+            setId(0);
+            setPage(Number(value));
+          }}
+        />
       )}
       {tests.length ? (
         <>
-          <label className="block">
-            Тест
-            <NativeSelect value={id} onChange={(e) => setId(+e.target.value)}>
-              <option value={0}>Выберите тест</option>
-              {tests.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} · №{t.id}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
+          <SelectField
+            label="Тест"
+            value={String(id)}
+            options={[
+              { value: "0", label: "Выберите тест" },
+              ...tests.map((test) => ({
+                value: String(test.id),
+                label: `${test.title} · №${test.id}`,
+              })),
+            ]}
+            onChange={(value) => setId(Number(value))}
+          />
           {!!id && <Results id={id} />}
         </>
       ) : (
@@ -161,16 +160,12 @@ export function Analytics({
   const current = id || modules[0].id;
   return (
     <>
-      <label className="block">
-        Модуль
-        <NativeSelect value={current} onChange={(e) => setId(+e.target.value)}>
-          {modules.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      <SelectField
+        label="Модуль"
+        value={String(current)}
+        options={modules.map(({ id, title }) => ({ value: String(id), label: title }))}
+        onChange={(value) => setId(Number(value))}
+      />
       <ModuleTests
         key={current}
         path={path + "/modules/" + current + "/tests"}

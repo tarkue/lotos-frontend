@@ -1,3 +1,4 @@
+import { chooseOption } from "./select";
 import { readFile } from "node:fs/promises";
 import { test, expect, mockSession, openCourseSections } from "./fixtures";
 async function openCourse(page: import("@playwright/test").Page) {
@@ -39,7 +40,15 @@ test("Два списка посещаемости различимы, паги�
   });
   await page.goto(path);
   await page.getByRole("button", { name: "Экспорт CSV" }).click();
-  await page.getByLabel("Данные для экспорта").selectOption("grades");
+  const field = page.getByRole("combobox", { name: "Данные для экспорта" });
+  await field.press("ArrowDown");
+  await expect(page.getByRole("dialog").getByRole("listbox")).toBeVisible();
+  await field.press("Escape");
+  await expect(field).toHaveAttribute("aria-expanded", "false");
+  await expect(field).toBeFocused();
+  await field.press("ArrowDown");
+  await field.press("End");
+  await field.press("Enter");
   await page.keyboard.press("Escape");
   for (const id of [7, 8]) {
     await expect(
@@ -58,7 +67,7 @@ test("Два списка посещаемости различимы, паги�
   await expect(page.getByRole("heading", { name: "Алгебра" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Страница 2" })).toBeFocused();
   await page.getByRole("button", { name: "Экспорт CSV" }).click();
-  await expect(page.getByLabel("Данные для экспорта")).toHaveValue("grades");
+  await expect(page.getByRole("dialog").getByText("Оценки", { exact: true })).toBeVisible();
 });
 test("Доступное имя, история изменения оценки и экспорт CSV", async ({
   page,
@@ -102,7 +111,7 @@ test("Доступное имя, история изменения оценки 
   await expect(page.getByText("Было · 0")).toBeVisible();
   await expect(page.getByText("Стало · 85")).toBeVisible();
   await page.getByRole("button", { name: "Экспорт CSV" }).click();
-  await page.getByLabel("Данные для экспорта").selectOption("attendance");
+  await chooseOption(page.getByLabel("Данные для экспорта"), "Посещаемость");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Скачать CSV" }).click();
   expect((await download).suggestedFilename()).toBe(
@@ -452,7 +461,7 @@ test("Ошибка выгрузки сохраняет выбор и возвр�
   await page.goto(path);
   const trigger = page.getByRole("button", { name: "Экспорт CSV" });
   await trigger.click();
-  await page.getByLabel("Данные для экспорта").selectOption("grades");
+  await chooseOption(page.getByLabel("Данные для экспорта"), "Оценки");
   await page.getByRole("button", { name: "Скачать CSV" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "10 000" }),
@@ -477,7 +486,7 @@ test("Индивидуальная отметка мышью и содержим
   await dialog.getByRole("button", { name: "Подтвердить" }).click();
   await expect(page.getByText("Отсутствует", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Экспорт CSV" }).click();
-  await page.getByLabel("Данные для экспорта").selectOption("attendance");
+  await chooseOption(page.getByLabel("Данные для экспорта"), "Посещаемость");
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Скачать CSV" }).click();
   const download = await pending;

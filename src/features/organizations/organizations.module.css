@@ -2,11 +2,11 @@
   container: organizations / inline-size;
   overflow-wrap: anywhere;
 }
-.panel :is(button, input, select, summary, details, [tabindex]) {
+.panel :is(button, input, summary, details, [tabindex]) {
   scroll-margin-top: calc(var(--header-height) + 12px);
 }
 .panel .field:not(:focus-within):not(:has([aria-invalid="true"])),
-.panel .select {
+.panel .select :global(.text-field):not(:focus-within):not(:has(:disabled)) {
   border-color: var(--color-dark-gray);
 }
 .panel .button {

@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { CloseModal } from "@/src/shared/ui/modal/ui/close";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { handleSelectEscape, SelectField } from "@/src/shared/ui/select/field";
 import { DraftFields } from "./draft-fields";
 import { Editor } from "./question";
 import { type Draft, type Item, Pending, useRead, useBank } from "./model";
@@ -203,7 +203,11 @@ export function BankForm({
           onDiscard={() => close()}
         />
       )}
-      <form onSubmit={submit} onChange={markDirty}>
+      <form
+        onSubmit={submit}
+        onChange={markDirty}
+        onKeyDownCapture={(event) => handleSelectEscape(event, cancel)}
+      >
         <fieldset
           disabled={busy}
           className="grid min-w-0 gap-3 [overflow-wrap:anywhere]"
@@ -243,21 +247,22 @@ export function BankForm({
                 <Pending query={draft} />
               ) : materials.length ? (
                 <>
-                  <label>
-                    Материал черновика · версия {draft.data.revision}
-                    <NativeSelect
-                      required
-                      value={source}
-                      onChange={(e) => setSource(e.target.value)}
-                    >
-                      <option value="">Выберите материал</option>
-                      {materials.map((m) => (
-                        <option key={m.key} value={m.key}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </label>
+                  <SelectField
+                    label={`Материал черновика · версия ${draft.data.revision}`}
+                    required
+                    clearable
+                    disabled={busy}
+                    placeholder="Выберите материал"
+                    options={materials.map(({ key, label }) => ({
+                      value: key,
+                      label,
+                    }))}
+                    value={source}
+                    onChange={(value) => {
+                      markDirty();
+                      setSource(value);
+                    }}
+                  />
                   {target && (
                     <p className="rounded-lg bg-base-raised p-3">
                       {target.label}

@@ -162,10 +162,8 @@ export const AssemblyConflict: Story = {
       await form.findByLabelText(/Название теста/),
       "Океаны",
     );
-    await userEvent.selectOptions(
-      await form.findByLabelText(/Материал черновика/),
-      "2-3",
-    );
+    await userEvent.click(await form.findByLabelText(/Материал черновика/));
+    await userEvent.click(await form.findByRole("option", { name: /Океаны Земли/ }));
     await userEvent.click(
       form.getByRole("button", { name: "Добавить в черновик" }),
     );
