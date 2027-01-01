@@ -168,7 +168,7 @@ export function MediaResult({
             typeof result.data !== "string" &&
             "segments" in result.data &&
             legacy.trim() !== result.data.text?.trim() && (
-              <Disclosure label="Исходный текст урока">
+              <Disclosure searchable label="Исходный текст урока">
                 <p className="whitespace-pre-wrap">{legacy}</p>
               </Disclosure>
             )}

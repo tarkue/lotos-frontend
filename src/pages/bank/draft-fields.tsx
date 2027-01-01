@@ -15,7 +15,7 @@ export function DraftFields({
 }) {
   return build ? (
     <>
-      <Disclosure label={`Выбрано вопросов · ${selected.length}`}>
+      <Disclosure searchable label={`Выбрано вопросов · ${selected.length}`}>
         <ol className="list-decimal pl-6">
           {selected.map((q) => (
             <li key={q.id}>{q.text}</li>

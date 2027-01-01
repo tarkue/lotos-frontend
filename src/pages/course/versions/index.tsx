@@ -236,6 +236,7 @@ function Workspace({
             )}
             {w.copy && (
               <Disclosure
+                searchable
                 className={panel + " col-span-full"}
                 label="Мои правки до замены"
               >

@@ -19,7 +19,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Collapsed: Story = {};
+export const Collapsed: Story = {
+  name: "Поиск по свёрнутым вопросам",
+  args: { searchable: true },
+};
 export const Draft: Story = {
   args: {
     label: "Добавить домен",

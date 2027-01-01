@@ -127,7 +127,17 @@ test("Администратор сохраняет снимок, генерир
   await expect(button("Опубликовать")).toBeDisabled();
   await button("Сохранить черновик").click();
   await button("Сгенерировать тест").click();
-  await page.getByText("Ордер · Черновик теста").click();
+  const questions = button("Ордер · Черновик теста");
+  const questionPanel = page.locator(
+    `[id="${await questions.getAttribute("aria-controls")}"]`,
+  );
+  await expect(questionPanel).toHaveAttribute("hidden", "until-found");
+  await questionPanel.dispatchEvent("beforematch");
+  await expect(questions).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Какой ордер 1?")).toBeVisible();
+  await questions.press("Enter");
+  await expect(questionPanel).toHaveAttribute("hidden", "until-found");
+  await questions.click();
   await expect(page.getByText("Какой ордер 1?")).toBeVisible();
   await expect(button("Опубликовать")).toBeDisabled();
   await button("Тест проверен").click();

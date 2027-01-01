@@ -36,6 +36,21 @@ test("отзыв доступа скрывает загруженное виде
   await expect(
     page.getByRole("button", { name: "Перейти к 00:02" }),
   ).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Исходный текст урока" });
+  const legacy = page.getByText("Прежний текст", { exact: true });
+  const panel = legacy.locator("..");
+  await expect(panel).toHaveAttribute("hidden", "until-found");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  // Chromium uses the same native beforematch path for fragment navigation and Find.
+  await legacy.evaluate((paragraph) => {
+    paragraph.id = "legacy-transcript";
+    location.hash = paragraph.id;
+  });
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(legacy).toBeVisible();
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toHaveAttribute("hidden", "until-found");
   denied = true;
   await page.evaluate(() =>
     window.dispatchEvent(new Event("visibilitychange")),
@@ -45,6 +60,8 @@ test("отзыв доступа скрывает загруженное виде
   await expect(page.locator("video")).toHaveCount(0);
   await expect(download).toHaveCount(0);
   await expect(page.getByText("Прежний текст")).toHaveCount(0);
+  await expect(toggle).toHaveCount(0);
+  await expect(page.locator("#legacy-transcript")).toHaveCount(0);
   await expect(
     page.getByRole("region", { name: "Результат обработки" }),
   ).toHaveCount(0);

@@ -62,6 +62,15 @@ test("выбор и сборка с проверкой ревизии", async ({
   await page.getByRole("checkbox").first().press("Space");
   await page.getByRole("button", { name: /Собрать тест/ }).click();
   const selected = page.getByRole("button", { name: /Выбрано вопросов · 1/ });
+  const panel = page.locator(
+    `[id="${await selected.getAttribute("aria-controls")}"]`,
+  );
+  await expect(panel).toHaveAttribute("hidden", "until-found");
+  await panel.dispatchEvent("beforematch");
+  await expect(selected).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).not.toHaveAttribute("hidden", /.*/);
+  await selected.press("Enter");
+  await expect(panel).toHaveAttribute("hidden", "until-found");
   await selected.press("Space");
   await expect(selected).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("dialog").getByRole("list")).toBeVisible();

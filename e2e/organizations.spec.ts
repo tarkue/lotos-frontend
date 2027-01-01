@@ -201,13 +201,34 @@ test("пока идёт запись, цель заблокирована, от�
   await page.getByRole("button", { name: "Привязать домен" }).click();
   try {
     await expect(page.getByLabel("ID организации")).toBeDisabled();
-    const summary = page.getByRole("button", { name: "Добавить домен", exact: true });
-    await expect(summary).toHaveAttribute("aria-disabled", "true");
-    await summary.press("Enter");
-    await summary.press("Escape");
-    await expect(
-      page.getByRole("form", { name: "Добавить домен" }),
-    ).toBeVisible();
+    const trigger = page.getByRole("button", {
+      name: "Добавить домен",
+      exact: true,
+    });
+    const form = page.getByRole("form", { name: "Добавить домен" });
+    await expect(trigger).toHaveAttribute("aria-disabled", "true");
+    await expect(trigger).toBeDisabled();
+    expect(
+      await trigger.evaluate((button) => button.matches(":disabled")),
+    ).toBe(true);
+    await trigger.evaluate((button) => button.focus());
+    await expect(trigger).not.toBeFocused();
+    const role = page.getByRole("button", { name: "Назначить роль участнику" });
+    const rolePanel = page.locator(
+      `[id="${await role.getAttribute("aria-controls")}"]`,
+    );
+    await expect(rolePanel).toHaveAttribute("hidden", "");
+    await rolePanel.dispatchEvent("beforematch");
+    await expect(role).toHaveAttribute("aria-expanded", "false");
+    // A disabled fieldset prevents keyboard focus. Target the handlers directly
+    // and exercise activation separately, since synthetic Enter has no default action.
+    for (const key of ["Enter", "Escape"]) {
+      await trigger.dispatchEvent("keydown", { key });
+      if (key === "Enter") await trigger.dispatchEvent("click");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(form).toBeVisible();
+      await expect(form.getByLabel("Домен без")).toHaveValue("campus.test");
+    }
     await expect(
       page.getByRole("button", { name: "Обновить данные" }),
     ).toBeDisabled();

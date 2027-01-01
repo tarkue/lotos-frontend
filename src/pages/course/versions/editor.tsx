@@ -50,6 +50,7 @@ export function Tests({
 }) {
   return material.tests?.map((test, i) => (
     <Disclosure
+      searchable
       key={i}
       label={
         <>

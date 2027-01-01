@@ -95,7 +95,7 @@ export function Changes({
           ? "Загрузка черновика не изменит опубликованный курс."
           : "Восстановление также затрагивает файлы, оформление и настройки."}
       </p>
-      <Disclosure label="Посмотреть содержимое">
+      <Disclosure searchable label="Посмотреть содержимое">
         <Preview content={other} />
       </Disclosure>
     </div>

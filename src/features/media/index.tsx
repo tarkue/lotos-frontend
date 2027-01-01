@@ -187,7 +187,7 @@ function TaskDetails({
   const done = job?.status === "done";
   const silent = job?.result?.segment_count === 0;
   const fallback = !query.isPending && !state.denied && legacy && !done && (
-    <Disclosure className="py-3" label="Текст урока">
+    <Disclosure searchable className="py-3" label="Текст урока">
       <p className="whitespace-pre-wrap">{legacy}</p>
     </Disclosure>
   );
