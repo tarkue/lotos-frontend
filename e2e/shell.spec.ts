@@ -223,7 +223,7 @@ test("Студент не видит создание при прямом пер
 
 for (const role of [1, 2, 3]) {
   test(
-    "Лента отмечена в шапке для роли " + role,
+    "В шапке нет ссылки на ленту для роли " + role,
     async ({ page }, testInfo) => {
       await mockSession(page, role);
       await page.route("**/api/posts/**", (r) =>
@@ -245,12 +245,12 @@ for (const role of [1, 2, 3]) {
         expect(rect!.height).toBeGreaterThanOrEqual(44);
         await toggle.tap();
       }
-      const current = header.getByRole("link", { name: "Объявления" });
-      await expect(current).toHaveAttribute("aria-current", "page");
-      expect((await current.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await expect(
-        header.getByRole("navigation").locator("[aria-current]"),
-      ).toHaveCount(1);
+      const nav = header.getByRole("navigation", { name: "Основное меню" });
+      await expect(nav).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Объявления" })).toHaveCount(
+        0,
+      );
+      await expect(nav.locator("[aria-current]")).toHaveCount(0);
       if (process.env.SHELL_EVIDENCE)
         await page.screenshot({
           path:

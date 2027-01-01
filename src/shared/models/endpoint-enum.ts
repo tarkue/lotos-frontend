@@ -12,6 +12,7 @@ export enum Endpoint {
   COURSES = "/catalog/courses",
   ADMIN_ORGANIZATIONS = "/admin/organizations",
   ADMIN_DOCUMENTS = "/admin/documents",
+  ADMIN_ANNOUNCEMENTS = "/admin/announcements",
   PROFILE_DOCUMENTS = "/profile/documents",
   PROFILE = "/profile",
   DASHBOARDS = "/dashboards",

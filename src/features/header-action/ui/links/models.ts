@@ -15,7 +15,6 @@ const courseLinks = (href: Endpoint.MY_COURSES | Endpoint.CREATED_COURSES) =>
       label: "Мои курсы",
       href,
     },
-    { label: "Объявления", href: Endpoint.FEED },
     { label: "Аналитика", href: Endpoint.DASHBOARDS },
     {
       label: "Прогресс",

@@ -28,6 +28,7 @@ export default function AdminPageLayout({
               [Endpoint.ADMIN_ORGANIZATIONS, "Организации"],
               [Endpoint.ADMINISTRATION_TEACHERS, "Преподаватели"],
               [Endpoint.ADMIN_DOCUMENTS, "Запросы документов"],
+              [Endpoint.ADMIN_ANNOUNCEMENTS, "Объявления"],
               [Endpoint.ADMINISTRATION_COURSES, "Курсы"],
             ]}
           />

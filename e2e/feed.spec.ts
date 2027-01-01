@@ -21,7 +21,11 @@ async function feedSession(
   page: import("@playwright/test").Page,
   role: 1 | 2 | 3,
 ) {
-  await mockSession(page, role);
+  await mockSession(
+    page,
+    role,
+    ["", "access_token-test", "documents-teacher", "documents-admin"][role],
+  );
   const paths = {
     1: "/api/students/my-courses",
     2: "/api/teacher/courses",
@@ -37,6 +41,66 @@ async function feedSession(
     },
   );
 }
+const adminUrl = "/admin/announcements";
+const courseUrl = "/catalog/courses/42/announcements";
+
+test("Администратор переходит к объявлениям из управления", async ({
+  page,
+}) => {
+  await feedSession(page, 3);
+  await page.route("**/api/posts/**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("audience")).toBe("global");
+    expect(params.has("course_id")).toBe(false);
+    return route.fulfill({
+      json: {
+        posts: [{ ...post, audience: "global", course_id: null }],
+        total: 1,
+        total_pages: 1,
+      },
+    });
+  });
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "Управление" });
+  const link = nav.getByRole("link", { name: "Объявления" });
+  await expect(link).toHaveAttribute("href", adminUrl);
+  await link.click();
+  await expect(page).toHaveURL(adminUrl);
+  await expect(link).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(post.body)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Создать", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    page.viewportSize()!.width,
+  );
+  if (process.env.ANN_PROOF)
+    await page.screenshot({
+      path:
+        process.env.ANN_PROOF + "/admin-" + page.viewportSize()!.width + ".png",
+      fullPage: true,
+    });
+});
+
+test.describe("Серверный доступ к объявлениям организации", () => {
+  test.use({ javaScriptEnabled: false });
+  for (const role of [1, 2] as const) {
+    test(
+      "Подмена cookie не открывает управление для роли " + role,
+      async ({ page, context, baseURL }) => {
+        await feedSession(page, role);
+        await context.addCookies([{ name: "role", value: "3", url: baseURL! }]);
+        await page.goto(adminUrl);
+        await expect(page).toHaveURL(/\/catalog\/all$/);
+      },
+    );
+  }
+  test("Гостю нужен вход", async ({ page }) => {
+    await page.goto(adminUrl);
+    await expect(page).toHaveURL(/\/login$/);
+  });
+});
+
 test("Администратор публикует, изменяет и удаляет общее объявление", async ({
   page,
 }) => {
@@ -65,13 +129,15 @@ test("Администратор публикует, изменяет и уда�
       expect(req.url()).toMatch(/posts\/1$/);
       expect(data).toEqual({ title: "Перенос", body: post.body });
     }
-    posts = [{ ...post, course_id: null, audience: "global", ...data }];
+    posts = [
+      { ...post, author_id: 1, course_id: null, audience: "global", ...data },
+    ];
     await route.fulfill({
       status: req.method() === "POST" ? 201 : 200,
       json: posts[0],
     });
   });
-  await page.goto("/feed");
+  await page.goto(adminUrl);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Создать").focus();
@@ -79,6 +145,7 @@ test("Администратор публикует, изменяет и уда�
   await page.keyboard.press("Escape");
   await expect(button("Создать")).toBeFocused();
   await button("Создать").click();
+  await expect(page.getByRole("dialog").getByRole("combobox")).toHaveCount(0);
   await page.getByLabel("Заголовок").fill(post.title);
   const draft = "ф".repeat(18000);
   await page.getByLabel("Текст объявления").fill(draft);
@@ -136,49 +203,49 @@ test("Ученик повторяет загрузку после ошибки �
     page.getByRole("button", { name: /Создать|Изменить|Удалить/ }),
   ).toHaveCount(0);
 });
-test("Преподаватель управляет курсом коллеги, отказ сохраняет текст", async ({
-  page,
-}) => {
-  await feedSession(page, 2);
-  await page.route("**/api/posts/**", (route) => {
-    if (route.request().method() === "GET")
-      return route.fulfill({
-        json: {
-          posts: [
-            post,
-            { ...post, id: 2, course_id: null, audience: "global" },
-          ],
-          total: 2,
-          total_pages: 1,
-        },
+const ownPost = {
+  ...post,
+  course_id: 42,
+  author_id: 1,
+  author_name: "Анна Лотова",
+};
+
+for (const [action, submit, method] of [
+  ["Создать", "Опубликовать", "POST"],
+  ["Изменить", "Сохранить", "PATCH"],
+  ["Удалить", "Удалить", "DELETE"],
+] as const) {
+  test(
+    "Отказ в доступе при действии " + action + " сохраняет диалог курса",
+    async ({ page }) => {
+      await feedSession(page, 2);
+      await page.route("**/api/posts/**", (route) => {
+        const req = route.request();
+        if (req.method() === "GET")
+          return route.fulfill({
+            json: { posts: [ownPost], total: 1, total_pages: 1 },
+          });
+        expect(req.method()).toBe(method);
+        if (method !== "POST") expect(req.url()).toMatch(/posts\/1$/);
+        return route.fulfill({ status: 403, json: { detail: "Нет прав" } });
       });
-    expect(route.request().method()).toBe("PATCH");
-    expect(route.request().url()).toMatch(/posts\/1$/);
-    return route.fulfill({ status: 403, json: { detail: "Нет прав" } });
-  });
-  await page.goto("/feed");
-  await page.getByRole("button", { name: "Создать" }).click();
-  await page.getByRole("button", { name: "Опубликовать" }).click();
-  await expect(
-    page.getByRole("combobox", { name: "Кому показать" }),
-  ).toHaveAccessibleErrorMessage("Выберите курс");
-  await page.getByRole("button", { name: "Отмена" }).click();
-  await expect(
-    page.getByRole("article").filter({ hasText: "Общее" }).getByRole("button"),
-  ).toHaveCount(0);
-  await page
-    .getByRole("article")
-    .filter({ hasText: "Физика" })
-    .getByRole("button", { name: "Изменить" })
-    .click();
-  await page.getByLabel("Заголовок").fill("Черновик");
-  await page.getByRole("button", { name: "Сохранить" }).click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
-  await expect(page.getByLabel("Заголовок")).toHaveValue("Черновик");
-  await expect(page.getByRole("dialog").getByRole("alert")).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("alertdialog")).toBeVisible();
-});
+      await page.goto(courseUrl);
+      await page.getByRole("button", { name: action, exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      if (method !== "DELETE") {
+        await dialog.getByLabel("Заголовок").fill("Черновик");
+        await dialog.getByLabel("Текст объявления").fill(post.body);
+      }
+      await dialog.getByRole("button", { name: submit, exact: true }).click();
+      await expect(dialog.getByRole("alert")).toBeFocused();
+      if (method !== "DELETE") {
+        await expect(dialog.getByLabel("Заголовок")).toHaveValue("Черновик");
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("alertdialog")).toBeVisible();
+      }
+    },
+  );
+}
 
 test("Преподаватель публикует в выбранном курсе и сбрасывает поиск", async ({
   page,
@@ -190,34 +257,33 @@ test("Преподаватель публикует в выбранном кур
     if (request.method() === "POST") {
       expect(request.postDataJSON()).toEqual({
         audience: "course",
-        course_id: 7,
+        course_id: 42,
         title: post.title,
         body: post.body,
       });
       created = true;
-      return route.fulfill({ status: 201, json: post });
+      return route.fulfill({ status: 201, json: ownPost });
     }
     const params = new URL(request.url()).searchParams;
     if (params.has("q")) {
       expect(params.get("audience")).toBe("course");
-      expect(params.get("course_id")).toBe("7");
+      expect(params.get("course_id")).toBe("42");
       expect(params.get("q")).toBe("лекция");
     }
     if (created && params.has("audience")) {
       expect(params.has("q")).toBe(false);
       expect(params.get("audience")).toBe("course");
-      expect(params.get("course_id")).toBe("7");
+      expect(params.get("course_id")).toBe("42");
     }
     return route.fulfill({
       json: {
-        posts: created ? [post] : [],
+        posts: created ? [ownPost] : [],
         total: Number(created),
         total_pages: Number(created),
       },
     });
   });
-  await page.goto("/feed");
-  await selectPhysics(page);
+  await page.goto(courseUrl);
   await page.getByRole("searchbox").fill(" лекция ");
   const searched = page.waitForRequest((req) =>
     new URL(req.url()).searchParams.has("q"),
@@ -225,29 +291,12 @@ test("Преподаватель публикует в выбранном кур
   await page.getByRole("searchbox").press("Enter");
   await searched;
   await page.getByRole("button", { name: "Создать" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Физика");
-  const target = page.getByRole("combobox", { name: "Кому показать" });
-  await target.press("ArrowDown");
-  await expect(page.getByRole("option", { name: "Физика" })).toBeVisible();
-  await expect(
-    page.getByRole("option", { name: "Всем в организации" }),
-  ).toHaveCount(0);
-  await target.press("Escape");
-  await expect(target).toBeFocused();
-  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("combobox")).toHaveCount(0);
   await page.getByLabel("Заголовок").fill(post.title);
   await page.getByLabel("Текст объявления").fill(post.body);
   await page.getByRole("button", { name: "Опубликовать" }).click();
   await expect(page.getByRole("article")).toContainText(post.title);
   await expect(page.getByRole("searchbox")).toHaveValue("");
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  await expect(page.getByRole("region", { name: "Фильтры" })).toContainText(
-    "Физика",
-  );
-  await page.getByRole("button", { name: "Сбросить фильтры" }).click();
-  await expect(
-    page.getByRole("button", { name: "Все", exact: true }),
-  ).toBeFocused();
 });
 
 test("Фильтры учитывают очищенный поиск и сохраняют выбранный курс", async ({
@@ -330,9 +379,7 @@ test("Из каталога в ленту и обратно, сетка и дл�
   await expect(
     page.getByRole("heading", { name: "Каталог курсов" }),
   ).toBeVisible();
-  const menu = page.getByLabel("Меню", { exact: true });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole("link", { name: "Объявления" }).click();
+  await page.goto("/feed");
   const article = page.getByRole("article");
   await expect(article).toBeVisible();
   const filters = page.getByRole("region", { name: "Фильтры" });
@@ -383,20 +430,19 @@ test("Ошибка курсов, повтор и выбор длинного н�
   const create = page.getByRole("button", { name: "Создать" });
   await expect(create).toHaveCount(0);
   await page.getByRole("button", { name: "Загрузить курсы" }).click();
-  await create.click();
-  const target = page.getByRole("combobox", { name: "Кому показать" });
-  await target.press("ArrowDown");
+  await page.getByRole("button", { name: "По курсам" }).click();
+  const target = page.getByRole("combobox", { name: "Курс" });
+  await target.fill("Физ");
   const option = page.getByRole("option", { name: /Физика/ });
   await expect(option).toBeVisible();
   expect(await option.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
   await target.press("Enter");
-  await expect(page.getByRole("dialog")).toContainText("Физика");
-  await target.press("Escape");
-  await expect(page.getByRole("alertdialog")).toBeVisible();
-  await page.getByRole("button", { name: "Не сохранять" }).click();
-  await expect(create).toBeFocused();
+  await expect(page.getByRole("region", { name: "Фильтры" })).toContainText(
+    "Физика",
+  );
+  await expect(create).toHaveCount(0);
 });
 
 test("Ученик видит загрузку, затем пустую ленту", async ({ page }) => {
@@ -418,11 +464,11 @@ test("Ученик видит загрузку, затем пустую лент
 
 test("При правке и удалении сохраняется выбранный курс", async ({ page }) => {
   await feedSession(page, 2);
-  let current: typeof post | null = post;
+  let current: typeof post | null = ownPost;
   await page.route("**/api/posts/**", (route) => {
     const req = route.request();
     if (req.method() === "PATCH") {
-      current = { ...post, ...req.postDataJSON() };
+      current = { ...ownPost, ...req.postDataJSON() };
       return route.fulfill({ json: current });
     }
     if (req.method() === "DELETE") {
@@ -431,7 +477,7 @@ test("При правке и удалении сохраняется выбра�
     }
     if (current?.title !== post.title) {
       const params = new URL(req.url()).searchParams;
-      expect(params.get("course_id")).toBe("7");
+      expect(params.get("course_id")).toBe("42");
       expect(params.get("audience")).toBe("course");
     }
     return route.fulfill({
@@ -442,163 +488,20 @@ test("При правке и удалении сохраняется выбра�
       },
     });
   });
-  await page.goto("/feed");
-  await selectPhysics(page);
+  await page.goto(courseUrl);
   await page.getByRole("button", { name: "Изменить" }).click();
   await page.getByLabel("Заголовок").fill("Новое время");
   await page.getByRole("button", { name: "Сохранить" }).click();
   await expect(page.getByRole("article")).toContainText("Новое время");
-  const panel = page.getByRole("region", { name: "Фильтры" });
-  await expect(panel).toContainText("Физика");
   await page.getByRole("button", { name: "Удалить" }).click();
   await expect(page.getByRole("dialog")).toContainText("Новое время");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Удалить" })
     .click();
-  await expect(page.getByText("Ничего не найдено")).toBeVisible();
-  await expect(panel).toContainText("Физика");
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await expect(page).toHaveURL(courseUrl);
 });
-
-test("Смена получателя в редакторе показывает публикацию вне исходного фильтра", async ({
-  page,
-}) => {
-  await feedSession(page, 3);
-  const globalPost = { ...post, audience: "global", course_id: null };
-  let created = false;
-  await page.route("**/api/posts/**", (route) => {
-    const req = route.request();
-    if (req.method() === "POST") {
-      expect(req.postDataJSON()).toEqual({
-        audience: "global",
-        title: post.title,
-        body: post.body,
-      });
-      created = true;
-      return route.fulfill({ status: 201, json: globalPost });
-    }
-    const visible = created && !new URL(req.url()).searchParams.has("audience");
-    return route.fulfill({
-      json: {
-        posts: visible ? [globalPost] : [],
-        total: Number(visible),
-        total_pages: Number(visible),
-      },
-    });
-  });
-  await page.goto("/feed");
-  await selectPhysics(page);
-  await page.getByRole("button", { name: "Создать" }).click();
-  const target = page.getByRole("combobox", { name: "Кому показать" });
-  await target.fill("Всем");
-  await target.press("Enter");
-  await page.getByLabel("Заголовок").fill(post.title);
-  await page.getByLabel("Текст объявления").fill(post.body);
-  await page.getByRole("button", { name: "Опубликовать" }).click();
-  await expect(page.getByRole("article")).toContainText("Общее");
-  await expect(
-    page.getByRole("button", { name: "Все", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-});
-
-test("Курс стал недоступен в открытом редакторе", async ({ page }) => {
-  await feedSession(page, 2);
-  let revoked = false;
-  await page.route("**/api/teacher/courses?*", (route) =>
-    route.fulfill({
-      json: {
-        courses: revoked
-          ? [{ id: 8, title: "Математика" }]
-          : [{ id: 7, title: "Физика" }],
-        total_pages: 1,
-      },
-    }),
-  );
-  const writes: string[] = [];
-  await page.route("**/api/posts/**", (route) => {
-    if (route.request().method() !== "GET")
-      writes.push(route.request().postData() ?? "");
-    return route.fulfill({ json: { posts: [], total: 0, total_pages: 0 } });
-  });
-  await page.goto("/feed");
-  await selectPhysics(page);
-  await page.getByRole("button", { name: "Создать" }).click();
-  await page.getByLabel("Заголовок").fill(post.title);
-  await page.getByLabel("Текст объявления").fill(post.body);
-  revoked = true;
-  await page.evaluate(() =>
-    window.dispatchEvent(new Event("visibilitychange")),
-  );
-  const target = page.getByRole("combobox", { name: "Кому показать" });
-  await expect(target).toHaveAccessibleErrorMessage(
-    "Курс недоступен. Выберите другой курс.",
-  );
-  await page.getByRole("button", { name: "Опубликовать" }).click();
-  await expect(page.getByLabel("Текст объявления")).toHaveValue(post.body);
-  expect(writes).toEqual([]);
-  await target.click();
-  await page.getByRole("option", { name: "Математика" }).click();
-  await expect(target).toHaveAttribute("aria-invalid", "false");
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Не сохранять" }).click();
-  await expect(page.getByRole("region", { name: "Фильтры" })).toContainText(
-    "Все курсы",
-  );
-});
-
-for (const name of ["Изменить", "Удалить", "Создать"]) {
-  test("Отозван последний курс, открыто действие " + name, async ({ page }) => {
-    await feedSession(page, 2);
-    let revoked = false;
-    await page.route("**/api/teacher/courses?*", (route) =>
-      route.fulfill({
-        json: {
-          courses: revoked ? [] : [{ id: 7, title: "Физика" }],
-          total_pages: Number(!revoked),
-        },
-      }),
-    );
-    const writes: string[] = [];
-    await page.route("**/api/posts/**", (route) => {
-      if (route.request().method() !== "GET")
-        writes.push(route.request().method());
-      return route.fulfill({
-        json: {
-          posts: revoked ? [] : [post],
-          total: Number(!revoked),
-          total_pages: Number(!revoked),
-        },
-      });
-    });
-    await page.goto("/feed");
-    await selectPhysics(page);
-    await page.getByRole("button", { name, exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    if (name === "Изменить")
-      await page.getByLabel("Заголовок").fill("Черновик");
-    revoked = true;
-    await page.evaluate(() =>
-      window.dispatchEvent(new Event("visibilitychange")),
-    );
-    await expect(dialog.getByRole("alert")).toContainText("Курс недоступен");
-    await expect(
-      dialog.getByRole("button", { name: /Удалить|Сохранить|Опубликовать/ }),
-    ).toBeDisabled();
-    if (name === "Изменить")
-      await expect(page.getByLabel("Заголовок")).toHaveValue("Черновик");
-    await dialog.getByRole("button", { name: "Отмена" }).click();
-    if (name === "Изменить") {
-      await expect(
-        page
-          .getByRole("alertdialog")
-          .getByRole("button", { name: "Сохранить" }),
-      ).toHaveCount(0);
-      await page.getByRole("button", { name: "Не сохранять" }).click();
-    }
-    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-    expect(writes).toEqual([]);
-  });
-}
 
 test("Назад из каталога восстанавливает курс и поиск ленты", async ({
   page,
@@ -624,58 +527,37 @@ test("Назад из каталога восстанавливает курс �
     "Физика",
   );
   await expect(page.getByRole("searchbox")).toHaveValue("Консультация");
-  await page.getByRole("button", { name: "Создать" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Физика");
+  await expect(page.getByRole("button", { name: "Создать" })).toHaveCount(0);
 });
 
-test("Администратор в режиме курсов явно подтверждает адресата", async ({
-  page,
-}) => {
-  await feedSession(page, 3);
-  let sent = false;
-  await page.route("**/api/posts/**", (route) => {
-    const req = route.request();
-    if (req.method() === "POST") {
-      expect(req.postDataJSON()).toEqual({
-        audience: "course",
-        course_id: 7,
-        title: post.title,
-        body: post.body,
-      });
-      sent = true;
-      return route.fulfill({ status: 201, json: post });
-    }
-    return route.fulfill({
-      json: {
-        posts: sent ? [post] : [],
-        total: Number(sent),
-        total_pages: Number(sent),
-      },
-    });
-  });
-  await page.goto("/feed");
-  await page.getByRole("button", { name: "По курсам" }).click();
-  await page.getByRole("button", { name: "Создать" }).click();
-  await page.getByLabel("Заголовок").fill(post.title);
-  await page.getByLabel("Текст объявления").fill(post.body);
-  const publish = page.getByRole("button", { name: "Опубликовать" });
-  await publish.click();
-  const picker = page.getByRole("combobox", { name: "Кому показать" });
-  await expect(picker).toHaveAccessibleErrorMessage("Выберите курс");
-  expect(sent).toBe(false);
-  await picker.press("ArrowDown");
-  const status = page.getByRole("dialog").getByRole("log");
-  await expect(status).toContainText("Стрелки");
-  await expect(
-    page.getByRole("option", { name: "Всем в организации" }),
-  ).toBeVisible();
-  await picker.fill("xyz");
-  await expect(status).toContainText("Найдено вариантов: 0");
-  await picker.fill("Физ");
-  await picker.press("Enter");
-  await expect(status).toContainText("Выбрано: Физика");
-  await publish.click();
-  await expect(page.getByRole("article")).toContainText("Физика");
-  await page.getByRole("button", { name: "Изменить" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Физика");
-});
+for (const role of [2, 3] as const) {
+  test(
+    "Старая лента доступна только для чтения для роли " + role,
+    async ({ page }) => {
+      await feedSession(page, role);
+      await page.route("**/api/posts/**", (route) =>
+        route.fulfill({
+          json: {
+            posts: [
+              { ...post, author_id: 1 },
+              {
+                ...post,
+                id: 2,
+                title: "Общее собрание",
+                audience: "global",
+                course_id: null,
+              },
+            ],
+            total: 2,
+            total_pages: 1,
+          },
+        }),
+      );
+      await page.goto("/feed");
+      await expect(page.getByRole("article")).toHaveCount(2);
+      await expect(
+        page.getByRole("button", { name: /Создать|Изменить|Удалить/ }),
+      ).toHaveCount(0);
+    },
+  );
+}
