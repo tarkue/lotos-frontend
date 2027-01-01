@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { TextArea } from "@/src/shared/ui/textarea";
-import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
+import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { RoleType } from "@/src/shared/api/exports";
 import type { FeedSource, Course, Post, Target } from "./api";
 import { type Action, canManagePost } from "./model";
@@ -106,7 +106,7 @@ export function Editor({
       : "Новое объявление";
   return (
     <>
-      <dialog
+      <NativeDialog
         ref={dialog}
         closedby="none"
         aria-label={heading}
@@ -246,7 +246,7 @@ export function Editor({
             </Button>
           </div>
         </form>
-      </dialog>
+      </NativeDialog>
       {confirm && (
         <UnsavedChangesDialog
           canSave={valid}

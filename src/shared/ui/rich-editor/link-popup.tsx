@@ -1,4 +1,5 @@
-import { Link2, Unlink2, X } from "lucide-react";
+import { Link2, Unlink2 } from "lucide-react";
+import { Icon } from "../icon";
 import { Button } from "../button";
 import { EditorInputPopup, popupActionClass } from "./editor-input-popup";
 
@@ -63,7 +64,7 @@ export function LinkPopup({
         className={popupActionClass}
         onClick={() => onClose(true)}
       >
-        <X size={15} aria-hidden />
+        <Icon glyph="close" size="20" color="black" />
       </Button>
     </EditorInputPopup>
   );

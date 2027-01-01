@@ -1,7 +1,13 @@
 import { Button } from "../../button";
 import { Icon } from "../../icon";
 
-export const CloseModal = ({ close, disabled }: { close: () => void; disabled?: boolean }) => {
+export function CloseModal({
+  close,
+  disabled,
+}: {
+  close: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Button
       disabled={disabled}
@@ -9,10 +15,10 @@ export const CloseModal = ({ close, disabled }: { close: () => void; disabled?: 
       aria-label="Закрыть"
       variant="ghost"
       size="none"
-      className="z-10 size-11 shrink-0 rounded-lg"
+      className="z-10 size-11 shrink-0 rounded-lg enabled:hover:bg-base-sunken enabled:active:bg-border-disabled disabled:opacity-50"
       onClick={close}
     >
-      <Icon glyph="close" size="20" color="black" />
+      <Icon glyph="close" size="24" color="black" />
     </Button>
   );
-};
+}

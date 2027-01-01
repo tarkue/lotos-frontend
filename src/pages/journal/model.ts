@@ -144,8 +144,6 @@ export function when(value: string, timeZone?: string) {
     );
   }
 }
-export const field =
-  "block w-full min-w-0 max-w-full rounded-lg border border-base-border bg-base px-3 py-2 min-h-11 focus:outline-2 focus:outline-primary-hover disabled:text-dark-gray";
 export const panel =
   "rounded-xl bg-base p-3 space-y-3 [overflow-wrap:anywhere]";
 

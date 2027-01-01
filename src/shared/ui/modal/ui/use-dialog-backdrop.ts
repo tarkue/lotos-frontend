@@ -12,7 +12,7 @@ const isBackdrop = (event: MouseEvent<HTMLDialogElement>) => {
   );
 };
 
-export function useDialogBackdrop(close: () => void) {
+export function useDialogBackdrop(close?: () => void) {
   const pressedBackdrop = useRef(false);
   return {
     onPointerDown(event: PointerEvent<HTMLDialogElement>) {
@@ -26,7 +26,7 @@ export function useDialogBackdrop(close: () => void) {
     onClick(event: MouseEvent<HTMLDialogElement>) {
       const dismiss = pressedBackdrop.current && isBackdrop(event);
       pressedBackdrop.current = false;
-      if (dismiss) close();
+      if (dismiss) close?.();
     },
   };
 }

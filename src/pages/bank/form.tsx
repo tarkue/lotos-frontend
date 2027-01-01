@@ -3,8 +3,11 @@ import { useRef, useState, useLayoutEffect, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
-import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
-import { CloseModal } from "@/src/shared/ui/modal/ui/close";
+import {
+  CloseModal,
+  NativeDialog,
+  UnsavedChangesDialog,
+} from "@/src/shared/ui/modal";
 import { handleSelectEscape, SelectField } from "@/src/shared/ui/select/field";
 import { DraftFields } from "./draft-fields";
 import { Editor } from "./question";

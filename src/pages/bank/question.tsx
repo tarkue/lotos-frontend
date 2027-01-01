@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@/src/shared/ui/icon";
 import { Button } from "@/src/shared/ui/button";
 import { Checkbox, CheckboxField } from "@/src/shared/ui/checkbox";
 import { RadioButton } from "@/src/shared/ui/radio";
@@ -209,13 +210,15 @@ export function Editor({
               <Button
                 type="button"
                 variant="muted"
+                size="none"
+                className="size-11 shrink-0 rounded-lg"
                 aria-label={"Убрать вариант " + (i + 1)}
                 onClick={() => {
                   onEdit();
                   setOptions(options.filter((_, j) => j !== i));
                 }}
               >
-                ×
+                <Icon glyph="close" size="24" color="black" />
               </Button>
             )}
           </div>

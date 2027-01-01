@@ -1,16 +1,15 @@
 import { EmptyRoster } from "./empty-roster";
 import { lessonSchema, attendanceSchema, attendancePageSchema } from "./schema";
-import { NativeDialog } from "@/src/shared/ui/modal";
-import { ChevronDown, Ellipsis, X } from "lucide-react";
+import { CloseModal, NativeDialog } from "@/src/shared/ui/modal";
+import { ChevronDown, Ellipsis } from "lucide-react";
 import { RadioField } from "@/src/shared/ui/radio";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { Action, Results } from "./controls";
 import {
   marks,
   dialogStyle,
-  field,
   panel,
   useList,
   useOptions,
@@ -33,6 +32,7 @@ export function LessonEditor({
   lesson?: Lesson;
   date?: string;
 }) {
+  const dateId = useId();
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const initial = lesson
     ? localTime(new Date(lesson.starts_at))
@@ -67,11 +67,11 @@ export function LessonEditor({
         maxLength={255}
         defaultValue={lesson?.topic}
       />
-      <label className="block">
-        Начало · {zone}
-        <input
+      <div className="grid min-w-0 gap-1">
+        <label htmlFor={dateId}>Начало · {zone}</label>
+        <Input
+          id={dateId}
           name="date"
-          className={field}
           type="datetime-local"
           required
           defaultValue={initial}
@@ -84,7 +84,7 @@ export function LessonEditor({
             );
           }}
         />
-      </label>
+      </div>
     </Action>
   );
 }
@@ -286,15 +286,7 @@ export function LessonCard({ lesson, onGrades }: {
                 <h3 className="text-lg font-semibold">{lesson.topic}</h3>
                 <p className="text-dark-gray">{lessonTime(lesson)}</p>
               </div>
-              <Button
-                size="small"
-                variant="ghost"
-                aria-label="Закрыть"
-                className="shrink-0"
-                onClick={() => actions.current?.close()}
-              >
-                <X size={20} aria-hidden />
-              </Button>
+              <CloseModal close={() => actions.current?.close()} />
             </div>
             <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
               <LessonEditor lesson={lesson} />

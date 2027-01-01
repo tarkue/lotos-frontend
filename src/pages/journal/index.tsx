@@ -6,12 +6,13 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { Container } from "@/src/shared/ui/container";
 import { handleSelectEscape, SelectField } from "@/src/shared/ui/select/field";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { SectionTabs } from "@/src/shared/ui/section-tabs";
+import { Input } from "@/src/shared/ui/input";
 import { Button } from "@/src/shared/ui/button";
 import {
   JournalContext,
@@ -150,6 +151,7 @@ function CourseLink({ course, title }: { course: number; title?: string }) {
   );
 }
 export function Workspace() {
+  const dateId = useId();
   const { course, key } = useJournal();
   const [view, setView] = useState(() => {
     const params = new URLSearchParams(
@@ -229,17 +231,18 @@ export function Workspace() {
           {(lessons.data || date) && (
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="flex flex-wrap gap-2 items-end">
-                <label className="grid gap-1 text-black">
-                  Дата занятия (местная)
-                  <input
+                <div className="grid min-w-0 gap-1 text-black">
+                  <label htmlFor={dateId}>Дата занятия (местная)</label>
+                  <Input
+                    id={dateId}
                     type="date"
-                    className="text-field h-11 rounded-lg border w-40 px-2"
+                    className="w-44 max-w-full px-2"
                     value={date}
                     onChange={(e) => {
                       select({ section, date: e.target.value });
                     }}
                   />
-                </label>
+                </div>
                 {date && (
                   <Button
                     variant="secondary"

@@ -158,7 +158,10 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
               {currentFile.name}
             </Typography.Caption>
             <Button
+              type="button"
               variant="ghost"
+              size="none"
+              className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
               aria-label={`Удалить ${currentFile.name}`}
               onClick={() =>
                 currentFile.isExisting
@@ -166,7 +169,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
                   : removeNewFile()
               }
             >
-              <Icon glyph="close" size="12" color="black" />
+              <Icon glyph="close" size="24" color="black" />
             </Button>
           </div>
         </div>

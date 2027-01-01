@@ -164,7 +164,10 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
                   {index + 1}. {file.name}
                 </Typography.Caption>
                 <Button
+                  type="button"
                   variant="ghost"
+                  size="none"
+                  className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
                   aria-label={`Удалить ${file.name}`}
                   onClick={() =>
                     file.isExisting
@@ -172,7 +175,7 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
                       : removeNewFile(file.id)
                   }
                 >
-                  <Icon glyph="close" size="12" color="black" />
+                  <Icon glyph="close" size="24" color="black" />
                 </Button>
               </div>
             ))}

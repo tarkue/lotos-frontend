@@ -1,39 +1,16 @@
 "use client";
 
-import { useRef, type ComponentPropsWithRef } from "react";
+import type { ComponentPropsWithRef } from "react";
+import { useDialogBackdrop } from "./use-dialog-backdrop";
 
 type Props = Omit<
   ComponentPropsWithRef<"dialog">,
-  "onPointerDown" | "onClick"
+  "onPointerDown" | "onPointerCancel" | "onClick"
 > & {
-  onBackdrop: () => void;
+  onBackdrop?: () => void;
 };
 
 export function NativeDialog({ onBackdrop, ...props }: Props) {
-  const pressedBackdrop = useRef(false);
-  const isBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    if (event.target !== event.currentTarget) return false;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    return (
-      event.clientX < bounds.left ||
-      event.clientX >= bounds.right ||
-      event.clientY < bounds.top ||
-      event.clientY >= bounds.bottom
-    );
-  };
-
-  return (
-    <dialog
-      {...props}
-      onPointerDown={(event) => {
-        pressedBackdrop.current = isBackdrop(event);
-        // Keep the active field as the return target of the confirmation dialog.
-        if (pressedBackdrop.current) event.preventDefault();
-      }}
-      onClick={(event) => {
-        if (pressedBackdrop.current && isBackdrop(event)) onBackdrop();
-        pressedBackdrop.current = false;
-      }}
-    />
-  );
+  const backdrop = useDialogBackdrop(onBackdrop);
+  return <dialog {...props} {...(onBackdrop && backdrop)} />;
 }
