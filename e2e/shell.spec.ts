@@ -60,19 +60,27 @@ test("Переход из меню, возврат и смена ширины", 
   await expect(page.getByRole("complementary").first()).toBeVisible();
   await page.setViewportSize({ width: 320, height: 480 });
   const toggle = header.getByLabel("Меню", { exact: true });
+  const nav = header.getByRole("navigation");
+  const catalog = header.getByRole("link", { name: "Каталог курсов" });
   await toggle.click();
+  await expect(nav).toBeVisible();
+  // Two consecutive resizes can land in one frame and skip desktop navigation.
   await page.setViewportSize({ width: 1160, height: 640 });
+  await expect(toggle).toBeHidden();
+  await expect(catalog).toBeFocused();
   await page.setViewportSize({ width: 320, height: 480 });
-  await expect(header.getByRole("navigation")).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(nav).toBeHidden();
   await toggle.click();
-  await header.getByRole("link", { name: "Каталог курсов" }).click();
+  await catalog.click();
   await expect(
     page.getByRole("heading", { name: "Каталог курсов" }),
   ).toBeVisible();
   await expect(page.getByRole("complementary")).toHaveCount(0);
   await page.goBack();
+  await expect(page).toHaveURL(/\/profile\/documents$/);
   await expect(page.getByRole("complementary").first()).toBeVisible();
-  await expect(header.getByRole("navigation")).toBeHidden();
+  await expect(nav).toBeHidden();
 });
 
 test("Преподаватель открывает свои курсы и возвращается в каталог", async ({
