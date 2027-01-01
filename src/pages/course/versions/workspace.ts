@@ -50,6 +50,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
   });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [publishedRevision, setPublishedRevision] = useState<number>();
   const [stale, setStale] = useState(false);
   const [revoked, setRevoked] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -225,6 +226,8 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
         throw new Error();
       setConfirm(undefined);
       setPendingComment(undefined);
+      if (confirm === "publish" && draft)
+        setPublishedRevision(draft.revision + 1);
       setNotice("Опубликована версия " + version.number + ".");
       void invalidateVersionHistory(cache, user, course);
       try {
@@ -238,6 +241,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
 
   return {
     initial,
+    publishedRevision,
     needsSave,
     draft,
     content,

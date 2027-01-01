@@ -38,3 +38,11 @@ export async function invalidateVersionHistory(
   await cache.cancelQueries(match);
   await cache.invalidateQueries(match);
 }
+
+export function isVersionLesson(pathname: string | null, root: string) {
+  return (
+    !!pathname &&
+    pathname.startsWith(root + "/") &&
+    /^(?:p?[1-9]\d*)(?:\/p?[1-9]\d*)?$/.test(pathname.slice(root.length + 1))
+  );
+}

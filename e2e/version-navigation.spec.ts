@@ -186,7 +186,59 @@ test("При смене версии урок остаётся на своём �
   await page.goto(root + "/42/64?version=15");
   await expect(main.getByText(/В этой версии нет/)).toBeVisible();
   await expect(main.getByText(/Римский форум/)).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "О курсе", exact: true }),
+  ).toHaveAttribute("href", root + "?version=15");
   await page.goto(root + "/42?version=15");
   await expect(main.getByText("Архивная заметка")).toBeVisible();
   expect(writes).toEqual([]);
+});
+
+test("Публикация нового урока заменяет временный адрес постоянным", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  let published = false;
+  await page.route("**/api/courses/820/draft", (route) =>
+    route.fulfill({
+      json: {
+        course_id: 820,
+        revision: published ? 5 : 4,
+        content: {
+          title: "Архитектура",
+          modules: [
+            {
+              id: published ? 42 : null,
+              position: 2,
+              title: "Античность",
+              materials: [
+                {
+                  id: published ? 63 : null,
+                  position: 3,
+                  title: "Новый урок",
+                  type: "text",
+                  text_content: "Текст урока",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/courses/820/versions/publish", (route) => {
+    expect(route.request().postDataJSON().expected_revision).toBe(4);
+    published = true;
+    return route.fulfill({ status: 201, json: { number: 3 } });
+  });
+  await page.goto(root + "/p2/p3?version=draft");
+  await page.getByRole("button", { name: "Опубликовать" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Опубликовать" })
+    .click();
+  await expect(page).toHaveURL(root + "/42/63?version=draft", {
+    timeout: 5000,
+  });
+  await expect(page.getByText("Текст урока")).toBeVisible();
 });

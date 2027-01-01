@@ -26,6 +26,7 @@ import {
   jumpLink,
   panel,
   publicationIssue,
+  publishedPath,
 } from "./model";
 
 export default function Versions({
@@ -111,14 +112,23 @@ function Workspace({
   const { draft, content, initial, history, preview, conflict, latest, edit } =
     w;
   useRestoreSection(!!draft && !w.forbidden);
-  // The create option opens the confirmation once. Reloading must not reopen it.
+  // Only our own publication preserves positions. Another revision or a
+  // restore may assign the same positions to unrelated materials.
+  const permanent =
+    draft && draft.revision === w.publishedRevision
+      ? publishedPath(draft.content, path)
+      : undefined;
+  const destination = permanent
+    ? "/catalog/courses/" + course + "/" + permanent.join("/")
+    : undefined;
   useEffect(() => {
-    if (creating && draft && !w.confirm) {
-      router.replace(pathname + "?version=draft", {
+    // The create option opens the confirmation once. Reloading must not reopen it.
+    if (destination || (creating && draft && !w.confirm)) {
+      router.replace((destination ?? pathname) + "?version=draft", {
         scroll: false,
       });
     }
-  }, [creating, draft, w.confirm, pathname, router]);
+  }, [creating, draft, w.confirm, pathname, router, destination]);
   const saveSection = useRef<HTMLElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const needsSave = w.needsSave && !!draft && !!edit;
@@ -204,7 +214,7 @@ function Workspace({
             course={course}
             content={content}
             version="draft"
-            path={path}
+            path={permanent ?? path}
             editing={target}
             onEdit={setTarget}
           />

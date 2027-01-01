@@ -3,7 +3,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { GitBranch, Plus } from "lucide-react";
-import { versionHistory } from "@/src/entity/course-version";
+import { isVersionLesson, versionHistory } from "@/src/entity/course-version";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { allowNavigation } from "@/src/shared/hooks/navigation-guard";
@@ -42,9 +42,7 @@ function Picker({
   const root = "/catalog/courses/" + course;
   const params = useSearchParams();
   const pathname = usePathname() ?? root;
-  const lesson =
-    pathname.startsWith(root + "/") &&
-    /^(?:p?[1-9]\d*)(?:\/p?[1-9]\d*)?$/.test(pathname.slice(root.length + 1));
+  const lesson = isVersionLesson(pathname, root);
   const selected = pathname === root || lesson ? params?.get("version") : null;
   // Position-only keys cannot identify the same object in another snapshot.
   const destination = lesson && !pathname.includes("/p") ? pathname : root;

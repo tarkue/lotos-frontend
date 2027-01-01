@@ -1,4 +1,5 @@
 "use client";
+import { isVersionLesson } from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { ChevronDown } from "lucide-react";
@@ -28,7 +29,9 @@ export function CourseNavigation({
 }) {
   const root = "/catalog/courses/" + courseId;
   const params = useSearchParams();
-  const version = pathname === root && params?.get("version");
+  const version =
+    (pathname === root || isVersionLesson(pathname, root)) &&
+    params?.get("version");
   const overview = version
     ? root + "?version=" + encodeURIComponent(version)
     : root;
@@ -191,8 +194,10 @@ function CoursePanel({
 export function TeacherCourseSidebar({ title, ...props }: CoursePanelProps) {
   const pathname = usePathname();
   const params = useSearchParams();
+  const root = "/catalog/courses/" + props.courseId;
   const version =
-    pathname === "/catalog/courses/" + props.courseId && params?.has("version");
+    (pathname === root || isVersionLesson(pathname, root)) &&
+    params?.has("version");
   const { user, role, isLoading } = useAuth();
   if (
     isLoading ||

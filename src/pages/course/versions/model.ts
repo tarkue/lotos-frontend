@@ -37,3 +37,19 @@ export function publicationIssue(content?: Content) {
   if (materials.some((a) => a.tests?.some((test) => test.status === "draft")))
     return "Перед публикацией откройте и проверьте каждый черновик теста.";
 }
+
+export function publishedPath(content: Content, path: string[]) {
+  if (!path.some((part) => part.startsWith("p"))) return;
+  const matches = (
+    part: string,
+    item: { id?: number | null; position: number },
+  ) =>
+    part.startsWith("p")
+      ? item.position === Number(part.slice(1))
+      : item.id === Number(part);
+  const unit = content.modules.find((m) => matches(path[0], m));
+  if (!unit?.id) return;
+  if (!path[1]) return [String(unit.id)];
+  const lesson = unit.materials.find((m) => matches(path[1], m));
+  if (lesson?.id) return [String(unit.id), String(lesson.id)];
+}
