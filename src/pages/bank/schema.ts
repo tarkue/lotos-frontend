@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+export const testNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+$/)
+  .pipe(z.coerce.number<string>().int().positive());
+
 const classification = z.object({
   category: z.string().trim().min(1, "Введите категорию.").max(100),
   difficulty: z.enum(["easy", "medium", "hard"]),

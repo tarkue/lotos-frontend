@@ -692,3 +692,57 @@ for (const [section, endpoint] of [
     },
   );
 }
+
+test("На 320 px подписи действий занятия помещаются в одну строку", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/api/journal-demo");
+  await page
+    .getByRole("button", { name: /Действия занятия · Океаны/ })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Действия занятия" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const name of [/Изменить/, /Удалить/]) {
+    const button = dialog.getByRole("button", { name });
+    await expect(button).toHaveCSS("font-size", "16px");
+    expect(
+      await button.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return {
+          lines: range.getClientRects().length,
+          clipped: el.scrollWidth > el.clientWidth,
+        };
+      }),
+    ).toEqual({ lines: 1, clipped: false });
+  }
+});
+
+test("Поздняя ошибка CSV видна после закрытия по фону", async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/journal/export?*", async (route) => {
+    await pending;
+    await route.fulfill({ status: 500, json: {} });
+  });
+  await page.goto("/api/journal-demo");
+  const trigger = page.getByRole("button", { name: "Экспорт CSV" });
+  await trigger.click();
+  const started = page.waitForRequest("**/journal/export?*");
+  await page.getByRole("button", { name: "Скачать CSV" }).click();
+  await started;
+  await page.mouse.click(3, 3);
+  await expect(trigger).toBeFocused();
+  release();
+  const alert = page
+    .getByRole("alert")
+    .filter({ hasText: /CSV.*Сервис временно недоступен/ });
+  await expect(alert).toBeInViewport();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(alert).toHaveCount(0);
+});

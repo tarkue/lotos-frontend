@@ -231,6 +231,21 @@ test("аналитика по номеру при запрете списка, �
   );
   await page.goto(url);
   await page.getByRole("button", { name: "Аналитика" }).click();
+  const number = page.getByLabel("Номер теста");
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (/tests\/[^/]+\/analytics/.test(request.url()))
+      requests.push(request.url());
+  });
+  for (const value of ["1e2", "0", "3.5", "9007199254740992"]) {
+    await number.fill(value);
+    await page.getByRole("button", { name: "Открыть аналитику" }).click();
+    await expect(number).toHaveAttribute("aria-invalid", "true");
+    await expect(number).toHaveAccessibleDescription(
+      /Введите целый номер теста/,
+    );
+  }
+  expect(requests).toEqual([]);
   await page.getByLabel("Номер теста").fill("35");
   await page.getByRole("button", { name: "Открыть аналитику" }).click();
   await expect(page.getByText(/Пока нет завершённых/)).toBeVisible();

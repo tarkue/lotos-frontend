@@ -254,7 +254,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
                 <X size={20} aria-hidden />
               </Button>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
               <LessonEditor lesson={lesson} />
               <Action
                 title="Удалить занятие?"

@@ -36,10 +36,10 @@ function ExportCsv() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState("sessions"),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState<{ message: string; outside: boolean }>();
   async function download() {
     setBusy(true);
-    setError("");
+    setError(undefined);
     try {
       const blob = await request<Blob>("export?kind=" + kind);
       const a = document.createElement("a");
@@ -48,11 +48,13 @@ function ExportCsv() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) {
-      setError(
-        isAxiosError(e) && e.response?.status === 413
-          ? "В CSV можно выгрузить не более 10 000 строк."
-          : getApiErrorMessage(e, "Не удалось скачать CSV"),
-      );
+      setError({
+        outside: !dialog.current?.open,
+        message:
+          isAxiosError(e) && e.response?.status === 413
+            ? "В CSV можно выгрузить не более 10 000 строк."
+            : getApiErrorMessage(e, "Попробуйте ещё раз."),
+      });
     } finally {
       setBusy(false);
     }
@@ -65,7 +67,7 @@ function ExportCsv() {
         variant="secondary"
         aria-label="Экспорт CSV"
         onClick={() => {
-          setError("");
+          setError(undefined);
           dialog.current?.showModal();
         }}
       >
@@ -100,8 +102,15 @@ function ExportCsv() {
             Скачать CSV
           </Button>
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && !error.outside && (
+          <p role="alert">Не удалось скачать CSV. {error.message}</p>
+        )}
       </NativeDialog>
+      {error?.outside && (
+        <p role="alert" className="basis-full text-danger">
+          Не удалось скачать CSV. {error.message}
+        </p>
+      )}
     </>
   );
 }
@@ -183,8 +192,10 @@ export function Workspace() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Журнал курса</h1>
         <div
-          hidden={
+          className={
             !lessons.data && !date && page === 1 && section === "sessions"
+              ? "hidden"
+              : "contents"
           }
         >
           <ExportCsv />

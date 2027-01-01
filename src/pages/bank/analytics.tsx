@@ -1,10 +1,12 @@
 import { ProgressBar } from "@/src/shared/ui/progress-bar";
 import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Input } from "@/src/shared/ui/input";
 import { NativeSelect } from "@/src/shared/ui/native-select";
 import { Pending, useBank, useRead } from "./model";
+import { testNumberSchema } from "./schema";
+
 type Named = { id: number; title: string };
 type Stats = {
   completed: number;
@@ -19,6 +21,8 @@ type Stats = {
   }[];
 };
 function DirectTest() {
+  const errorId = useId();
+  const [invalid, setInvalid] = useState(false);
   const [id, setId] = useState(0);
   return (
     <>
@@ -30,17 +34,27 @@ function DirectTest() {
         className="grid gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          setId(Number(new FormData(e.currentTarget).get("test")));
+          const result = testNumberSchema.safeParse(
+            new FormData(e.currentTarget).get("test"),
+          );
+          setInvalid(!result.success);
+          setId(result.success ? result.data : 0);
         }}
       >
         <Input
           label="Номер теста"
           name="test"
-          type="number"
-          min={1}
-          max={Number.MAX_SAFE_INTEGER}
+          inputMode="numeric"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          onChange={() => setInvalid(false)}
           required
         />
+        {invalid && (
+          <p role="alert" id={errorId} className="text-danger">
+            Введите целый номер теста от 1 до 9 007 199 254 740 991.
+          </p>
+        )}
         <Button>Открыть аналитику</Button>
       </form>
       {!!id && <Results id={id} />}
