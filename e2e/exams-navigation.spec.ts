@@ -979,9 +979,11 @@ test("Завершённая в другой вкладке попытка оч�
 test("Защита страницы теста различает отказ и сбой модуля до загрузки вопросов", async ({
   page,
 }) => {
-  let requests = 0;
+  const retry = page.getByRole("button", { name: "Повторить", exact: true });
+  const requests: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("/tests/74")) requests++;
+    if (r.url().includes("/tests/74"))
+      requests.push(`${r.method()} ${new URL(r.url()).pathname}`);
   });
   await mockSession(page, 1, "signed-in");
   await page.goto(exam);
@@ -989,15 +991,35 @@ test("Защита страницы теста различает отказ и 
     page.getByRole("alert").filter({ hasText: /Недостаточно прав.*модул/ }),
   ).toBeVisible();
   await expect(open(page)).toHaveCount(0);
+  await expect(retry).toHaveCount(0);
+  expect(requests).toHaveLength(0);
+
   await mockSession(page, 1, "exam-unavailable");
   await page.reload();
   await expect(
     page.getByRole("alert").filter({ hasText: /временно недоступен/ }),
   ).toBeVisible();
-  expect(requests).toBe(0);
+  await expect(open(page)).toHaveCount(0);
+  await expect(retry).toBeVisible();
+  expect(requests).toHaveLength(0);
+
   await mockSession(page, 1);
-  await page.getByRole("button", { name: "Повторить", exact: true }).click();
+  page.on("response", (response) => {
+    if (
+      response.request().isNavigationRequest() &&
+      new URL(response.url()).pathname === exam
+    )
+      requests.push(`document ${response.status()}`);
+  });
+  await retry.click();
   await expect(open(page)).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  expect(requests[0]).toBe("document 200");
+  const testPath = "/api/students/my-courses/71/modules/72/materials/73/tests/74";
+  expect(requests.slice(1).sort()).toEqual([
+    `GET ${testPath}`,
+    `GET ${testPath}/attempts`,
+  ]);
 });
 
 test("Изменение вопроса проверяет роль, номер и возвращает только вопрос", async ({

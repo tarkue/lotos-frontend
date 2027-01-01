@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -22,14 +21,15 @@ export function TestUnavailable({
   message?: string;
   retry?: boolean;
 }) {
-  const router = useRouter();
   return (
     <>
       {navigation}
       <div className="my-9 space-y-3 rounded-2xl bg-base p-5">
         <p role="alert">{message}</p>
         {retry && (
-          <Button variant="secondary" onClick={() => router.refresh()}>
+          // Recheck module access with current cookies before mounting the exam.
+          // A soft refresh can leave the previous error screen mounted.
+          <Button variant="secondary" onClick={() => window.location.reload()}>
             Повторить
           </Button>
         )}
