@@ -1190,3 +1190,30 @@ test("Ошибка названия ведёт из сохранения в ко
   await expect(page.getByText("Черновик сохранён.")).toBeVisible();
   await expect(material).toHaveValue("Колоннада");
 });
+
+test("Создание версии после подключения требует отдельного подтверждения", async ({
+  page,
+}) => {
+  await mockSession(page, 3);
+  const writes: string[] = [];
+  await page.route("**/api/courses/18/**", (route) => {
+    const request = route.request();
+    if (request.method() === "GET")
+      return route.fulfill({
+        status: 404,
+        json: { detail: "Open a course draft first" },
+      });
+    writes.push(new URL(request.url()).pathname);
+    return route.fulfill({ json: draft });
+  });
+  await page.goto("/catalog/courses/18?version=new");
+  const enable = page.getByRole("button", { name: "Включить версии" });
+  await expect(enable).toBeVisible();
+  expect(writes).toEqual([]);
+  await enable.click();
+  const dialog = page.getByRole("dialog", { name: "Создать версию курса?" });
+  await expect(dialog.getByLabel("Комментарий")).toBeVisible();
+  await dialog.getByRole("button", { name: "Отмена" }).click();
+  await expect(page).toHaveURL(url);
+  expect(writes).toEqual(["/api/courses/18/draft"]);
+});

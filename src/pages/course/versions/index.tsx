@@ -99,12 +99,12 @@ function Workspace({
   useRestoreSection(!!draft && !w.forbidden);
   // The create option opens the confirmation once. Reloading must not reopen it.
   useEffect(() => {
-    if (creating && !initial.isPending && !w.confirm) {
+    if (creating && draft && !w.confirm) {
       router.replace("/catalog/courses/" + course + "?version=draft", {
         scroll: false,
       });
     }
-  }, [creating, initial.isPending, w.confirm, course, router]);
+  }, [creating, draft, w.confirm, course, router]);
   const saveSection = useRef<HTMLElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const needsSave = w.needsSave && !!draft && !!edit;
@@ -170,9 +170,9 @@ function Workspace({
           ) : unopened ? (
             <section className={panel}>
               <p>
-                Включить версии для курса №{course}? Текущий курс останется
-                доступен ученикам. Дальнейшие изменения нужно будет публиковать
-                через черновик.
+                Включить версии для курса №{course}? Текущий курс сохранится
+                как версия 1 и останется доступен ученикам. Дальнейшие изменения
+                нужно будет публиковать через общий черновик.
               </p>
               <Button className={action} loading={w.busy} onClick={w.open}>
                 Включить версии

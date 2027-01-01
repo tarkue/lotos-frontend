@@ -353,3 +353,64 @@ for (const role of [1, 2])
     await expect(page.getByText("Греческий храм")).toHaveCount(0);
     expect(reads).toBe(role === 1 ? 0 : 1);
   });
+
+test("Преподаватель переходит из снимка в общий черновик без потери правок", async ({
+  page,
+}) => {
+  await mockSession(page, 2, "versions-demo");
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/courses/819/") && request.method() !== "GET")
+      writes.push(request.url());
+  });
+  await page.goto(course + "?version=draft");
+  const field = page.getByLabel("Текст материала");
+  await field.fill("Моя правка");
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: /Версия 2/ }).click();
+  await expect(
+    page.getByRole("main").getByText("Греческий храм"),
+  ).toBeVisible();
+
+  const prepare = async () => {
+    await picker.press("ArrowDown");
+    await page.getByRole("option", { name: "Подготовить версию" }).click();
+  };
+  await prepare();
+  const dialog = page.getByRole("dialog", { name: "Подготовить версию" });
+  await expect(dialog).toContainText("общий черновик");
+  await expect(dialog).toContainText("только администратор");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(course + "?version=15");
+  await prepare();
+  await dialog.getByRole("button", { name: "Открыть черновик" }).click();
+  await expect(page).toHaveURL(course + "?version=draft");
+  await expect(field).toHaveValue("Моя правка");
+  await prepare();
+  await dialog.getByRole("button", { name: "Открыть черновик" }).click();
+  await expect(page.locator("#draft")).toBeFocused();
+  await expect(field).toHaveValue("Моя правка");
+  await expect(
+    page.getByRole("button", { name: "Опубликовать" }),
+  ).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("Роль ученика из профиля исключает создание даже с cookie администратора", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  await page.route("**/api/users/profile", (route) =>
+    route.fulfill({
+      json: { id: 1, role_id: 1, first_name: "Анна", last_name: "Лотова" },
+    }),
+  );
+  await page.goto(course + "?version=new");
+  await expect(page.getByText(/Версии доступны только/)).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Версия курса" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

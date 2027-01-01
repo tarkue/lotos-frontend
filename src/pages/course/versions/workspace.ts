@@ -265,7 +265,6 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     },
     open: () =>
       run(async () => {
-        setConfirm(undefined);
         accept(
           await api.request<Draft>({ url: root + "/draft", method: "POST" }),
         );

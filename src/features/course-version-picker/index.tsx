@@ -9,6 +9,7 @@ import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { allowNavigation } from "@/src/shared/hooks/navigation-guard";
 import { Select } from "@/src/shared/ui/select";
 import { Button } from "@/src/shared/ui/button";
+import { PreparationDialog } from "./preparation-dialog";
 
 export function CourseVersionPicker({ courseId }: { courseId: number }) {
   const { user, role } = useAuth();
@@ -34,6 +35,10 @@ function Picker({
   admin: boolean;
 }) {
   const router = useRouter();
+  const [preparing, setPreparing] = useState(false);
+  function navigate(href: string) {
+    if (allowNavigation(href)) router.push(href);
+  }
   const root = "/catalog/courses/" + course;
   const params = useSearchParams();
   const selected = usePathname() === root ? params?.get("version") : null;
@@ -45,10 +50,13 @@ function Picker({
   });
   const current = { value: "", label: "Текущий курс" };
   const draft = { value: "draft", label: "Черновик" };
+  const action = admin
+    ? { value: "new", label: "Создать версию" }
+    : { value: "prepare", label: "Подготовить версию" };
   const options = [
     current,
     draft,
-    ...(admin ? [{ value: "new", label: "Создать версию" }] : []),
+    action,
     ...(history.data ?? []).map((v) => ({
       value: String(v.id),
       label: "Версия " + v.number,
@@ -84,11 +92,18 @@ function Picker({
         }}
         isLoading={open && history.isFetching}
         formatOptionLabel={(option, { context }) => (
-          <span className="flex min-w-0 items-center gap-2 text-base/6 text-black">
+          <span
+            className={
+              "flex min-w-0 items-center gap-2 text-base/6 " +
+              (option.value === action.value
+                ? "font-semibold text-primary-hover"
+                : "text-black")
+            }
+          >
             {context === "value" ? (
               <GitBranch size={16} aria-hidden />
-            ) : option.value === "new" ? (
-              <Plus size={16} aria-hidden />
+            ) : option.value === action.value ? (
+              <Plus className="shrink-0" size={16} aria-hidden />
             ) : null}
             <span className="min-w-0">
               {option.label}
@@ -105,10 +120,25 @@ function Picker({
         )}
         onChange={(option) => {
           if (!option) return;
-          const href = root + (option.value ? "?version=" + option.value : "");
-          if (allowNavigation(href)) router.push(href);
+          if (option.value === "prepare") {
+            setPreparing(true);
+            return;
+          }
+          navigate(root + (option.value ? "?version=" + option.value : ""));
         }}
       />
+      {!admin && preparing && (
+        <PreparationDialog
+          close={() => setPreparing(false)}
+          openDraft={() => {
+            if (selected === "draft") {
+              document.getElementById("draft")?.focus();
+              return;
+            }
+            navigate(root + "?version=draft");
+          }}
+        />
+      )}
       {history.isError && (
         <Button
           variant="secondary"
