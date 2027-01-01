@@ -83,7 +83,11 @@ function DashboardPage({ userId, view }: { userId: number; view: View }) {
     view !== "organization" && (step === "week" || step === "month")
       ? step
       : "day";
+  // A retry can span the overview and the selected course. Only the query
+  // snapshot determines when loading ends, never the refetch promise.
+  const [retryRequested, setRetryRequested] = useState(false);
   function updateFilter(key: string, value: string) {
+    setRetryRequested(false);
     const next = new URL(window.location.href);
     if (value) next.searchParams.set(key, value);
     else next.searchParams.delete(key);
@@ -119,7 +123,7 @@ function DashboardPage({ userId, view }: { userId: number; view: View }) {
     retry: false,
     gcTime: 0,
   });
-  const result = filtered && !overview.isError ? detail : overview;
+  const result = filtered && overview.isSuccess ? detail : overview;
   const courses =
     overview.data && !("tenant_id" in overview.data)
       ? overview.data.courses
@@ -130,7 +134,16 @@ function DashboardPage({ userId, view }: { userId: number; view: View }) {
       data={result.data}
       busy={result.isPlaceholderData}
       error={result.isError ? getApiErrorMessage(result.error) : undefined}
-      retry={() => result.refetch()}
+      retrying={
+        retryRequested &&
+        (result.isPending ||
+          result.isPlaceholderData ||
+          (result.isError && result.isFetching))
+      }
+      retry={() => {
+        setRetryRequested(true);
+        return result.refetch();
+      }}
     />
   );
 }
@@ -145,6 +158,7 @@ export function DashboardContent({
   data,
   error,
   retry,
+  retrying = false,
   busy,
 }: {
   view: View;
@@ -155,6 +169,7 @@ export function DashboardContent({
   setBucket: (v: Bucket) => void;
   data?: Dashboard;
   error?: string;
+  retrying?: boolean;
   retry: () => Promise<unknown> | void;
   busy?: boolean;
 }) {
@@ -162,7 +177,6 @@ export function DashboardContent({
     { value: "", label: "Все курсы" },
     ...courses.map((c) => ({ value: String(c.course_id), label: c.title })),
   ];
-  const [retrying, setRetrying] = useState(false);
   const filtered = hasFilters(course, bucket);
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6">
@@ -199,7 +213,6 @@ export function DashboardContent({
               noOptionsMessage={() => "Курс не найден"}
               onChange={(option) => {
                 if (option) {
-                  setRetrying(false);
                   setCourse(option.value);
                 }
               }}
@@ -213,14 +226,8 @@ export function DashboardContent({
           <Button
             className="focus:ring-2 focus:ring-primary focus:ring-offset-2"
             aria-disabled={retrying}
-            onClick={async () => {
-              if (retrying) return;
-              setRetrying(true);
-              try {
-                await retry();
-              } finally {
-                setRetrying(false);
-              }
+            onClick={() => {
+              if (!retrying) void retry();
             }}
           >
             Повторить
@@ -229,7 +236,6 @@ export function DashboardContent({
             <Button
               variant="ghost"
               onClick={() => {
-                setRetrying(false);
                 setCourse("");
                 setBucket("day");
               }}

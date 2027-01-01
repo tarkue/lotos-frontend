@@ -380,3 +380,87 @@ for (const width of [320, 390, 1440])
       await expect.poll(position).toEqual(before);
     },
   );
+
+test("повтор при ошибке сводки с фильтром не возвращает фокус после Tab", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route("**/api/dashboards/student", async (route) => {
+    if (++requests > 1) await gate;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  await page.goto("/dashboards?course_id=42");
+  const retry = page.getByRole("button", { name: "Повторить" });
+  const reset = page.getByRole("button", { name: "Сбросить фильтры" });
+  try {
+    await retry.press("Enter");
+    await expect(retry).toHaveAttribute("aria-disabled", "true");
+    await expect(retry).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(reset).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(page.getByText(/Сервис временно недоступен/)).toBeVisible();
+  await expect(retry).toBeEnabled();
+  await expect(reset).toBeFocused();
+  expect(requests).toBe(2);
+});
+
+test("быстрые повторные 503 сохраняют исходную кнопку и фокус", async ({
+  page,
+}) => {
+  await page.goto("/api/dashboard-qa?role=3&state=error");
+  const retry = page.getByRole("button", { name: "Повторить" });
+  await expect(retry).toBeVisible();
+  const original = await retry.elementHandle();
+  for (let i = 0; i < 3; i++) {
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith("/dashboards/organization") && r.status() === 503,
+    );
+    await retry.press("Enter");
+    await response;
+    await expect(page.getByText(/Сервис временно недоступен/)).toBeVisible();
+    await expect(retry).toBeEnabled();
+    await expect(retry).toBeFocused();
+    expect(
+      await retry.evaluate((button, initial) => button === initial, original),
+    ).toBe(true);
+  }
+});
+
+test("повтор сводки и ошибки выбранного курса сохраняют фокус", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  let overview = 0;
+  let details = 0;
+  await page.route("**/api/dashboards/student*", async (route) => {
+    if (new URL(route.request().url()).searchParams.has("course_id")) {
+      ++details;
+      await route.fulfill({ status: 503, json: {} });
+    } else if (++overview === 1) {
+      await route.fulfill({ status: 503, json: {} });
+    } else {
+      await route.fulfill({ json: dashboard("student") });
+    }
+  });
+  await page.goto("/dashboards?course_id=42");
+  const retry = page.getByRole("button", { name: "Повторить" });
+  for (let i = 1; i <= 2; i++) {
+    const failed = page.waitForResponse(
+      (r) => r.url().includes("course_id=42") && r.status() === 503,
+    );
+    await retry.press("Enter");
+    await failed;
+    await expect(page.getByText(/Сервис временно недоступен/)).toBeVisible();
+    await expect(retry).toBeFocused();
+    expect(details).toBe(i);
+  }
+  expect(overview).toBe(2);
+});
