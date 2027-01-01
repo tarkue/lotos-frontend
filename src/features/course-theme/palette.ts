@@ -66,14 +66,14 @@ function readableColor(color: string, background: string) {
   return blend(high);
 }
 
-export function readablePalette({
-  primary,
-  background,
-  accent,
-}: Palette): Palette {
+export function readablePalette(draft: Palette, saved: Palette): Palette {
+  // Keep independent draft values when a different field is incomplete.
+  const value = (key: keyof Palette) =>
+    colorSchema.safeParse(draft[key]).success ? draft[key] : saved[key];
+  const background = value("background");
   return {
-    primary: readableColor(primary, background),
+    primary: readableColor(value("primary"), background),
     background,
-    accent: readableColor(accent, background),
+    accent: readableColor(value("accent"), background),
   };
 }

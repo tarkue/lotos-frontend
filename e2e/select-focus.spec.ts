@@ -71,7 +71,7 @@ for (const history of [true, false]) {
       });
       await page.goto(history ? "/api/theme-demo" : "/api/dashboard-qa?role=1");
       const field = page.getByRole("combobox", {
-        name: history ? "Версия курса" : "Шаг периода",
+        name: history ? "Версия для восстановления оформления" : "Шаг периода",
       });
       await expect(field).toBeVisible();
       await page.evaluate(() => document.fonts.ready);

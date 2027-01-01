@@ -126,7 +126,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
           <div className="flex flex-col gap-3 @min-[38rem]:flex-row @min-[38rem]:items-start">
             <div className="min-w-0 flex-1 space-y-2">
               <Select
-                aria-label="Версия курса"
+                aria-label="Версия для восстановления оформления"
                 instanceId="theme-version"
                 placeholder="Выберите версию"
                 isDisabled={busy}

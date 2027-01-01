@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { useAuth } from "@/src/shared/api/context/auth-context";
+import { useNavigationGuard } from "@/src/shared/hooks/navigation-guard";
 import { useRouter } from "next/navigation";
 import { Typography } from "@/src/shared/ui/typography";
 import { RoleType } from "@/src/shared/api/exports";
@@ -133,27 +134,6 @@ function useThemeInput(id: number, userId: number, theme: Theme) {
   return { key, input, update, restored: edited === undefined && !!restored };
 }
 
-function restoreLinkFocus(link: HTMLAnchorElement) {
-  const header = link.closest("nav")?.closest("header");
-  if (!header) {
-    if (link.getClientRects().length) return link.focus();
-    return link
-      .closest("aside")
-      ?.querySelector<HTMLButtonElement>("button[aria-controls]")
-      ?.focus();
-  }
-  const menu = header.querySelector("summary");
-  if (menu?.getClientRects().length) return menu.focus();
-  Array.from(header.querySelectorAll("nav a"))
-    .find(
-      (item): item is HTMLAnchorElement =>
-        item instanceof HTMLAnchorElement &&
-        item.href === link.href &&
-        !!item.getClientRects().length,
-    )
-    ?.focus();
-}
-
 function Editor({
   id,
   title,
@@ -206,11 +186,11 @@ function Editor({
     (draft.restored && !busy && !error
       ? "Восстановлены несохранённые изменения."
       : "");
-  const [leave, setLeave] = useState<HTMLAnchorElement | null>(null);
   const logo = file ? local : remove ? null : logoUrl(theme);
   const dirty = !!draft.input;
+  const { leave, cancel, dismiss } = useNavigationGuard(dirty, busy);
   const validColors = paletteSchema.safeParse(palette).success;
-  const preview = validColors ? readablePalette(palette) : theme.palette;
+  const preview = readablePalette(palette, theme.palette);
   const valid = validColors && !logoError;
   useEffect(() => {
     if (!logoError || busy) return;
@@ -240,38 +220,6 @@ function Editor({
       target.scrollIntoView({ block: "nearest" });
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, error, notice, cache, id, theme]);
-  useEffect(() => {
-    if (!dirty) return;
-    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", guard);
-    const intercept = (event: MouseEvent) => {
-      if (
-        event.button ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      const link =
-        event.target instanceof Element ? event.target.closest("a") : null;
-      if (
-        !link ||
-        link.target ||
-        link.origin !== location.origin ||
-        link.hasAttribute("download")
-      )
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (!busy) setLeave(link);
-    };
-    document.addEventListener("click", intercept, true);
-    return () => {
-      window.removeEventListener("beforeunload", guard);
-      document.removeEventListener("click", intercept, true);
-    };
-  }, [dirty, busy]);
   function clear() {
     setError("");
     setNotice("");
@@ -395,12 +343,9 @@ function Editor({
             draft.update(null);
             router.push(leave.href);
           }}
-          onCancel={() => {
-            restoreLinkFocus(leave);
-            setLeave(null);
-          }}
+          onCancel={cancel}
           onSave={() => {
-            setLeave(null);
+            dismiss();
             void submit(false, true);
           }}
         />
@@ -409,12 +354,7 @@ function Editor({
         disabled={busy}
         className="min-w-0 space-y-3 rounded-xl bg-white p-[16px] sm:px-6 @max-[8rem]:px-[8px]"
       >
-        <ThemePreview
-          title={title}
-          logo={logo}
-          caption={validColors ? undefined : "Исходные цвета"}
-          palette={preview}
-        />
+        <ThemePreview title={title} logo={logo} palette={preview} />
         <ThemeColors
           palette={palette}
           preview={preview}

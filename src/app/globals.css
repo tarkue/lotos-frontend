@@ -135,7 +135,7 @@
 }
 
 .text-field-control:is(:focus, :not(:placeholder-shown)) + .text-field-label {
-  transform: translateY(-50%) scale(0.875);
+  transform: translateY(-50%) scale(var(--field-label-scale, 0.875));
   background-color: var(--field-background);
 }
 

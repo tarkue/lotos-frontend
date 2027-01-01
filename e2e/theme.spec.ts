@@ -275,7 +275,9 @@ test("Тариф без истории и повтор после ошибки �
   await page.goto("/api/theme-demo");
   await page.getByRole("button", { name: "Повторить", exact: true }).click();
   await expect(page.getByText(/недоступно на вашем тарифе/)).toBeVisible();
-  await expect(page.getByLabel("Версия курса")).toHaveCount(0);
+  await expect(
+    page.getByLabel("Версия для восстановления оформления"),
+  ).toHaveCount(0);
 });
 test("Оформление видно на странице курса", async ({ page }) => {
   await page.goto("/api/theme-demo");
@@ -369,7 +371,7 @@ test("Отказ при прикреплении логотипа не удал�
 });
 test("Клавиатурный фокус и переход по истории", async ({ page }) => {
   await page.goto("/api/theme-demo");
-  const select = page.getByLabel("Версия курса");
+  const select = page.getByLabel("Версия для восстановления оформления");
   await chooseVersion(page, 2);
   const check = page.getByRole("button", { name: "Проверить черновик" });
   await expect(check).toBeEnabled();
@@ -457,7 +459,7 @@ test("Неверный цвет не сдвигает поле, подсказк
   await expect(primary).toBeFocused();
   await expect(primary).toBeInViewport({ ratio: 1 });
   await expect(page.getByText(/Введите HEX/)).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText("Исходные цвета")).toBeVisible();
+  await expect(page.getByText("Предпросмотр", { exact: true })).toBeVisible();
   await primary.fill("#767676");
   await expect(page.getByText("Предпросмотр")).toBeVisible();
   expect(await position()).toBe(before);
@@ -577,7 +579,9 @@ test("История после отказа сохраняет выбор и н
   page,
 }) => {
   await page.goto("/api/theme-demo?mode=denied");
-  const selector = page.getByRole("combobox", { name: "Версия курса" });
+  const selector = page.getByRole("combobox", {
+    name: "Версия для восстановления оформления",
+  });
   await selector.press("ArrowDown");
   await expect(page.getByRole("option").first()).toBeVisible();
   await selector.press("Escape");
@@ -812,7 +816,7 @@ test("Поздние ответы не закрывают список и не �
 }) => {
   await page.goto("/api/theme-demo");
   const field = page.getByLabel("Основной", { exact: true });
-  const selector = page.getByLabel("Версия курса");
+  const selector = page.getByLabel("Версия для восстановления оформления");
   const put = await delayResponse(page, endpoint, "PUT");
   await field.fill("#123456");
   await page.getByRole("button", { name: save }).click();
@@ -874,6 +878,11 @@ test("Вкладки настроек, проверка названия и за
   await page.getByRole("textbox", { name: "Название курса" }).fill("   ");
   await expect(page.getByText("Укажите название курса")).toBeVisible();
   await theme.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(
+    dialog.getByRole("button", { name: "Сохранить", exact: true }),
+  ).toBeDisabled();
+  await dialog.getByText("Не сохранять").click();
   await page.getByLabel("Основной", { exact: true }).fill("#FFFFFF");
   await about.click();
   await page.getByRole("alertdialog").getByText("Отмена").click();
@@ -1030,9 +1039,11 @@ test("Компактное меню редактора открывается, �
     if (width < 985) {
       await expect(toggle).toHaveAttribute("aria-expanded", "false");
       await expect(active).toBeHidden();
-      expect(
-        (await page.getByRole("complementary").boundingBox())!.height,
-      ).toBeLessThanOrEqual(64);
+      const sidebar = page.getByRole("complementary");
+      await expect(
+        sidebar.getByRole("combobox", { name: "Версия курса" }),
+      ).toBeVisible();
+      expect((await sidebar.boundingBox())!.height).toBeLessThanOrEqual(136);
       await toggle.press("Enter");
       await expect(active).toHaveAttribute("aria-current", "page");
       await active.press("Escape");
@@ -1172,7 +1183,9 @@ test("Список версий виден под шапкой при удвое
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/api/theme-demo");
   const field = page.getByText("Выберите версию");
-  const combo = page.getByRole("combobox", { name: "Версия курса" });
+  const combo = page.getByRole("combobox", {
+    name: "Версия для восстановления оформления",
+  });
   const options = page.getByRole("option");
   await expect(field).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

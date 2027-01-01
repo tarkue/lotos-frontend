@@ -34,7 +34,9 @@ for (const manual of [false, true]) {
             await field.tap();
           } else {
             await page
-              .getByRole("combobox", { name: "Версия курса" })
+              .getByRole("combobox", {
+                name: "Версия для восстановления оформления",
+              })
               .press("ArrowDown");
           }
         }

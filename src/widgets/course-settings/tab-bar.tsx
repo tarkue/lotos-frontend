@@ -28,7 +28,7 @@ export function CourseSettingsTabBar({
             aria-current={active === route ? "page" : undefined}
             className={cn(
               TabElementVariant({ isActive: active === route }),
-              "h-auto w-auto min-h-10 flex-1 basis-auto scroll-mt-[calc(var(--header-height)+8px)] whitespace-normal px-2 py-1 text-[length:1rem] font-semibold text-dark-gray [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-hover aria-[current]:bg-primary aria-[current]:text-white",
+              "h-auto w-auto min-h-10 flex-1 basis-auto scroll-mb-1 scroll-mt-[calc(var(--header-height)+8px)] whitespace-normal px-2 py-1 text-[length:1rem] font-semibold text-dark-gray [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary-hover aria-[current]:bg-primary aria-[current]:text-white",
             )}
           >
             {title}

@@ -51,7 +51,7 @@ export function ThemeColors({
                 />
               </label>
               <Input
-                className="flex-[1_1_7.25rem] px-[12px] [--field-label-start:8px]"
+                className="flex-[1_1_7.25rem] px-[12px] [--field-label-start:8px] [--field-label-scale:1]"
                 label={labels[key]}
                 spellCheck={false}
                 value={error || editing === key ? palette[key] : color}

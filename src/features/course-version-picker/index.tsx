@@ -6,6 +6,7 @@ import { GitBranch, Plus } from "lucide-react";
 import { versionHistory } from "@/src/entity/course-version";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { allowNavigation } from "@/src/shared/hooks/navigation-guard";
 import { Select } from "@/src/shared/ui/select";
 import { Button } from "@/src/shared/ui/button";
 
@@ -105,7 +106,8 @@ function Picker({
         )}
         onChange={(option) => {
           if (!option) return;
-          router.push(root + (option.value ? "?version=" + option.value : ""));
+          const href = root + (option.value ? "?version=" + option.value : "");
+          if (allowNavigation(href)) router.push(href);
         }}
       />
       {history.isError && (
