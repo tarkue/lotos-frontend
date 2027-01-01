@@ -1074,3 +1074,69 @@ test("очищенный черновик создания не раскрыва
         ".png",
     });
 });
+
+for (const clickHeading of [false, true]) {
+  test(
+    "поздний 404 не возвращает к ID после " +
+      (clickHeading ? "клика по заголовку" : "ухода в навигацию"),
+    async ({ page }) => {
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const endpoint = "**/api/admin/tenants/1/members/404";
+      await page.route(
+        endpoint,
+        async (route) => {
+          await pending;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      await page.goto("/api/organizations-qa");
+      await page.getByRole("button", { name: "К роли участника" }).click();
+      const user = page.getByLabel("ID пользователя");
+      await user.fill("404");
+      const role = page.getByRole("radio", { name: "Преподаватель" });
+      await role.press("Space");
+      const submit = page.getByRole("button", {
+        name: "Назначить роль",
+        exact: true,
+      });
+      const link = page
+        .getByRole("navigation", { name: "Управление", exact: true })
+        .getByRole("link", { name: "Преподаватели" });
+      const destination = clickHeading ? page.locator("body") : link;
+      await submit.click();
+      try {
+        await expect(user).toBeDisabled();
+        await link.focus();
+        await expect(link).toBeFocused();
+        if (clickHeading) {
+          await page
+            .getByRole("heading", { name: "Управление", exact: true })
+            .click();
+          await expect(destination).toBeFocused();
+        }
+      } finally {
+        release();
+      }
+      await expect(user).toHaveAccessibleDescription(
+        /Пользователь не найден.*404/,
+      );
+      await expect(user).toBeEnabled();
+      await expect(destination).toBeFocused();
+      await expect(role).toBeChecked();
+
+      const retry = page.waitForResponse(endpoint);
+      await submit.click();
+      const response = await retry;
+      expect(response.request().method()).toBe("PUT");
+      expect(response.status()).toBe(404);
+      await expect(user).toHaveAccessibleDescription(
+        /Пользователь не найден.*404/,
+      );
+      await expect(user).toBeFocused();
+    },
+  );
+}

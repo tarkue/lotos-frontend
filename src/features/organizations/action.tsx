@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -36,6 +38,7 @@ export function useEditing() {
 function reveal(node: HTMLElement | null) {
   if (!node) return;
   const frame = requestAnimationFrame(() => {
+    if (document.activeElement !== node) return;
     const rect = node.getBoundingClientRect();
     if (
       rect.top <
@@ -78,7 +81,7 @@ export function Action({
   onReset?: () => void;
   submit: (data: FormData) => Promise<string>;
 }) {
-  const { begin, drafts, edit, refresh } = useEditing();
+  const { begin, busy, drafts, edit, refresh } = useEditing();
   const [initial, setInitial] = useState(() => drafts[operation]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<FieldError | undefined>(() =>
@@ -92,15 +95,36 @@ export function Action({
   );
   const [message, setMessage] = useState("");
   const errorId = useId();
+  const handledError = useRef<FieldError | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const leftSection = useRef(false);
+  const awaitingResult = saving || (busy && !!error);
+  useLayoutEffect(() => {
+    const form = formRef.current;
+    if (!awaitingResult || !form) return;
+    // Клик по тексту вне формы и блокировка кнопки оба оставляют фокус на body.
+    const section = form.closest("details") ?? form;
+    const trackDeparture = (event: Event) => {
+      if (event.target instanceof Node && !section.contains(event.target))
+        leftSection.current = true;
+    };
+    document.addEventListener("focusin", trackDeparture, true);
+    document.addEventListener("pointerdown", trackDeparture, true);
+    return () => {
+      document.removeEventListener("focusin", trackDeparture, true);
+      document.removeEventListener("pointerdown", trackDeparture, true);
+    };
+  }, [awaitingResult]);
   const focusError = useCallback(
     (node: HTMLParagraphElement | null) => {
-      if (!node || !error) return;
-      const field = node.closest("form")?.elements.namedItem(error.field);
-      const target = field instanceof HTMLElement ? field : node;
-      target.focus({ preventScroll: true });
-      return reveal(target);
+      // Ошибка может появиться до разблокировки общего fieldset.
+      if (!node || !error || busy || handledError.current === error) return;
+      handledError.current = error;
+      if (leftSection.current) return;
+      const field = formRef.current?.elements.namedItem(error.field);
+      return focusResult(field instanceof HTMLElement ? field : node);
     },
-    [error],
+    [busy, error],
   );
   const describe: Describe = (name) =>
     error?.field === name
@@ -108,6 +132,7 @@ export function Action({
       : {};
   return (
     <form
+      ref={formRef}
       aria-label={title}
       onReset={onReset}
       onChange={(event) => {
@@ -126,6 +151,7 @@ export function Action({
         const data = new FormData(form);
         const finish = begin(operation);
         if (!finish) return;
+        leftSection.current = false;
         setSaving(true);
         setMessage("");
         setError(undefined);
