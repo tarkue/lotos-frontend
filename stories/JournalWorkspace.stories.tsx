@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, userEvent, within, spyOn } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { AuthProvider } from "@/src/shared/api/context/auth-context";
-import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { mockTeacherSession } from "./teacher-session";
 import { SidebarProvider } from "@/src/shared/ui/sidebar";
 import { api } from "@/src/shared/api";
 import { Container } from "@/src/shared/ui/container";
@@ -31,25 +31,7 @@ function mockJournal() {
     window.history.replaceState(window.history.state, "", url);
   }
   clearJournalView();
-  // Keep the demo teacher out of the browser's real session.
-  const writeCookie = Object.getOwnPropertyDescriptor(
-    Document.prototype,
-    "cookie",
-  )!.set!;
-  const cookies = spyOn(document, "cookie", "set").mockImplementation(
-    (value: string) => {
-      if (!value.startsWith("role=")) writeCookie.call(document, value);
-    },
-  );
-  const session = spyOn(api, "isAuthenticated").mockReturnValue(true);
-  const profile = spyOn(api.users, "getMyProfile").mockResolvedValue({
-    id: 1,
-    email: "teacher@example.com",
-    first_name: "Анна",
-    last_name: "Иванова",
-    created_at: "2026-01-01T00:00:00Z",
-    role_id: RoleType.TEACHER,
-  });
+  const restoreTeacher = mockTeacherSession();
   let roster = students.map((s, i) => ({ ...s, status: i ? "late" : null }));
   const grades = [
     {
@@ -111,9 +93,7 @@ function mockJournal() {
   return () => {
     journal.mockRestore();
     course.mockRestore();
-    profile.mockRestore();
-    session.mockRestore();
-    cookies.mockRestore();
+    restoreTeacher();
     clearJournalView();
   };
 }

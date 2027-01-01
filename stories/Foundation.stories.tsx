@@ -1,11 +1,17 @@
-import { CourseNavigation } from "@/src/widgets/course/teacher-actions";
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { spyOn } from "storybook/test";
+import { AuthProvider } from "@/src/shared/api/context/auth-context";
+import { api } from "@/src/shared/api";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
+import { mockTeacherSession } from "./teacher-session";
 import {
   SidebarNavigation,
   SidebarProvider,
   SidebarPortal,
 } from "@/src/shared/ui/sidebar";
 import Link from "next/link";
-import type { Meta } from "@storybook/nextjs-vite";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Bell } from "lucide-react";
 import { Input } from "@/src/shared/ui/input";
 import { Header } from "@/src/widgets/header";
@@ -145,25 +151,35 @@ export const SessionFailure = () => (
   </div>
 );
 
-export const CourseSections = ({ pathname }: { pathname: string }) => (
-  <SidebarProvider>
-    <SidebarPortal>
-      <strong>Курс №42</strong>
-      <CourseNavigation courseId={42} pathname={pathname} />
-    </SidebarPortal>
-    <Container className="p-5">Разделы курса</Container>
-  </SidebarProvider>
-);
-CourseSections.args = { pathname: "/catalog/bank/42" };
-CourseSections.argTypes = {
-  pathname: {
-    control: "select",
-    options: [
-      "/catalog/courses/42",
-      "/catalog/journal/42",
-      "/catalog/bank/42",
-      "/catalog/courses/42/settings/about",
-      "/catalog/bank/420",
-    ],
+function SidebarPreview({ title }: { title: string }) {
+  const [client] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <SidebarProvider>
+          <TeacherCourseSidebar courseId={42} title={title} />
+          <Container className="p-5">Разделы курса</Container>
+        </SidebarProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+export const CourseSections: StoryObj<typeof SidebarPreview> = {
+  args: { title: "Инженерный чертёж: три вида детали" },
+  parameters: { nextjs: { navigation: { pathname: "/catalog/bank/42" } } },
+  beforeEach() {
+    const restoreTeacher = mockTeacherSession();
+    const versions = spyOn(api, "request").mockResolvedValue([]);
+    return () => {
+      versions.mockRestore();
+      restoreTeacher();
+    };
   },
+  render: (args) => <SidebarPreview {...args} />,
+};
+
+export const CourseJournal: StoryObj<typeof SidebarPreview> = {
+  ...CourseSections,
+  parameters: { nextjs: { navigation: { pathname: "/catalog/journal/42" } } },
 };

@@ -2,7 +2,7 @@
 import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { ChevronDown } from "lucide-react";
 import { useState, useRef, useId, useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/exports";
 import { SidebarNavigation, SidebarPortal } from "@/src/shared/ui/sidebar";
@@ -145,17 +145,21 @@ function CoursePanel({
   title,
   ready = true,
   children,
-}: CoursePanelProps) {
-  // The panel lives in the shared layout. Keep the known title and picker
-  // while the destination is fetching its first page for the same account.
-  const [knownTitle, setKnownTitle] = useState(title);
+  versionTitle,
+}: CoursePanelProps & { versionTitle?: string }) {
+  // Only the live course title can be reused in the journal and question bank.
+  const [currentTitle, setCurrentTitle] = useState(title);
   const [opened, setOpened] = useState(ready);
-  if (title && title !== knownTitle) setKnownTitle(title);
+  if (title && title !== currentTitle) setCurrentTitle(title);
   if (ready && !opened) setOpened(true);
+  const heading = versionTitle || currentTitle || "Курс №" + courseId;
   return (
     <>
-      <Typography.Subtitle className="hidden px-3 text-black md:block">
-        {title || knownTitle || "Курс №" + courseId}
+      <Typography.Subtitle
+        title={heading}
+        className="px-1 text-black max-md:line-clamp-2 max-md:text-[16px] max-md:leading-5 md:px-3"
+      >
+        {heading}
       </Typography.Subtitle>
       {opened && <CourseVersionPicker courseId={courseId} />}
       <TeacherCourseActions course={{ id: courseId }} />
@@ -164,7 +168,11 @@ function CoursePanel({
   );
 }
 
-export function TeacherCourseSidebar(props: CoursePanelProps) {
+export function TeacherCourseSidebar({ title, ...props }: CoursePanelProps) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const version =
+    pathname === "/catalog/courses/" + props.courseId && params?.has("version");
   const { user, role, isLoading } = useAuth();
   if (
     isLoading ||
@@ -174,7 +182,12 @@ export function TeacherCourseSidebar(props: CoursePanelProps) {
     return null;
   return (
     <SidebarPortal>
-      <CoursePanel key={`${user.id}:${role}:${props.courseId}`} {...props} />
+      <CoursePanel
+        key={`${user.id}:${role}:${props.courseId}`}
+        {...props}
+        title={version ? undefined : title}
+        versionTitle={version ? title : undefined}
+      />
     </SidebarPortal>
   );
 }
