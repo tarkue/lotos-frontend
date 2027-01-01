@@ -19,7 +19,8 @@ const defaultFunc = async <T,>(
         ? await sfwr(api.student.getCoursePublicInfo, courseId)
         : await api.course.getCoursePublicInfo(courseId);
 
-    course.is_enrolled = false;
+    // The student detail endpoint distinguishes old approvals from active enrollment.
+    if (role !== RoleType.STUDENT.toString()) course.is_enrolled = false;
     course.modules = [];
     return course;
   }

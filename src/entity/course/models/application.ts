@@ -9,23 +9,22 @@ const application = z.object({
   status: z.enum(ApplicationStatus),
 });
 
+const courseStatus = z.object({
+  id,
+  is_enrolled: z.boolean(),
+  application_status: z.enum(ApplicationStatus).nullable(),
+});
+
 export function readApplicationStatus(response: unknown, courseId: number) {
-  const current = z
-    .object({
-      id: z.literal(courseId),
-      is_enrolled: z.boolean(),
-      application_status: z.enum(ApplicationStatus).nullable(),
-    })
-    .safeParse(response);
-  if (!current.success) return;
+  const current = courseStatus.safeParse(response);
+  if (!current.success || current.data.id !== courseId) return;
   if (current.data.is_enrolled) return ApplicationStatus.APPROVED;
   const status = current.data.application_status;
-  // Missing or inconsistent data cannot authorise a second POST.
-  if (
-    status === ApplicationStatus.PENDING ||
-    status === ApplicationStatus.REJECTED
-  )
-    return status;
+  // Cancellation deletes the application. Unenrollment keeps its approval
+  // in history, but neither state prevents a new application.
+  if (status === null || status === ApplicationStatus.APPROVED)
+    return "available" as const;
+  return status;
 }
 
 export function matchesApplication(

@@ -18,9 +18,7 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
   const { isAuthenticated, role, user } = useAuth();
   if (
     (role !== undefined && role !== RoleType.STUDENT) ||
-    course.is_enrolled ||
-    (course.is_enrolled === undefined &&
-      course.application_status === ApplicationStatus.APPROVED)
+    course.is_enrolled
   )
     return null;
   return (
@@ -34,17 +32,23 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
   );
 };
 
-type State = ApplicationStatus | "posting" | "checking" | "unknown";
+type State =
+  | ReturnType<typeof readApplicationStatus>
+  | "posting"
+  | "checking"
+  | "unknown";
 
 function Enrollment({ course, userId }: CourseProps & { userId?: number }) {
   const router = useRouter();
   const [state, setState] = useState<State>();
   const inFlight = useRef(false);
-  const status = state ?? course.application_status;
+  const status = state ?? readApplicationStatus(course, course.id);
   const checking = status === "checking";
   const pending = status === ApplicationStatus.PENDING;
-  const uncertain = status === "unknown";
-  const canApply = !checking && !pending && !uncertain && state !== "posting";
+  const uncertain =
+    status === "unknown" || (userId !== undefined && status === undefined);
+  const canApply =
+    status === "available" || status === ApplicationStatus.REJECTED;
 
   // router.refresh() has no success result. Only a verified read may unlock
   // another application, even if the old and new course both say rejected.
@@ -53,7 +57,7 @@ function Enrollment({ course, userId }: CourseProps & { userId?: number }) {
     try {
       const response = await api.student.getCoursePublicInfo(course.id);
       const current = readApplicationStatus(response, course.id);
-      if (!current) throw new Error();
+      if (current === undefined) throw new Error();
       setState(current);
       if (current === ApplicationStatus.APPROVED) router.refresh();
       if (current === ApplicationStatus.REJECTED)
@@ -101,6 +105,16 @@ function Enrollment({ course, userId }: CourseProps & { userId?: number }) {
           variant: "success",
         });
     } catch (error) {
+      // The server may have committed the POST before the connection failed.
+      // Reconcile by reading only. An unsuccessful read keeps the retry read-only.
+      if (isAxiosError(error) && !error.response) {
+        toast({
+          title: "Ответ на заявку не получен. Проверяем статус.",
+          variant: "warning",
+        });
+        await readStatus();
+        return;
+      }
       const detail =
         isAxiosError(error) && error.response?.status === 400
           ? error.response.data?.detail

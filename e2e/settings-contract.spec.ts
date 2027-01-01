@@ -1,8 +1,66 @@
 import { expect, openCourseSections, test } from "./fixtures";
 import { settingsResponse, settingsSnapshot } from "./settings-response";
 import { snapshot } from "../src/entity/course-version/snapshot";
-import { matchesApplication } from "../src/entity/course/models/application";
+import {
+  matchesApplication,
+  readApplicationStatus,
+} from "../src/entity/course/models/application";
 import { ApplicationStatus as Status } from "../src/shared/api/enum/application-status.enum";
+
+test("Отсутствующий статус отличается от отмены и отчисления", () => {
+  const course = { id: 921, is_enrolled: false };
+  expect(readApplicationStatus(course, 921)).toBeUndefined();
+  expect(
+    readApplicationStatus({ id: 921, application_status: null }, 921),
+  ).toBeUndefined();
+  for (const application_status of [null, Status.APPROVED]) {
+    const response = { ...course, application_status };
+    expect(readApplicationStatus(response, 921)).toBe("available");
+    expect(
+      readApplicationStatus({ ...response, is_enrolled: true }, 921),
+    ).toBe(Status.APPROVED);
+  }
+});
+
+for (const previous of [null, Status.APPROVED]) {
+  const action = previous === null ? "отмены" : "отчисления";
+  test("Обрыв POST и повторное чтение после " + action, async ({ page }) => {
+    await page.goto("/api/theme-demo?role=student&start=catalog");
+    await page.goto("/catalog/courses/921");
+    await openCourseSections(page);
+    const calls: string[] = [];
+    await page.route("**/api/students/courses/921/apply", (route) => {
+      calls.push(route.request().method());
+      return route.abort("connectionreset");
+    });
+    await page.route("**/api/students/courses/921", (route) => {
+      calls.push(route.request().method());
+      const course = { id: 921, is_enrolled: false };
+      if (calls.length === 2) return route.fulfill({ json: course });
+      return route.fulfill({
+        json: {
+          ...course,
+          application_status: calls.length === 3 ? Status.PENDING : previous,
+        },
+      });
+    });
+
+    const apply = page.getByRole("button", { name: "Записаться", exact: true });
+    await apply.click();
+    const retry = page.getByRole("button", { name: "Повторить проверку" });
+    await expect(retry).toBeEnabled();
+    await expect(apply).toHaveCount(0);
+    expect(calls).toEqual(["POST", "GET"]);
+    await retry.click();
+    await expect(
+      page.getByRole("button", { name: "Заявка отправлена" }),
+    ).toBeDisabled();
+    await page.getByRole("button", { name: "Проверить статус" }).click();
+    await expect(apply).toBeEnabled();
+    await expect(page.getByText(/Заявка отклонена/)).toHaveCount(0);
+    expect(calls).toEqual(["POST", "GET", "GET", "GET"]);
+  });
+}
 
 for (const status of [201, 400]) {
   test(
