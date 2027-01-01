@@ -1043,6 +1043,10 @@ test("Компактное меню редактора открывается, �
       await expect(
         sidebar.getByRole("combobox", { name: "Версия курса" }),
       ).toBeVisible();
+      const title = sidebar.getByRole("heading", { name: "Основы композиции" });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(title).toHaveCSS("font-size", "16px");
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect((await sidebar.boundingBox())!.height).toBeLessThanOrEqual(136);
       await toggle.press("Enter");
       await expect(active).toHaveAttribute("aria-current", "page");

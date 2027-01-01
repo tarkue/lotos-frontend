@@ -155,14 +155,16 @@ function CoursePanel({
   const heading = versionTitle || currentTitle || "Курс №" + courseId;
   return (
     <>
-      <Typography.Subtitle
-        title={heading}
-        className="px-1 text-black max-md:line-clamp-2 max-md:text-[16px] max-md:leading-5 md:px-3"
-      >
-        {heading}
-      </Typography.Subtitle>
-      {opened && <CourseVersionPicker courseId={courseId} />}
-      <TeacherCourseActions course={{ id: courseId }} />
+      <div className="-my-1 flex min-w-0 flex-col gap-2 md:contents">
+        <Typography.Subtitle
+          title={heading}
+          className="px-1 text-black max-md:line-clamp-2 max-md:text-[16px] max-md:leading-5 md:px-3"
+        >
+          {heading}
+        </Typography.Subtitle>
+        {opened && <CourseVersionPicker courseId={courseId} />}
+        <TeacherCourseActions course={{ id: courseId }} />
+      </div>
       {children}
     </>
   );
