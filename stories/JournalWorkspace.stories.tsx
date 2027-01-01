@@ -2,6 +2,9 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, userEvent, within, spyOn } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { AuthProvider } from "@/src/shared/api/context/auth-context";
+import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { SidebarProvider } from "@/src/shared/ui/sidebar";
 import { api } from "@/src/shared/api";
 import { Container } from "@/src/shared/ui/container";
 import { GradeFields, JournalContext, Workspace } from "@/src/pages/journal";
@@ -18,6 +21,35 @@ const lessons = [
   },
 ];
 function mockJournal() {
+  // The journal reads these parameters on mount, including when Storybook reuses its iframe.
+  function clearJournalView() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("section") && !url.searchParams.has("date"))
+      return;
+    url.searchParams.delete("section");
+    url.searchParams.delete("date");
+    window.history.replaceState(window.history.state, "", url);
+  }
+  clearJournalView();
+  // Keep the demo teacher out of the browser's real session.
+  const writeCookie = Object.getOwnPropertyDescriptor(
+    Document.prototype,
+    "cookie",
+  )!.set!;
+  const cookies = spyOn(document, "cookie", "set").mockImplementation(
+    (value: string) => {
+      if (!value.startsWith("role=")) writeCookie.call(document, value);
+    },
+  );
+  const session = spyOn(api, "isAuthenticated").mockReturnValue(true);
+  const profile = spyOn(api.users, "getMyProfile").mockResolvedValue({
+    id: 1,
+    email: "teacher@example.com",
+    first_name: "Анна",
+    last_name: "Иванова",
+    created_at: "2026-01-01T00:00:00Z",
+    role_id: RoleType.TEACHER,
+  });
   let roster = students.map((s, i) => ({ ...s, status: i ? "late" : null }));
   const grades = [
     {
@@ -79,26 +111,39 @@ function mockJournal() {
   return () => {
     journal.mockRestore();
     course.mockRestore();
+    profile.mockRestore();
+    session.mockRestore();
+    cookies.mockRestore();
+    clearJournalView();
   };
 }
 function Preview() {
   const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>
-      <JournalContext.Provider value={{ course: 814, user: 1, deny: () => {} }}>
-        <Container className="flex-col gap-3 py-3 md:py-9 text-black">
-          <Workspace />
-        </Container>
-      </JournalContext.Provider>
+      <AuthProvider>
+        <SidebarProvider>
+          <JournalContext.Provider
+            value={{ course: 814, user: 1, deny: () => {} }}
+          >
+            <Container className="flex-col gap-3 py-3 md:py-9 text-black">
+              <Workspace />
+            </Container>
+          </JournalContext.Provider>
+        </SidebarProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
 export default {
   title: "Journal/Workspace",
-  beforeEach: mockJournal,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { navigation: { pathname: "/catalog/journal/814" } },
+  },
 } satisfies Meta;
 export const Prototype: StoryObj = {
+  beforeEach: mockJournal,
   render: () => <Preview />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -111,6 +156,7 @@ export const Prototype: StoryObj = {
   },
 };
 export const Grades: StoryObj = {
+  beforeEach: mockJournal,
   render: () => <Preview />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
