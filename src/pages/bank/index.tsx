@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { SectionTabs } from "@/src/shared/ui/section-tabs";
 import { Button } from "@/src/shared/ui/button";
 import {
   BankContext,
@@ -26,10 +27,14 @@ export { DraftFields } from "./draft-fields";
 export { Editor, Question } from "./question";
 import { BankForm, type BankResult, type Mode } from "./form";
 import { Analytics } from "./analytics";
+
+const sections = { questions: "Вопросы", analytics: "Аналитика" };
+
 function Workspace({ course }: { course: number }) {
   // Mount the report on first use and keep both tabs alive for comparison.
-  const [tab, setTab] = useState<"questions" | "analytics">();
-  const analytics = tab === "analytics";
+  const [tab, setTab] = useState<keyof typeof sections>();
+  const active = tab ?? "questions";
+  const analytics = active === "analytics";
   const [filter, setFilter] = useBankFilter();
   const [inputs, setInputs] = useState(filter);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -125,27 +130,14 @@ function Workspace({ course }: { course: number }) {
           </>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {["Вопросы", "Аналитика"].map((s, i) => (
-          <Button
-            key={s}
-            size="small"
-            aria-pressed={analytics === !!i}
-            className={
-              analytics === !!i
-                ? "bg-primary-subtitle text-primary-pressed ring-1 ring-primary"
-                : ""
-            }
-            variant={analytics === !!i ? "muted" : "secondary"}
-            onClick={() => {
-              if (i) setTab("analytics");
-              else if (analytics) setTab("questions");
-            }}
-          >
-            {s}
-          </Button>
-        ))}
-      </div>
+      <SectionTabs
+        label="Разделы банка вопросов"
+        sections={sections}
+        active={active}
+        onSelect={(next) => {
+          if (next !== active) setTab(next);
+        }}
+      />
       {tab !== undefined && (
         <div className={analytics ? "contents" : "hidden"}>
           <Analytics query={courseInfo} />

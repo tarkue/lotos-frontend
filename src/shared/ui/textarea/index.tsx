@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useId, useImperativeHandle, useRef } from "react";
+import { FloatingLabel } from "../field/floating-label";
 import { cn } from "../../libs/utils";
 import { TextAreaProps } from "./props";
 import { TextAreaVariant } from "./variant";
@@ -14,6 +15,7 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
       rightIcon,
       textareaRef,
       label,
+      labelSurface,
       id,
       placeholder = label,
       floatingLabel = true,
@@ -64,9 +66,9 @@ export const TextArea = forwardRef<HTMLDivElement, TextAreaProps>(
           }
         />
         {float && (
-          <label className="text-field-label truncate" htmlFor={fieldId}>
+          <FloatingLabel htmlFor={fieldId} labelSurface={labelSurface}>
             {name}
-          </label>
+          </FloatingLabel>
         )}
         {rightIcon}
       </div>

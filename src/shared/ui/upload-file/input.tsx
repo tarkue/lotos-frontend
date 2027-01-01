@@ -13,7 +13,7 @@ import { cn } from "../../libs/utils";
 import { Button } from "../button";
 import { Icon } from "../icon";
 
-export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
+export interface UploadFileProps extends Omit<InputProps, "type" | "size" | "labelSurface"> {
   onFilesChange?: (files: File[]) => void;
   onFilesSelected?: (files: File[]) => void;
   /** A controlled form can own the error and clear it on reset. */

@@ -28,6 +28,23 @@ function bankPage(rows: ReturnType<typeof bankItem>[], url: string) {
     .filter((q) => !category || q.category === category)
     .slice(start, start + Number(params.get("limit") ?? 50));
 }
+test("разделы банка переключаются с клавиатуры и сохраняют выбор", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  const nav = page.getByRole("navigation", { name: "Разделы банка вопросов" });
+  const questions = nav.getByRole("button", { name: "Вопросы" });
+  const analytics = nav.getByRole("button", { name: "Аналитика" });
+  await expect(questions).toHaveAttribute("aria-pressed", "true");
+  const first = page.getByRole("checkbox").first();
+  await first.press("Space");
+  await analytics.press("Enter");
+  await expect(analytics).toHaveAttribute("aria-pressed", "true");
+  await expect(questions).toHaveAttribute("aria-pressed", "false");
+  await questions.press("Space");
+  await expect(questions).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toBeChecked();
+});
+
 test("ученик не запрашивает банк", async ({ page }) => {
   await mockSession(page, 1);
   const hits: string[] = [];
@@ -108,12 +125,20 @@ test("администратор фильтрует, генерирует и с�
   await page.getByRole("checkbox").first().press("Space");
   const filters = page.getByRole("button", { name: "Фильтры" });
   if (await filters.isVisible()) await filters.click();
+  const category = page.locator("#bank-filters").getByText("Категория", { exact: true });
+  await category.click();
+  await expect(category).toHaveCSS("background-position-y", "50%");
+  await expect(category).toHaveCSS("background-image", /rgb\(240, 242, 245\) 50%/);
   await page.getByLabel("Сложность").selectOption("hard");
   await page.getByRole("button", { name: "Применить" }).click();
   await expect(page.getByText(/скрыто 1/)).toBeVisible();
   await page.getByRole("button", { name: "Создать с ИИ" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Категория").fill("География");
+  await expect(form.getByText("Категория", { exact: true })).toHaveCSS(
+    "background-image",
+    /rgb\(255, 255, 255\) 50%, rgb\(255, 255, 255\) 50%/,
+  );
   await form.getByLabel(/Материал черновика/).selectOption("2-3");
   await form.getByLabel("Типы вопросов").selectOption("multiple");
   const request = page.waitForRequest("**/question-bank/generate");

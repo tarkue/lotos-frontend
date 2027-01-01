@@ -235,7 +235,14 @@ test("Преподаватель отмечает пустые строки и �
   await expect
     .poll(() => mark)
     .toEqual({ entries: [{ student_id: 9, status: "present" }] });
-  await page.getByRole("button", { name: "Оценки", exact: true }).click();
+  const journalNav = page.getByRole("navigation", { name: "Разделы журнала" });
+  const gradesTab = journalNav.getByRole("button", { name: "Оценки" });
+  await gradesTab.press("Enter");
+  await expect(gradesTab).toHaveAttribute("aria-pressed", "true");
+  await expect(journalNav.getByRole("button", { name: "Занятия" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
   await page.getByText("Новая оценка").click();
   await page.getByRole("combobox", { name: "Ученик" }).fill("Ирина");
   await page.getByRole("option", { name: /Ирина Ли/ }).click();

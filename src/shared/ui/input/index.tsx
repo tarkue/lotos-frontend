@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useId, useRef } from "react";
+import { FloatingLabel } from "../field/floating-label";
 import { cn } from "../../libs/utils";
 import { InputProps } from "./props";
 import { InputVariant } from "./variant";
@@ -14,6 +15,7 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
       leftIcon,
       rightIcon,
       label,
+      labelSurface,
       id,
       placeholder = label,
       floatingLabel = true,
@@ -68,9 +70,9 @@ export const Input = forwardRef<HTMLDivElement, InputProps>(
           }
         />
         {float && (
-          <label className="text-field-label truncate" htmlFor={fieldId}>
+          <FloatingLabel htmlFor={fieldId} labelSurface={labelSurface}>
             {name}
-          </label>
+          </FloatingLabel>
         )}
         {rightIcon}
       </div>

@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import { SectionTabs } from "@/src/shared/ui/section-tabs";
 import { Button } from "@/src/shared/ui/button";
 import {
   JournalContext,
@@ -202,25 +203,12 @@ export function Workspace() {
         </div>
       </div>
       {(lessons.data || date || page > 1 || section !== "sessions") && (
-        <nav
-          aria-label="Разделы журнала"
-          className="grid w-full max-w-lg grid-cols-3 rounded-xl bg-base p-1"
-        >
-          {Object.entries(sections).map(([k, v]) => (
-            <Button
-              size="small"
-              className="px-1"
-              variant={section === k ? "primary" : "ghost"}
-              aria-pressed={section === k}
-              key={k}
-              onClick={() => {
-                select({ section: k, date });
-              }}
-            >
-              {v}
-            </Button>
-          ))}
-        </nav>
+        <SectionTabs
+          label="Разделы журнала"
+          sections={sections}
+          active={section}
+          onSelect={(section) => select({ section, date })}
+        />
       )}
       {section === "sessions" ? (
         <>

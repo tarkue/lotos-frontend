@@ -58,6 +58,16 @@
   font-family: var(--ui-font), system-ui, sans-serif;
 }
 
+/* The nearest surface supplies the part of a floating label outside the field. */
+@layer base {
+  :where(body, .bg-base-gray) { --field-surface: var(--color-base-gray); }
+  :where(dialog, .bg-base) { --field-surface: var(--color-base); }
+  .bg-white { --field-surface: var(--color-white); }
+  .bg-base-raised { --field-surface: var(--color-base-raised); }
+  .bg-base-sunken { --field-surface: var(--color-base-sunken); }
+  .bg-primary-subtitle { --field-surface: var(--color-primary-subtitle); }
+}
+
 .text-field {
   --field-background: var(--color-white);
   background-color: var(--field-background);
@@ -122,11 +132,19 @@
   font-size: 1rem;
   line-height: 1.5rem;
   cursor: text;
+  /* Move the color split up relative to the label at rest, so the outer
+     surface stays above the field while the label travels to the border. */
+  background-image: linear-gradient(
+    var(--field-surface, var(--color-base)) 50%,
+    var(--field-background) 50%
+  );
+  background-size: 100% 300%;
+  background-position: center bottom;
   transition:
     transform 150ms ease-out,
     inset-block-start 150ms ease-out,
-    color 150ms ease-out,
-    background-color 150ms ease-out;
+    background-position 150ms ease-out,
+    color 150ms ease-out;
 }
 
 .text-field-single .text-field-control:placeholder-shown:not(:focus) + .text-field-label {
@@ -135,8 +153,10 @@
 }
 
 .text-field-control:is(:focus, :not(:placeholder-shown)) + .text-field-label {
+  /* Absolute positioning starts inside the 1px border. Cover it and the inset focus ring. */
+  inset-block-start: -1px;
   transform: translateY(-50%) scale(var(--field-label-scale, 0.875));
-  background-color: var(--field-background);
+  background-position: center;
 }
 
 .text-field-control:focus + .text-field-label {

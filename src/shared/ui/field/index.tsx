@@ -2,8 +2,9 @@ import { Input } from "@/src/shared/ui/input";
 import { useId } from "react";
 import { AnyFieldApi } from "@tanstack/react-form";
 import { TextArea } from "../textarea";
+import type { LabelSurfaceProps } from "./floating-label";
 
-interface FormFieldProps {
+interface FormFieldProps extends LabelSurfaceProps {
   field: AnyFieldApi;
   hint?: string;
   autoComplete?: string;
@@ -20,6 +21,7 @@ export const FormField = ({
   autoComplete,
   placeholder,
   label,
+  labelSurface,
   floatingLabel = !label,
   as = "input",
   type = "text",
@@ -36,6 +38,7 @@ export const FormField = ({
         id={field.name}
         placeholder={placeholder}
         aria-label={label}
+        labelSurface={labelSurface}
         autoComplete={autoComplete}
         aria-describedby={hasError || hint ? errorId : undefined}
         floatingLabel={floatingLabel}
