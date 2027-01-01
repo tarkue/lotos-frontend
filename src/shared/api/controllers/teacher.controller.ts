@@ -1,3 +1,4 @@
+import type { ApplicationStatus } from "../enum/application-status.enum";
 import type { CodeHomework, Runtime } from "../dto/code-homework.dto";
 import { BaseClient } from "../base/base.client";
 import { MessageResponseDTO } from "../dto/auth.dto";
@@ -339,7 +340,7 @@ export class TeacherClient extends BaseClient {
     params?: {
       page?: number;
       page_size?: number;
-      search?: string;
+      status?: ApplicationStatus;
     },
     options?: {
       accessToken?: string;

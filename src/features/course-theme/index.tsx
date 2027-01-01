@@ -24,6 +24,10 @@ import { UnsavedChangesDialog, useModals } from "@/src/shared/ui/modal";
 import { themeApi, logoUrl, type Theme } from "./api";
 import { keys, paletteSchema, readablePalette, type Palette } from "./palette";
 import { ThemePreview } from "./preview";
+import {
+  requiresCourseDraft,
+  useSettingsDraft,
+} from "@/src/entity/course-version";
 import { ThemeHistory } from "./history";
 import styles from "./editor.module.css";
 
@@ -184,6 +188,7 @@ function Editor({
   } | null>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const cache = useQueryClient();
+  const version = useSettingsDraft(id, userId);
   const draft = useThemeInput(id, userId, theme);
   const { palette = theme.palette, file, remove = false } = draft.input ?? {};
   const mutationKey = ["course-theme", id, userId];
@@ -251,6 +256,7 @@ function Editor({
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, error, notice, cache, id, theme]);
   function clear() {
+    version.clear();
     setError("");
     setNotice("");
   }
@@ -314,13 +320,13 @@ function Editor({
     });
     closeReset.current = () => removeModal(modalId);
   }
-  async function submit(reset = false, back = false) {
+  async function submit(reset = false, back = false, toDraft = false) {
     const submitted = cache.getQueryData(draft.key);
     pendingAction.current = {
       button: reset ? resetButton.current : saveButton.current,
       source: document.activeElement,
     };
-    clear();
+    if (!toDraft) clear();
     setBusy(true);
     try {
       const logo =
@@ -332,6 +338,36 @@ function Editor({
       // Uploading a file and publishing it are separate operations. Never
       // publish from a view the user left while the file was uploading.
       if (!saveButton.current?.isConnected) return;
+      if (toDraft) {
+        const failure = await version.save((content) => {
+          const existing = content.theme;
+          const colors = { ...preview };
+          for (const key of keys) {
+            const previous = existing?.palette?.[key];
+            if (palette[key] === theme.palette[key] && previous)
+              colors[key] = previous;
+          }
+          return {
+            theme: {
+              schema_version: 1,
+              palette: readablePalette(colors, theme.palette),
+              logo_file_id:
+                file || remove ? logo : (existing?.logo_file_id ?? null),
+            },
+          };
+        });
+        if (failure) {
+          setError(failure);
+          return;
+        }
+        if (cache.getQueryData(draft.key) === submitted) draft.update(null);
+        if (!saveButton.current?.isConnected) return;
+        setError("");
+        setNotice(
+          "Оформление сохранено в черновике. Для показа ученикам нужна публикация.",
+        );
+        return;
+      }
       const result = await save.mutateAsync(
         reset ? null : { palette: preview, logo },
       );
@@ -350,15 +386,25 @@ function Editor({
         router.push(leave.href);
       }
     } catch (e) {
+      if (requiresCourseDraft(e)) {
+        setError(
+          reset
+            ? "Сброс опубликованной темы недоступен. Измените оформление через черновик."
+            : await version.prepare(),
+        );
+        return;
+      }
       setError(
         isAxiosError(e) &&
           e.response?.status === 403 &&
           e.response.data?.detail === "You cannot attach this file"
           ? "Нет прав на использование этого логотипа. Замените или уберите его либо попросите загрузившего его автора сохранить тему."
-          : getApiErrorMessage(
-              e,
-              "Не удалось изменить оформление. Проверьте логотип и повторите попытку.",
-            ),
+          : isAxiosError(e) && e.response?.status === 409
+            ? "Конфликт при сохранении оформления. Проверьте версию курса. Изменения остались в форме."
+            : getApiErrorMessage(
+                e,
+                "Не удалось изменить оформление. Проверьте логотип и повторите попытку.",
+              ),
       );
     } finally {
       setBusy(false);
@@ -398,7 +444,7 @@ function Editor({
             Логотип курса
           </Typography.Subtitle>
           <p className="text-[length:1rem] text-dark-gray">
-            После сохранения логотип будет виден всем.
+            Опубликованный логотип виден всем.
           </p>
           <UploadFile
             ref={picker}
@@ -445,15 +491,15 @@ function Editor({
         </section>
         <div className="space-y-3">
           <p className="text-[length:1rem] text-dark-gray">
-            Ученики увидят изменения сразу. При публикации черновика его тема
-            заменит текущую.
+            Если курс использует версии, ученики увидят изменения после
+            публикации черновика.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <Button
               ref={saveButton}
               className={actionSize + " scroll-mt-24"}
               loading={busy}
-              disabled={writing || !valid || !dirty}
+              disabled={writing || !valid || !dirty || version.ready}
               onClick={() => submit()}
             >
               Сохранить оформление
@@ -469,6 +515,15 @@ function Editor({
               Сбросить тему
             </Button>
           </div>
+          {version.ready && (
+            <Button
+              className={actionSize}
+              disabled={writing || !valid || busy}
+              onClick={() => submit(false, false, true)}
+            >
+              Сохранить в черновик
+            </Button>
+          )}
           {error && (
             <p
               ref={feedback}

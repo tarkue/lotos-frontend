@@ -1,41 +1,66 @@
 "use client";
 import { CourseProps } from "@/src/entity/course";
-import { api } from "@/src/shared/api";
+import { isAxiosError } from "axios";
+import { useRouter } from "next/navigation";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { ApplicationStatus } from "@/src/shared/api/enum/application-status.enum";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { Button } from "@/src/shared/ui/button";
-import { Icon } from "@/src/shared/ui/icon";
 import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 
 export const Enroll: React.FC<CourseProps> = ({ course }) => {
   const { isAuthenticated, role } = useAuth();
-  const [isSent, setIsSent] = useState(false);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<number>();
+  const [enrolledId, setEnrolledId] = useState<number>();
   const isRequested =
     course.is_enrolled ||
     course.application_status === ApplicationStatus.PENDING ||
-    isSent;
+    sent === course.id;
   const handle = async () => {
+    if (busy || isRequested || role !== RoleType.STUDENT) return;
+    setBusy(true);
     try {
       await api.student.applyForCourse(course.id);
-      setIsSent(true);
+      setSent(course.id);
       toast({
-        title: "Вы успешно записались",
+        title: "Заявка отправлена",
         description: "Ожидайте подтверждение от учителя",
         variant: "success",
       });
-    } catch {
+    } catch (error) {
+      const detail =
+        isAxiosError(error) && error.response?.status === 400
+          ? error.response.data?.detail
+          : undefined;
+      const pending =
+        detail === "You already have a pending application for this course";
+      const enrolled = detail === "You are already enrolled in this course";
+      if (pending) setSent(course.id);
+      if (enrolled) setEnrolledId(course.id);
       toast({
-        title: "Вы уже отправили заявку или уже записаны",
+        title: pending
+          ? "Заявка уже отправлена."
+          : enrolled
+            ? "Вы уже зачислены на курс."
+            : getApiErrorMessage(error, "Не удалось отправить заявку."),
         variant: "warning",
       });
+    } finally {
+      setBusy(false);
+      router.refresh();
     }
   };
 
   if (
+    enrolledId === course.id ||
     (role !== undefined && role !== RoleType.STUDENT) ||
-    course?.application_status === ApplicationStatus.APPROVED
+    course.is_enrolled ||
+    (course.is_enrolled === undefined &&
+      course.application_status === ApplicationStatus.APPROVED)
   ) {
     return <></>;
   }
@@ -44,10 +69,11 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
     <Button
       variant="primary"
       onClick={handle}
-      disabled={!isAuthenticated || isRequested}
+      loading={busy}
+      disabled={!isAuthenticated || role !== RoleType.STUDENT || isRequested}
       className="md:w-min w-full"
     >
-      Записаться
+      {isRequested ? "Заявка отправлена" : "Записаться"}
     </Button>
   );
 };

@@ -33,7 +33,11 @@ export function themeFixture(req, res, path, send) {
     const mode = params.get("mode");
     // Server Component requests forward authorization but not the demo cookie.
     const identity =
-      mode === "history" && role === "teacher" ? "history" : role;
+      mode === "requests"
+        ? "requests-" + key
+        : mode === "history" && role === "teacher"
+          ? "history"
+          : role;
     sessions.set(key, {
       theme: defaults,
       revision: 3,
@@ -68,10 +72,14 @@ export function themeFixture(req, res, path, send) {
     return true;
   };
   const token = req.headers.authorization;
+  const requests = sessions.get(
+    token?.match(/^Bearer theme-requests-(.+)$/)?.[1],
+  );
   const history = token === "Bearer theme-history";
-  const role = history
-    ? "teacher"
-    : token?.match(/^Bearer theme-(teacher|admin|student|foreign)$/)?.[1];
+  const role =
+    history || requests
+      ? "teacher"
+      : token?.match(/^Bearer theme-(teacher|admin|student|foreign)$/)?.[1];
   const canEdit = role === "teacher" || role === "admin";
   const denied = () => reply({ detail: "Access denied" }, 403);
   if (
@@ -101,6 +109,15 @@ export function themeFixture(req, res, path, send) {
       courses: matches && current === 1 ? [{ ...card, is_enrolled: true }] : [],
     });
   }
+  if (role === "student" && path === "/api/students/my-courses/921")
+    return denied();
+  if (role === "student" && path === "/api/students/courses/921")
+    return reply({
+      ...card,
+      id: 921,
+      is_enrolled: false,
+      application_status: "rejected",
+    });
   if (role && path === "/api/users/profile")
     return reply({
       id: access[role],
@@ -117,6 +134,68 @@ export function themeFixture(req, res, path, send) {
   const settings = path.match(
     /^\/api\/teacher\/courses\/(919|920)(?:\/(editors|applications|students))?$/,
   );
+  if (requests) {
+    if (path === "/api/teacher/courses/919") {
+      if (req.method === "PUT") {
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", () => {
+          requests.course = { ...course, ...JSON.parse(body) };
+          reply(requests.course);
+        });
+        return true;
+      }
+      return reply(requests.course ?? course);
+    }
+    const person = {
+      id: 61,
+      first_name: "Анна",
+      last_name: "Лотова",
+      email: "a@example.test",
+      group_name: "",
+    };
+    const rows = (requests.rows ??= [
+      { id: 71, user: person, status: "rejected" },
+      { id: 72, user: person, status: "pending" },
+      {
+        id: 73,
+        user: { ...person, id: 62, last_name: "Макова" },
+        status: "pending",
+      },
+    ].map((row) => ({ ...row, course: card, applied_at: card.created_at })));
+    const list = settings?.[2];
+    if (list === "editors") return denied();
+    if (list === "applications" || list === "students") {
+      const status = new URL(req.url, "http://localhost").searchParams.get(
+        "status",
+      );
+      const data =
+        list === "applications"
+          ? rows.filter((row) => !status || row.status === status)
+          : rows
+              .filter((row) => row.status === "approved")
+              .map(({ user }) => ({ user, progress: null }));
+      return reply({
+        ...page,
+        [list]: data,
+        total: data.length,
+        total_pages: data.length ? 1 : 0,
+      });
+    }
+    const decision = path.match(
+      /^\/api\/teacher\/applications\/(\d+)\/(approve|reject)$/,
+    );
+    if (decision && req.method === "POST") {
+      const row = rows.find((item) => item.id === Number(decision[1]));
+      if (!row || row.status !== "pending")
+        return reply(
+          { detail: "Application status is already 'rejected'" },
+          400,
+        );
+      row.status = decision[2] === "approve" ? "approved" : "rejected";
+      return reply(row);
+    }
+  }
   if (settings && req.method === "GET") {
     const [, id, list] = settings;
     if (id === "920" && !history) return false;

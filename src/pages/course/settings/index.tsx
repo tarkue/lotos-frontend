@@ -1,83 +1,60 @@
 import { api } from "@/src/shared/api";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
-import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
+import {
+  loadRestrictedPage,
+  sfwr,
+} from "@/src/shared/libs/server-fetch-with-refresh";
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
 import { SettingsNotFound } from "./not-found";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
-import { Course } from "@/src/entity/course";
 import { CourseTeacherList } from "@/src/widgets/course-editor-list";
 import { getFullName } from "@/src/entity/user";
 import { ApplicationList } from "@/src/widgets/application-list";
 import { UserListForDelete } from "@/src/widgets/user-list-for-delete";
-import { PaginatedApplicationsResponseDTO } from "@/src/shared/api/exports";
+import { ApplicationStatus } from "@/src/shared/api/exports";
 
 export async function fetchCourse(slug: string) {
   const cookieStore = await cookies();
 
-  if (!Number.isInteger(Number.parseInt(slug))) {
+  if (!/^[1-9]\d*$/.test(slug) || !Number.isSafeInteger(Number(slug))) {
     return null;
   }
 
-  const courseId = Number.parseInt(slug);
+  const courseId = Number(slug);
   const role = cookieStore.get("role")?.value;
 
   try {
-    return await roleSwitcher(role, {
+    const course = await roleSwitcher(role, {
       teacher: async () => await sfwr(api.teacher.getCourse, courseId),
       admin: async () => await sfwr(api.teacher.getCourse, courseId),
       student: () => null,
       unauthorized: () => null,
     });
+    return course?.id === courseId ? course : null;
   } catch {
     return null;
   }
 }
 
-export async function fetchAllUsersOnCourse(
-  course: Course,
-  search?: string | undefined,
-  page?: string,
-) {
-  return await sfwr(api.teacher.getStudentsFromCourse, course.id, {
-    page: page ? Number.parseInt(page) : undefined,
-    search: search,
-  });
+function pageNumber(value?: string) {
+  return value &&
+    /^[1-9]\d*$/.test(value) &&
+    Number.isSafeInteger(Number(value))
+    ? Number(value)
+    : 1;
 }
 
-export async function fetchAllTeachersOnCourse(
-  course: Course,
-  search?: string | undefined,
-  page?: string,
+async function loadPage<T extends { total_pages: number }>(
+  page: number,
+  read: (page: number) => Promise<T>,
 ) {
-  const res = await sfwr(api.teacher.getEditors, course.id, {
-    page: page ? Number.parseInt(page) : undefined,
-    search,
-  });
-
-  res.editors.map((el) => {
-    el.full_name = getFullName(el.user);
-  });
-
-  return res;
-}
-
-export async function fetchAllApplicationsOfCourse(
-  course: Course,
-  search?: string,
-  page?: string,
-): Promise<PaginatedApplicationsResponseDTO> {
-  const res = await sfwr(api.teacher.getCourseApplications, course.id, {
-    page: page ? Number.parseInt(page) : undefined,
-    search,
-  });
-
-  res.applications.map((el) => {
-    el.user.full_name = getFullName(el.user);
-  });
-
-  return res;
+  const result = await read(page);
+  // The last pending row can disappear after a decision.
+  return result.total_pages > 0 && page > result.total_pages
+    ? read(result.total_pages)
+    : result;
 }
 
 export default async function CourseSettingsPage({
@@ -88,52 +65,90 @@ export default async function CourseSettingsPage({
   searchParams: {
     students_q?: string;
     students_p?: string;
-    applications_q?: string;
     applications_p?: string;
     teachers_q?: string;
     teachers_p?: string;
   };
 }) {
   const { slug } = await params;
-  const {
-    teachers_p,
-    teachers_q,
-    students_p,
-    students_q,
-    applications_p,
-    applications_q,
-  } = searchParams;
+  const { teachers_p, teachers_q, students_p, students_q, applications_p } =
+    searchParams;
 
   const course = await fetchCourse(slug);
   if (!course) return <SettingsNotFound />;
-  const teachers = await fetchAllTeachersOnCourse(
-    course,
-    teachers_q,
-    teachers_p,
+  const applications = await loadRestrictedPage(() =>
+    loadPage(pageNumber(applications_p), (page) =>
+      sfwr(api.teacher.getCourseApplications, course.id, {
+        page,
+        status: ApplicationStatus.PENDING,
+      }),
+    ),
   );
-  const applications = await fetchAllApplicationsOfCourse(
-    course,
-    applications_q,
-    applications_p,
-  );
-  const users = await fetchAllUsersOnCourse(course, students_q, students_p);
+  // Admins can read course details and edit branding without managing enrollment.
+  const teachers =
+    applications &&
+    (await loadRestrictedPage(() =>
+      sfwr(api.teacher.getEditors, course.id, {
+        page: pageNumber(teachers_p),
+        search: teachers_q,
+      }),
+    ));
+  teachers?.editors.forEach((editor) => {
+    editor.full_name = getFullName(editor.user).trim() || editor.user.email;
+  });
+  const users =
+    applications &&
+    (await loadRestrictedPage(() =>
+      loadPage(pageNumber(students_p), (page) =>
+        sfwr(api.teacher.getStudentsFromCourse, course.id, {
+          page,
+          search:
+            typeof students_q === "string"
+              ? students_q.trim() || undefined
+              : undefined,
+        }),
+      ),
+    ));
   return (
     <>
       <TeacherCourseSidebar courseId={course.id} title={course.title} />
       <div className="@container w-full min-w-0 space-y-3 pt-4 text-black">
         <CourseSettings.TabBar courseId={course.id} active="about" />
         <div className="rounded-xl bg-white p-[16px] @max-[8rem]:px-[8px]">
-          <CourseSettings.Form course={course} action={CourseAction.Delete} />
+          {applications ? (
+            <CourseSettings.Form
+              course={course}
+              action={teachers ? CourseAction.Delete : undefined}
+            />
+          ) : (
+            <p>
+              Основные настройки и заявки доступны создателю и редакторам курса.
+            </p>
+          )}
         </div>
       </div>
-      <div className="contents [&_td[colspan]]:text-dark-gray">
-        <CourseTeacherList teachers={teachers} course={course} />
-        <ApplicationList
-          applications={applications.applications}
-          total={applications.total}
-          pageSize={applications.page_size}
-        />
-        <UserListForDelete users={users.students} course={course} />
+      <div className="contents [&_table]:text-dark-gray">
+        {teachers && <CourseTeacherList teachers={teachers} course={course} />}
+        {applications && (
+          <ApplicationList
+            applications={applications.applications.filter(
+              (row) =>
+                row.status === ApplicationStatus.PENDING &&
+                row.course.id === course.id &&
+                Number.isSafeInteger(row.id) &&
+                row.id > 0,
+            )}
+            total={applications.total}
+            pageSize={applications.page_size}
+          />
+        )}
+        {users && (
+          <UserListForDelete
+            {...users}
+            canRemove={!!teachers}
+            course={course}
+          />
+        )}
       </div>
     </>
   );

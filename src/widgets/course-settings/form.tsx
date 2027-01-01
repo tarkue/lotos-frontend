@@ -7,7 +7,12 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 
 import { CourseProps } from "@/src/entity/course";
-import { api } from "@/src/shared/api";
+import { isAxiosError } from "axios";
+import {
+  requiresCourseDraft,
+  useSettingsDraft,
+} from "@/src/entity/course-version";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import { createFieldProps } from "@/src/shared/libs/form-utils";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
@@ -49,9 +54,13 @@ export function CourseSettingsForm(props: Props) {
 }
 
 const schema = z.object({
-  title: z.string().trim().min(1, "Укажите название курса"),
-  description: z.string().nullable().nonoptional(),
-  img_url: z.string(),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Укажите название курса")
+    .max(255, "Не более 255 символов"),
+  description: z.string(),
+  img_url: z.string().max(500, "Ссылка на обложку слишком длинная"),
 });
 
 function SettingsEditor({
@@ -63,10 +72,12 @@ function SettingsEditor({
   const router = useRouter();
   const [saved, setSaved] = useState({
     title: course.title,
-    description: course.description,
+    description: course.description ?? "",
     img_url: course.img_url || "",
   });
   const cache = useQueryClient();
+  const version = useSettingsDraft(course.id, userId);
+  const [warning, setWarning] = useState("");
   const key = ["course-settings-input", userId, course.id];
   // Browser history can unmount the form without a click. Keep the draft
   // in this login's query cache, never in the URL or persistent storage.
@@ -84,34 +95,77 @@ function SettingsEditor({
     values.img_url !== saved.img_url;
   const form = useAppForm({
     defaultValues: draft ?? saved,
-    onSubmitMeta: { destination: "" },
+    onSubmitMeta: { destination: "", toDraft: false },
     validators: { onMount: schema, onChange: schema },
     listeners: {
       onChange: ({ formApi }) => {
+        version.clear();
+        setWarning("");
         const { values } = formApi.state;
         cache.setQueryData(key, changed(values) ? values : null);
       },
     },
     onSubmit: async ({ value, meta, formApi }) => {
       try {
-        const next = { ...value, title: value.title.trim() };
+        const next = schema.parse(value);
         const submitted = cache.getQueryData(key);
-        await api.teacher.updateCourse(course.id, next);
+        const changes = {
+          ...(next.title !== saved.title && { title: next.title }),
+          ...(next.description !== saved.description && {
+            description: next.description,
+          }),
+          ...(next.img_url !== saved.img_url && { img_url: next.img_url }),
+        };
+        if (meta.toDraft) {
+          const failure = await version.save(() => changes);
+          if (failure) {
+            setWarning(failure);
+            return;
+          }
+        } else {
+          const updated = await api.teacher.updateCourse(course.id, changes);
+          if (updated?.id != null && updated.id !== course.id)
+            throw new Error();
+          if (updated?.id === course.id) {
+            next.title = updated.title;
+            next.description = updated.description ?? "";
+            next.img_url = updated.img_url ?? "";
+          }
+        }
         // A new visit can already have its own edits while the PUT is pending.
         if (cache.getQueryData(key) === submitted)
           cache.setQueryData(key, null);
         if (!element.current?.isConnected) return;
+        if (meta.toDraft) {
+          formApi.reset(saved);
+          setWarning("");
+          toast({ title: "Черновик сохранён", variant: "success" });
+          router.push("/catalog/courses/" + course.id + "?version=draft");
+          return;
+        }
+        setWarning("");
+        version.clear();
         setSaved(next);
         formApi.reset(next);
         if (meta.destination) router.push(meta.destination);
+        else router.refresh();
         toast({
           title: "Изменения применены",
           variant: "success",
         });
-      } catch {
+      } catch (error) {
+        if (requiresCourseDraft(error)) {
+          setWarning(await version.prepare());
+          return;
+        }
         toast({
-          title: "Некорректные данные",
-          description: "Попробуйте ввести данные заново.",
+          title:
+            isAxiosError(error) && error.response?.status === 400
+              ? "Некорректные данные"
+              : getApiErrorMessage(
+                  error,
+                  "Не удалось сохранить настройки курса.",
+                ),
           variant: "warning",
         });
       }
@@ -139,7 +193,7 @@ function SettingsEditor({
           }}
           onSave={() => {
             dismiss();
-            void form.handleSubmit({ destination: leave.href });
+            void form.handleSubmit({ destination: leave.href, toDraft: false });
           }}
         />
       )}
@@ -188,10 +242,27 @@ function SettingsEditor({
             )}
           />
         </fieldset>
+        {warning && (
+          <p role="alert" className="text-dark-gray">
+            {warning}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
+          {version.ready && (
+            <Button
+              type="button"
+              className="h-auto whitespace-normal py-2"
+              disabled={busy || !canSave}
+              onClick={() =>
+                form.handleSubmit({ destination: "", toDraft: true })
+              }
+            >
+              Сохранить в черновик
+            </Button>
+          )}
           <form.AppForm>
             <form.Button
-              disabled={busy}
+              disabled={busy || !dirty || !canSave || version.ready}
               type="submit"
               className="w-fit @max-[8rem]:w-full @max-[8rem]:px-[12px]"
             >

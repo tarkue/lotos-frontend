@@ -3,20 +3,17 @@ import { CourseProps } from "@/src/entity/course";
 import { getFullName } from "@/src/entity/user";
 import { QuerySearch } from "@/src/features/search";
 import { generateDeleteFromCourse } from "@/src/features/user-action";
-import { UserResponseDTO } from "@/src/shared/api/dto/auth.dto";
-import { CourseProgressResponseDTO } from "@/src/shared/api/exports";
+import { QueryPagination } from "@/src/features/pagination";
+import type { EnrolledStudentsListResponse } from "@/src/shared/api/exports";
 import { TableBuilder } from "@/src/shared/ui/table";
 import { Typography } from "@/src/shared/ui/typography";
 
 export const UserListForDelete = ({
-  users,
+  students: users,
+  total_pages,
+  canRemove,
   course,
-}: {
-  users: {
-    user: UserResponseDTO;
-    progress: CourseProgressResponseDTO;
-  }[];
-} & CourseProps) => {
+}: EnrolledStudentsListResponse & { canRemove: boolean } & CourseProps) => {
   const DeleteUserAction = generateDeleteFromCourse(course);
 
   const ActionWrapper: React.FC<{ row: (typeof users)[0] }> = ({ row }) => {
@@ -47,16 +44,22 @@ export const UserListForDelete = ({
             header: "Пользователь",
             cell: (value, row) => {
               const r = row as (typeof users)[0];
-              return getFullName(r.user);
+              return (
+                getFullName(r.user).trim() ||
+                r.user.email ||
+                `Студент №${r.user.id}`
+              );
             },
           },
           {
             key: "user.group_name",
+            cell: (_, { user }) => user.group_name?.trim() || "—",
             header: "Группа",
           },
         ]}
-        action={ActionWrapper}
+        action={canRemove ? ActionWrapper : undefined}
       />
+      <QueryPagination alias="students_p" total={total_pages} />
     </div>
   );
 };

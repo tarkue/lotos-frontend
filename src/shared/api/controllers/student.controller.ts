@@ -29,6 +29,7 @@ import {
 } from "../dto/student.dto";
 import {
   CourseApplicationResponseDTO,
+  PaginatedApplicationsResponseDTO,
   HomeworkStudentItemResponseDTO,
   HomeworkSubmissionResponseDTO,
 } from "../dto/teacher.dto";
@@ -114,7 +115,7 @@ export class StudentClient extends BaseClient {
   }
 
   // Applications
-  async getMyApplications(): Promise<CourseApplicationResponseDTO[]> {
+  async getMyApplications(): Promise<PaginatedApplicationsResponseDTO> {
     return await this.get("/students/applications");
   }
 

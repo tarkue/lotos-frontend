@@ -1,30 +1,16 @@
 "use client";
-import { UserProps } from "@/src/entity/user";
+import { getFullName } from "@/src/entity/user";
 import { ApplicationAction } from "@/src/features/application-action";
 import { QueryPagination } from "@/src/features/pagination";
-import { QuerySearch } from "@/src/features/search";
+import { Input } from "@/src/shared/ui/input";
+import { useState } from "react";
 import { CourseApplicationResponseDTO } from "@/src/shared/api/dto/teacher.dto";
 import { TableBuilder } from "@/src/shared/ui/table";
 import { Typography } from "@/src/shared/ui/typography";
 
-const generateApplicationActions = (
-  applications: CourseApplicationResponseDTO[],
-) => {
-  const ApplicationActions: React.FC<UserProps> = ({ user }) => {
-    const application = applications.find((el) => el.user.id === user.id);
-
-    if (application === undefined) {
-      return <></>;
-    }
-    return (
-      <div className="flex gap-2">
-        <ApplicationAction.Approve application={application} />
-        <ApplicationAction.Reject application={application} />
-      </div>
-    );
-  };
-  return ApplicationActions;
-};
+function ActionWrapper({ row }: { row: CourseApplicationResponseDTO }) {
+  return <ApplicationAction key={row.id} id={row.id} />;
+}
 
 export const ApplicationList = ({
   applications,
@@ -37,12 +23,14 @@ export const ApplicationList = ({
 }) => {
   const totalPages = Math.ceil(total / pageSize);
 
-  const ActionWrapper: React.FC<{ row: CourseApplicationResponseDTO }> = ({
-    row,
-  }) => {
-    const Actions = generateApplicationActions(applications);
-    return <Actions user={row.user} />;
-  };
+  // The API supports status and pagination only.
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const visible = applications.filter(({ user }) =>
+    [getFullName(user), user.email, user.group_name].some((value) =>
+      value?.toLowerCase().includes(query),
+    ),
+  );
 
   return (
     <div className="w-full flex flex-col gap-3">
@@ -52,20 +40,31 @@ export const ApplicationList = ({
             Заявки на курс
           </Typography.Title>
           <Typography.Body className="text-light-gray">
-            Все люди, подавшие заявку
+            Ожидают решения
           </Typography.Body>
         </div>
-        <QuerySearch alias="applications_q" />
+        <div className="w-full max-w-[280px]">
+          <Input
+            type="search"
+            aria-label="Поиск заявок на странице"
+            placeholder="Найти на странице"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+          />
+        </div>
       </div>
       <TableBuilder
-        data={applications}
+        data={visible}
         columns={[
           {
-            key: "user.full_name",
+            key: "user",
+            cell: (_, { user }) =>
+              getFullName(user).trim() || user.email || `Студент №${user.id}`,
             header: "Студент",
           },
           {
             key: "user.group_name",
+            cell: (_, { user }) => user.group_name?.trim() || "—",
             header: "Группа",
           },
           {
@@ -81,7 +80,9 @@ export const ApplicationList = ({
         ]}
         action={ActionWrapper}
       />
-      {totalPages > 1 && <QueryPagination total={totalPages} />}
+      {totalPages > 1 && (
+        <QueryPagination alias="applications_p" total={totalPages} />
+      )}
     </div>
   );
 };

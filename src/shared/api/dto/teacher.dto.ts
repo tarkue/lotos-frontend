@@ -181,7 +181,7 @@ export interface EnrolledStudentsListResponse {
   total_pages: number;
   students: {
     user: UserResponseDTO;
-    progress: CourseProgressResponseDTO;
+    progress: CourseProgressResponseDTO | null;
   }[];
 }
 
