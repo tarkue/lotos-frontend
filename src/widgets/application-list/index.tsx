@@ -29,12 +29,10 @@ const generateApplicationActions = (
 export const ApplicationList = ({
   applications,
   total,
-  page,
   pageSize,
 }: {
   applications: CourseApplicationResponseDTO[];
   total: number;
-  page: number;
   pageSize: number;
 }) => {
   const totalPages = Math.ceil(total / pageSize);
@@ -47,8 +45,8 @@ export const ApplicationList = ({
   };
 
   return (
-    <div className="w-full flex flex-col gap-6">
-      <div className="flex justify-between w-full items-center">
+    <div className="w-full flex flex-col gap-3">
+      <div className="flex flex-col gap-3 md:flex-row md:justify-between w-full md:items-center">
         <div className="flex flex-col gap-1 w-full">
           <Typography.Title className="text-dark-gray">
             Заявки на курс

@@ -31,21 +31,24 @@ async function returnFromSettings(page: Page) {
 const sectionButton = (page: Page) =>
   page.getByRole("button", { name: "Разделы курса, Настройки курса" });
 async function showCourseMenu(page: Page) {
+  if (page.viewportSize()!.width >= 985) return;
+  const button = page.getByRole("button", { name: /^Разделы курса,/ });
+  await expect(button.or(courseLink(page))).toBeVisible();
   if (
-    page.viewportSize()!.width < 985 &&
-    new URL(page.url()).pathname === path
-  ) {
-    const button = sectionButton(page);
-    await expect(button).toBeVisible();
-    if ((await button.getAttribute("aria-expanded")) === "false")
-      await button.click();
-  }
+    (await button.isVisible()) &&
+    (await button.getAttribute("aria-expanded")) === "false"
+  )
+    await button.click();
 }
 async function openFromSettings(page: Page) {
   await page.goto("/api/theme-demo");
   await showCourseMenu(page);
   await page.getByRole("link", { name: "Настройки курса" }).click();
-  await page.getByRole("link", { name: /Оформление курса/ }).click();
+  await expect(page.getByRole("link", { name: "Основные" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByRole("link", { name: "Оформление" }).click();
   await expect(page.getByLabel("Основной", { exact: true })).toHaveValue(
     "#1D4ED8",
   );
@@ -80,8 +83,8 @@ test("Контраст, логотип, публикация и сброс", asy
   await expect(primary).toHaveValue("#1D4ED8");
   await expect(button).toBeDisabled();
   await primary.fill("#FFFFFF");
-  await expect(page.getByText(/Контраст с фоном/)).toBeVisible();
-  await expect(button).toBeDisabled();
+  await expect(page.getByText(/Контраст с фоном/)).toHaveCount(0);
+  await expect(button).toBeEnabled();
   await primary.fill("#124578");
   await showCourseMenu(page);
   await courseLink(page).click();
@@ -413,9 +416,14 @@ test("Неизвестный курс не предлагает создание
 test("Из каталога в настройки и обратно через меню курса", async ({ page }) => {
   await page.goto("/api/theme-demo?start=catalog");
   await page.getByRole("link", { name: /Основы композиции/ }).click();
+  await showCourseMenu(page);
   const settings = page.getByRole("link", { name: "Настройки курса" });
   await settings.click();
-  await page.getByRole("link", { name: /Оформление курса/ }).click();
+  await expect(page.getByRole("link", { name: "Основные" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByRole("link", { name: "Оформление" }).click();
   await expect(page).toHaveURL(new RegExp(path + "$"));
   await showCourseMenu(page);
   await expect(settings).toHaveAttribute("aria-current", "page");
@@ -443,19 +451,19 @@ test("Неверный цвет не сдвигает поле, подсказк
     primary.evaluate((input) => input.getBoundingClientRect().top + scrollY);
   const before = await position();
   await primary.selectText();
-  await primary.pressSequentially("#777777");
-  await expect(primary).toHaveAccessibleDescription(/4,47.*4,5/);
+  await primary.pressSequentially("#77777");
+  await expect(primary).toHaveAccessibleDescription(/HEX/);
   expect(await position()).toBe(before);
   await expect(primary).toBeFocused();
   await expect(primary).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText(/Контраст с фоном/)).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(/Введите HEX/)).toBeInViewport({ ratio: 1 });
   await expect(page.getByText("Исходные цвета")).toBeVisible();
   await primary.fill("#767676");
   await expect(page.getByText("Предпросмотр")).toBeVisible();
   expect(await position()).toBe(before);
 });
 
-test("Контраст по границе API и читаемое превью при ошибке", async ({
+test("Палитра автоматически подбирает контраст и сохраняет цвета превью", async ({
   page,
 }) => {
   await page.goto("/api/theme-demo");
@@ -466,17 +474,21 @@ test("Контраст по границе API и читаемое превью 
   for (const name of ["Основной", "Акцент"]) {
     const field = page.getByRole("textbox", { name, exact: true });
     await field.fill("#777777");
-    await expect(field).toHaveAccessibleDescription(/4,47.*4,5/);
-    await expect(button).toBeDisabled();
-    await expect(heading).not.toHaveCSS("color", "rgb(119, 119, 119)");
-    await field.fill("#767676");
+    await field.blur();
+    await expect(field).toHaveValue("#767676");
     await expect(button).toBeEnabled();
   }
-  await page.getByLabel("Фон", { exact: true }).fill("#767676");
-  await expect(button).toBeDisabled();
-  await expect(heading).not.toHaveCSS("color", "rgb(118, 118, 118)");
-  await page.getByLabel("Фон", { exact: true }).fill("#000000");
-  await expect(button).toBeEnabled();
+  await expect(heading).toHaveCSS("color", "rgb(118, 118, 118)");
+  const request = page.waitForRequest(
+    (r) => r.method() === "PUT" && r.url().endsWith("/919/theme"),
+  );
+  await button.click();
+  expect((await request).postDataJSON().palette).toEqual({
+    primary: "#767676",
+    accent: "#767676",
+    background: "#FFFFFF",
+  });
+  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
   await page.getByLabel("Акцент", { exact: true }).fill("#12");
   await expect(
     page.getByLabel("Акцент", { exact: true }),
@@ -823,19 +835,50 @@ test("Поздние ответы не закрывают список и не �
   await expect(field).toBeInViewport({ ratio: 1 });
 });
 
-test("При изменении фона видна причина недостаточного контраста акцента", async ({
+test("Изменение фона корректирует оба оттенка без потери исходного выбора", async ({
   page,
 }) => {
   await page.goto("/api/theme-demo");
-  await page.getByLabel("Основной", { exact: true }).fill("#000000");
   const background = page.getByLabel("Фон", { exact: true });
-  await background.focus();
-  await background.evaluate((el) => el.scrollIntoView({ block: "end" }));
-  await background.selectText();
-  await background.pressSequentially("#AAAAAA");
-  await expect(background).toHaveAccessibleDescription(/Контраст с фоном/);
-  await expect(background).toBeInViewport({ ratio: 1 });
-  await expect(page.getByText(/Контраст с фоном/)).toBeInViewport({ ratio: 1 });
+  await background.fill("#000000");
+  for (const name of ["Основной", "Акцент"]) {
+    const field = page.getByLabel(name, { exact: true });
+    const rgb = (await field.inputValue())
+      .slice(1)
+      .match(/../g)!
+      .map((v) => parseInt(v, 16) / 255);
+    const luminance = rgb.reduce(
+      (sum, c, i) =>
+        sum +
+        [0.2126, 0.7152, 0.0722][i] *
+          (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4),
+      0,
+    );
+    expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(4.5);
+  }
+  await expect(page.getByText(/Контраст с фоном/)).toHaveCount(0);
+  await background.fill("#FFFFFF");
+  await expect(page.getByRole("button", { name: save })).toBeDisabled();
+});
+
+test("Вкладки настроек, проверка названия и защита черновика", async ({
+  page,
+}) => {
+  await page.goto("/api/theme-demo");
+  const tabs = page.getByRole("navigation", { name: "Разделы настроек" });
+  const about = tabs.getByRole("link", { name: "Основные" });
+  const theme = tabs.getByRole("link", { name: "Оформление" });
+  await expect(theme).toHaveAttribute("aria-current", "page");
+  await about.click();
+  await expect(about).toHaveAttribute("aria-current", "page");
+  await page.getByRole("textbox", { name: "Название курса" }).fill("   ");
+  await expect(page.getByText("Укажите название курса")).toBeVisible();
+  await theme.click();
+  await page.getByLabel("Основной", { exact: true }).fill("#FFFFFF");
+  await about.click();
+  await page.getByRole("alertdialog").getByText("Отмена").click();
+  await expect(about).toBeFocused();
+  await expect(theme).toHaveAttribute("aria-current", "page");
 });
 
 test("Загрузка из закрытой формы не публикует логотип поверх новой темы", async ({
@@ -947,7 +990,7 @@ test("Обратный Tab к цветам не скрывает поле за �
   }
 });
 
-test("Возврат из версий сохраняет публикацию и требует новой проверки черновика", async ({
+test("Возврат из основных настроек сохраняет публикацию и требует новой проверки черновика", async ({
   page,
 }) => {
   await page.goto("/api/theme-demo");
@@ -955,9 +998,8 @@ test("Возврат из версий сохраняет публикацию �
   const check = page.getByRole("button", { name: "Проверить черновик" });
   await check.click();
   await expect(page.getByText(/редакция 3/)).toBeVisible();
-  await showCourseMenu(page);
-  await page.getByRole("link", { name: "Версии курса" }).click();
-  await expect(page).toHaveURL(/catalog\/versions\/919$/);
+  await page.getByRole("link", { name: "Основные" }).click();
+  await expect(page).toHaveURL(/settings\/about$/);
   const changed = await page.request.post(
     "/api/courses/919/versions/12/restore-theme",
     {
@@ -1006,24 +1048,22 @@ test("Компактное меню редактора открывается, �
     await expect(
       page.getByRole("textbox", { name: "Название курса" }),
     ).toHaveValue("Основы композиции");
-    await expect(toggle).toHaveCount(0);
+    await showCourseMenu(page);
     await expect(active).toHaveAttribute("aria-current", "page");
   }
 });
 
 test("Меню разделов сохраняет клавиатурный фокус на границе 985 пикселей", async ({
   page,
-}, info) => {
+}) => {
   const resize = (width: number) =>
     page.setViewportSize({ width, height: 760 });
   await resize(985);
   await page.goto("/api/theme-demo");
-  const neighbor = info.project.name === "desktop";
-  if (neighbor) await page.goto("/catalog/versions/919");
-  const current = neighbor ? "Версии курса" : "Настройки курса";
-  const versions = page.getByRole("link", { name: "Версии курса" });
-  await page.getByRole("link", { name: "Банк вопросов" }).press("Tab");
-  await expect(versions).toBeFocused();
+  const current = "Настройки курса";
+  const bank = page.getByRole("link", { name: "Банк вопросов" });
+  await page.getByRole("link", { name: "Журнал курса" }).press("Tab");
+  await expect(bank).toBeFocused();
   const toggle = page.getByRole("button", {
     name: "Разделы курса, " + current,
   });
@@ -1033,22 +1073,21 @@ test("Меню разделов сохраняет клавиатурный фо
     await expect(toggle).toBeInViewport({ ratio: 1 });
     if (open) {
       await page.keyboard.press("Enter");
-      await expect(versions).toBeVisible();
+      await expect(bank).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(toggle).toBeFocused();
     }
     await resize(985);
-    await expect(versions).toBeFocused();
-    await expect(versions).toBeInViewport({ ratio: 1 });
+    await expect(bank).toBeFocused();
+    await expect(bank).toBeInViewport({ ratio: 1 });
   }
-  if (neighbor) return;
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/catalog\/versions\/919$/);
+  await expect(page).toHaveURL(/\/catalog\/bank\/919$/);
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(path + "$"));
 
   const input = page.getByRole("textbox", { name: "Основной", exact: true });
-  await versions.focus();
+  await bank.focus();
   await resize(768);
   await expect(toggle).toBeFocused();
   await input.focus();
@@ -1062,7 +1101,7 @@ test("Меню разделов сохраняет клавиатурный фо
 
   await input.fill("#124578");
   await resize(985);
-  await versions.click();
+  await bank.click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await resize(768);
   await page.keyboard.press("Escape");

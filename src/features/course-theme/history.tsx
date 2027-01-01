@@ -93,7 +93,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   return (
     <section
       aria-labelledby="history-title"
-      className="space-y-3 rounded-2xl bg-white p-[16px] sm:p-6"
+      className="space-y-3 rounded-xl bg-white p-[16px]"
     >
       <Typography.Subtitle component="h2" id="history-title">
         История оформления
@@ -119,7 +119,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
         <p>Пока нет опубликованных версий.</p>
       ) : (
         <>
-          <p className="text-sm text-dark-gray">
+          <p className="text-[length:1rem] text-dark-gray">
             Восстановите тему из версии курса в черновик. Учеников это не
             затронет.
           </p>
@@ -159,7 +159,8 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                   // Leave room for the fixed header and a two-line control.
                   menuList: (base) => ({
                     ...base,
-                    maxHeight: "min(24rem, 100dvh - var(--header-height) - 5rem)",
+                    maxHeight:
+                      "min(24rem, 100dvh - var(--header-height) - 5rem)",
                   }),
                   singleValue: (base) => ({ ...base, whiteSpace: "normal" }),
                   option: (base) => ({
@@ -176,7 +177,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
                 }
               />
               {selected?.message && (
-                <p className="text-sm text-dark-gray [overflow-wrap:anywhere]">
+                <p className="text-[length:1rem] text-dark-gray [overflow-wrap:anywhere]">
                   {selected.message}
                 </p>
               )}

@@ -25,7 +25,7 @@ export const CourseTeacherList = ({
   }) => <DeleteEditorAction user={row.user} />;
 
   return (
-    <div className="w-full flex flex-col gap-6">
+    <div className="w-full flex flex-col gap-3">
       <div className="flex flex-col gap-3 md:flex-row md:justify-between w-full md:items-center">
         <div className="flex flex-col gap-1 w-full">
           <Typography.Title className="text-dark-gray">

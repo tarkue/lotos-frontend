@@ -38,14 +38,17 @@ export const CourseSettingsForm = ({
     },
     validators: {
       onChange: z.object({
-        title: z.string({ error: "Курс не может быть без названия" }),
+        title: z.string().trim().min(1, "Укажите название курса"),
         description: z.string().nullable().nonoptional(),
         img_url: z.string(),
       }),
     },
     onSubmit: async ({ value }) => {
       try {
-        await api.teacher.updateCourse(course.id, value);
+        await api.teacher.updateCourse(course.id, {
+          ...value,
+          title: value.title.trim(),
+        });
         toast({
           title: "Изменения применены",
           variant: "success",
@@ -64,7 +67,7 @@ export const CourseSettingsForm = ({
 
   return (
     <form
-      className="@container flex flex-col gap-4 w-full"
+      className="@container flex flex-col gap-3 w-full"
       onSubmit={async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -72,7 +75,7 @@ export const CourseSettingsForm = ({
       }}
     >
       <div className="flex flex-col gap-3 w-full">
-        <div className="flex flex-col gap-2 w-full">
+        <div className="flex flex-col gap-2 w-full [&_.text-sm]:text-[length:1rem] [overflow-wrap:anywhere] [&_[role=button]]:gap-0 [&_[role=button]]:py-1 [&_[role=button]>span]:py-1">
           <Typography.Body bold className="text-dark-gray select-none">
             Изображение курса
           </Typography.Body>
@@ -100,7 +103,7 @@ export const CourseSettingsForm = ({
           )}
         />
       </div>
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-2">
         <form.AppForm>
           <form.Button
             disabled={isUploading}

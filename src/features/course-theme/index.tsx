@@ -19,7 +19,7 @@ import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { UnsavedChangesDialog, useModals } from "@/src/shared/ui/modal";
 import { themeApi, logoUrl, type Theme } from "./api";
-import { keys, colorError, type Palette } from "./palette";
+import { keys, paletteSchema, readablePalette, type Palette } from "./palette";
 import { ThemePreview } from "./preview";
 import { ThemeHistory } from "./history";
 import styles from "./editor.module.css";
@@ -89,7 +89,7 @@ export function ThemeWorkspace(props: WorkspaceProps) {
     <div
       className={
         styles.editor +
-        " @container space-y-4 hyphens-auto [overflow-wrap:anywhere]"
+        " @container space-y-3 hyphens-auto [overflow-wrap:anywhere]"
       }
     >
       <Editor {...props} theme={theme.data} />
@@ -209,7 +209,8 @@ function Editor({
   const [leave, setLeave] = useState<HTMLAnchorElement | null>(null);
   const logo = file ? local : remove ? null : logoUrl(theme);
   const dirty = !!draft.input;
-  const validColors = !keys.some((key) => colorError(palette, key));
+  const validColors = paletteSchema.safeParse(palette).success;
+  const preview = validColors ? readablePalette(palette) : theme.palette;
   const valid = validColors && !logoError;
   useEffect(() => {
     if (!logoError || busy) return;
@@ -353,7 +354,9 @@ function Editor({
       // Uploading a file and publishing it are separate operations. Never
       // publish from a view the user left while the file was uploading.
       if (!saveButton.current?.isConnected) return;
-      const result = await save.mutateAsync(reset ? null : { palette, logo });
+      const result = await save.mutateAsync(
+        reset ? null : { palette: preview, logo },
+      );
       // A return through browser history can already have produced a newer draft.
       if (cache.getQueryData(draft.key) === submitted) draft.update(null);
       if (!saveButton.current?.isConnected) {
@@ -404,17 +407,17 @@ function Editor({
       )}
       <fieldset
         disabled={busy}
-        className="min-w-0 space-y-5 rounded-2xl bg-white p-[16px] sm:p-6 @max-[8rem]:px-[8px]"
+        className="min-w-0 space-y-3 rounded-xl bg-white p-[16px] sm:px-6 @max-[8rem]:px-[8px]"
       >
         <ThemePreview
           title={title}
           logo={logo}
           caption={validColors ? undefined : "Исходные цвета"}
-          palette={validColors ? palette : theme.palette}
+          palette={preview}
         />
         <ThemeColors
           palette={palette}
-          fallback={theme.palette}
+          preview={preview}
           onChange={(next) => {
             clear();
             draft.update({ palette: next, file, remove });
@@ -424,11 +427,12 @@ function Editor({
           <Typography.Subtitle id="logo-title" component="h2">
             Логотип курса
           </Typography.Subtitle>
-          <p className="text-sm text-dark-gray">
+          <p className="text-[length:1rem] text-dark-gray">
             После сохранения логотип будет виден всем.
           </p>
           <UploadFile
             ref={picker}
+            className="gap-0 py-1 [&>span]:py-1 [&>span]:text-[length:1rem]"
             aria-label="Выбрать логотип"
             multiple={false}
             disabled={busy}
@@ -442,13 +446,15 @@ function Editor({
             <p
               ref={logoAlert}
               role="alert"
-              className="scroll-mb-4 text-sm text-red"
+              className="scroll-mb-4 text-[length:1rem] text-red"
             >
               {logoError}
             </p>
           )}
           {file && (
-            <p className="text-sm [overflow-wrap:anywhere]">{file.name}</p>
+            <p className="text-[length:1rem] [overflow-wrap:anywhere]">
+              {file.name}
+            </p>
           )}
           {(file || logo || remove || logoError) && (
             <Button
@@ -468,7 +474,7 @@ function Editor({
           )}
         </section>
         <div className="space-y-3">
-          <p className="text-sm text-dark-gray">
+          <p className="text-[length:1rem] text-dark-gray">
             Ученики увидят изменения сразу. При публикации черновика его тема
             заменит текущую.
           </p>

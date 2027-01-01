@@ -14,6 +14,7 @@ import {
 import { Header } from "@/src/widgets/header";
 import { CourseNavigation } from "@/src/widgets/course";
 import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
+import { CourseSettings } from "@/src/widgets/course-settings";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import styles from "./CourseTheme.module.css";
@@ -77,13 +78,8 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
                 </Typography.Subtitle>
                 <CourseNavigation courseId={919} pathname={path} />
               </SidebarPortal>
-              <Container
-                component="main"
-                className="flex-col gap-4 pb-6 pt-5 md:pt-9"
-              >
-                <Typography.Heading className="hyphens-auto [overflow-wrap:anywhere] max-sm:text-2xl max-sm:leading-normal sm:text-3xl sm:leading-9">
-                  Оформление курса
-                </Typography.Heading>
+              <Container component="main" className="flex-col gap-3 pb-6 pt-4">
+                <CourseSettings.TabBar courseId={919} active="theme" />
                 {children}
               </Container>
             </SidebarProvider>
@@ -209,17 +205,18 @@ export const InvalidLogo: Story = {
     ).toBeDisabled();
   },
 };
-export const ContrastError: Story = {
+export const AutomaticContrast: Story = {
   ...Editor,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const field = await canvas.findByRole("textbox", { name: "Основной" });
     await userEvent.clear(field);
     await userEvent.type(field, "#777777");
-    await expect(field).toHaveAccessibleDescription(/4,47/);
+    await userEvent.tab();
+    await expect(field).toHaveValue("#767676");
     await expect(
       canvas.getByRole("button", { name: "Сохранить оформление" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
   },
 };
 export const Reset: Story = {

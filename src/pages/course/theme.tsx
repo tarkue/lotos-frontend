@@ -1,7 +1,7 @@
 import { fetchCourse } from "./settings";
 import { ThemeEditor } from "@/src/features/course-theme";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
-import { Typography } from "@/src/shared/ui/typography";
+import { CourseSettings } from "@/src/widgets/course-settings";
 import { SettingsNotFound } from "./settings/not-found";
 
 export default async function ThemePage({ slug }: { slug: string }) {
@@ -10,11 +10,9 @@ export default async function ThemePage({ slug }: { slug: string }) {
   const course = await fetchCourse(slug);
   if (!course) return <SettingsNotFound />;
   return (
-    <div className="w-full min-w-0 space-y-4 pt-5 md:pt-9 text-black">
+    <div className="w-full min-w-0 space-y-3 pt-4 text-black">
       <TeacherCourseSidebar courseId={course.id} title={course.title} />
-      <Typography.Heading className="hyphens-auto [overflow-wrap:anywhere] max-sm:text-2xl max-sm:leading-normal sm:text-3xl sm:leading-9">
-        Оформление курса
-      </Typography.Heading>
+      <CourseSettings.TabBar courseId={course.id} active="theme" />
       <ThemeEditor key={course.id} id={course.id} title={course.title} />
     </div>
   );

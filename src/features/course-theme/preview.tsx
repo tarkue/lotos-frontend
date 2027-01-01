@@ -7,7 +7,7 @@ function Logo({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
   if (failed)
     return (
-      <span role="status" className="text-sm">
+      <span role="status" className="text-[length:1rem]">
         Логотип недоступен
       </span>
     );
@@ -37,7 +37,7 @@ export function ThemePreview({
 }) {
   return (
     <div
-      className="flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-l-[6px] border-base-border p-[16px] hyphens-auto [overflow-wrap:anywhere] sm:p-5"
+      className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-l-[6px] border-base-border p-[12px] hyphens-auto [overflow-wrap:anywhere]"
       style={{
         backgroundColor: palette.background,
         borderLeftColor: palette.accent,
@@ -46,7 +46,7 @@ export function ThemePreview({
     >
       {logo && <Logo key={logo} src={logo} />}
       <div className="@container min-w-0 flex-1 basis-36">
-        <span className="text-sm">
+        <span className="text-[length:1rem]">
           {caption ?? (
             <>
               <span className="@max-[8rem]:hidden">Предпросмотр</span>

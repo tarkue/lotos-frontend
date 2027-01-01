@@ -1,10 +1,7 @@
 import { CourseSettingsForm } from "./form";
-import { CourseSettingsTabBarWrapper } from "./tab-bar-wrapper";
+import { CourseSettingsTabBar } from "./tab-bar";
 
-export const CourseSettings = Object.assign(
-  {},
-  {
-    Form: CourseSettingsForm,
-    TabBarWrapper: CourseSettingsTabBarWrapper,
-  }
-);
+export const CourseSettings = {
+  Form: CourseSettingsForm,
+  TabBar: CourseSettingsTabBar,
+};

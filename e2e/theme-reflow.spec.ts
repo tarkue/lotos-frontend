@@ -39,11 +39,17 @@ for (const standard of [16, 32]) {
       expect.soft(width.scroll).toBe(width.client);
     };
     await page.goto("/catalog/courses/919/settings/about");
-    const link = page.getByRole("link", { name: "Оформление курса →" });
+    const link = page.getByRole("link", { name: "Оформление" });
     await expect(link).toBeVisible();
+    // Wait for the course sidebar to mount before measuring keyboard focus.
+    await expect(
+      page
+        .getByRole("button", { name: /^Разделы курса,/ })
+        .or(page.getByRole("link", { name: "Настройки курса", exact: true })),
+    ).toBeVisible();
     await checkPage();
     await page
-      .getByRole("link", { name: "Настройки курса", exact: true })
+      .getByRole("link", { name: "Основные", exact: true })
       .press("Tab");
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS("font-size", standard + "px");
@@ -58,8 +64,8 @@ for (const standard of [16, 32]) {
       const ring =
         parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
       return {
-        textAndArrow:
-          el.textContent?.trimEnd().endsWith("→") &&
+        textFits:
+          !el.textContent?.includes("→") &&
           Array.from(range.getClientRects()).every(
             (r) =>
               r.left >= card.left &&
@@ -75,7 +81,7 @@ for (const standard of [16, 32]) {
           bounds.bottom + ring <= window.innerHeight,
       };
     });
-    expect.soft(lines).toEqual({ textAndArrow: true, ring: true });
+    expect.soft(lines).toEqual({ textFits: true, ring: true });
     const labels = page
       .locator("form label")
       .filter({ hasText: /Название курса|Описание курса/ });

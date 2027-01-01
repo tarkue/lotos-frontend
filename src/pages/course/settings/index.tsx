@@ -1,13 +1,10 @@
-import Link from "next/link";
 import { api } from "@/src/shared/api";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
 import { sfwr } from "@/src/shared/libs/server-fetch-with-refresh";
-import { Typography } from "@/src/shared/ui/typography";
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
 import { SettingsNotFound } from "./not-found";
-import { SidebarPortal } from "@/src/shared/ui/sidebar";
-import { TeacherCourseActions } from "@/src/widgets/course";
+import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
 import { Course } from "@/src/entity/course";
 import { CourseTeacherList } from "@/src/widgets/course-editor-list";
@@ -122,29 +119,11 @@ export default async function CourseSettingsPage({
   const users = await fetchAllUsersOnCourse(course, students_q, students_p);
   return (
     <>
-      <SidebarPortal>
-        <div className="flex flex-col gap-1 px-3">
-          <Typography.Caption className="text-light-gray">
-            КУРС
-          </Typography.Caption>
-          <Typography.Subtitle className="text-black">
-            {course.title}
-          </Typography.Subtitle>
-        </div>
-        <TeacherCourseActions course={course} />
-      </SidebarPortal>
-      <div className="flex flex-col gap-9 w-full mt-9">
-        <div className="@container flex flex-col gap-4 w-full">
-          <Typography.Heading className="w-full">Настройки</Typography.Heading>
-          <div className="w-full min-h-full flex flex-col bg-white p-6 max-sm:px-[16px] @max-[8rem]:px-[8px] rounded-2xl">
-            <Link
-              className="mb-4 w-fit max-w-full scroll-mt-[calc(var(--header-height)+8px)] rounded py-3 [overflow-wrap:anywhere] @max-[8rem]:tracking-tight text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
-              href={`/catalog/courses/${course.id}/settings/theme`}
-            >
-              Оформление курса →
-            </Link>
-            <CourseSettings.Form course={course} action={CourseAction.Delete} />
-          </div>
+      <TeacherCourseSidebar courseId={course.id} title={course.title} />
+      <div className="@container w-full min-w-0 space-y-3 pt-4 text-black">
+        <CourseSettings.TabBar courseId={course.id} active="about" />
+        <div className="rounded-xl bg-white p-[16px] @max-[8rem]:px-[8px]">
+          <CourseSettings.Form course={course} action={CourseAction.Delete} />
         </div>
       </div>
       <div className="contents [&_td[colspan]]:text-dark-gray">
@@ -152,7 +131,6 @@ export default async function CourseSettingsPage({
         <ApplicationList
           applications={applications.applications}
           total={applications.total}
-          page={applications.page}
           pageSize={applications.page_size}
         />
         <UserListForDelete users={users.students} course={course} />

@@ -106,7 +106,7 @@ test("У преподавателя настройки видны до запу�
   page,
 }) => {
   for (const [path, title] of [
-    ["/api/theme-demo", "Оформление курса"],
+    ["/api/theme-demo", "Настройки"],
     [about, "Настройки"],
   ]) {
     const heading = page.getByRole("heading", { name: title, exact: true });

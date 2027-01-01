@@ -1,5 +1,6 @@
-export type Palette = Record<"primary" | "background" | "accent", string>;
-export const hex = /^#[0-9a-f]{6}$/i;
+import { z } from "zod";
+
+const hex = /^#[0-9a-f]{6}$/i;
 
 function luminance(color: string) {
   return [0.2126, 0.7152, 0.0722].reduce((sum, weight, index) => {
@@ -30,11 +31,49 @@ export const labels = {
 };
 export const keys = Object.keys(labels) as (keyof Palette)[];
 
-export function colorError(palette: Palette, key: keyof Palette) {
-  if (!hex.test(palette[key])) return "Введите HEX, например #1D4ED8";
-  if (key === "background" || !hex.test(palette.background)) return "";
-  const ratio = contrast(palette[key], palette.background);
-  if (ratio >= 4.5) return "";
-  const value = (Math.floor(ratio * 100) / 100).toLocaleString("ru-RU");
-  return `Контраст с фоном ${value}:1. Нужно не менее 4,5:1.`;
+export const colorSchema = z
+  .string()
+  .regex(hex, "Введите HEX, например #1D4ED8");
+export const paletteSchema = z.object({
+  primary: colorSchema,
+  background: colorSchema,
+  accent: colorSchema,
+});
+export type Palette = z.infer<typeof paletteSchema>;
+
+function readableColor(color: string, background: string) {
+  if (contrast(color, background) >= 4.5) return color;
+  // Find the smallest blend toward black or white that passes after RGB rounding.
+  const target = ink(background) === "#000000" ? 0 : 255;
+  const channels = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const blend = (step: number) =>
+    "#" +
+    channels
+      .map((channel) =>
+        Math.round(channel + ((target - channel) * step) / 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+      .toUpperCase();
+  let low = 0;
+  let high = 255;
+  while (high - low > 1) {
+    const step = Math.floor((low + high) / 2);
+    if (contrast(blend(step), background) >= 4.5) high = step;
+    else low = step;
+  }
+  return blend(high);
+}
+
+export function readablePalette({
+  primary,
+  background,
+  accent,
+}: Palette): Palette {
+  return {
+    primary: readableColor(primary, background),
+    background,
+    accent: readableColor(accent, background),
+  };
 }
