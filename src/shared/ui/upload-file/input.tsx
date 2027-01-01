@@ -25,6 +25,18 @@ export interface UploadFileProps extends Omit<InputProps, "type" | "size"> {
   initialFiles?: File[];
 }
 
+function attachmentName(name: string) {
+  // Keep a distinguishing number and extension together when a long name wraps.
+  const suffix = /\d*\.[^.]+$/.exec(name);
+  if (!suffix) return name;
+  return (
+    <>
+      {name.slice(0, suffix.index)}
+      <span className="inline-block w-max max-w-full align-top">{suffix[0]}</span>
+    </>
+  );
+}
+
 export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
   (
     {
@@ -217,14 +229,31 @@ export const UploadFile = forwardRef<HTMLDivElement, UploadFileProps>(
             {files.map((file, index) => (
               <div
                 key={`${file.name}-${index}`}
-                className="flex items-center bg-base-white rounded px-0"
+                className={cn(
+                  "flex items-center bg-base-white rounded px-0",
+                  multiple && "@container py-1",
+                )}
               >
-                <div className="flex items-center gap-2 overflow-hidden text-dark-gray">
+                <div
+                  className={cn(
+                    "items-center text-dark-gray",
+                    multiple
+                      ? "grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-2 @md:flex"
+                      : "flex gap-2 overflow-hidden",
+                  )}
+                >
                   <Icon glyph="file" size="20" color="dark-gray" />
-                  <Typography.Caption className="text-black truncate">
-                    {file.name}
+                  <Typography.Caption
+                    className={cn(
+                      "text-black",
+                      multiple
+                        ? "min-w-0 [overflow-wrap:anywhere]"
+                        : "truncate",
+                    )}
+                  >
+                    {multiple ? attachmentName(file.name) : file.name}
                   </Typography.Caption>
-                  <Typography.Caption className="text-light-gray whitespace-nowrap">
+                  <Typography.Caption className="col-start-2 text-light-gray whitespace-nowrap">
                     ({(file.size / 1024).toFixed(1)} KB)
                   </Typography.Caption>
                 </div>

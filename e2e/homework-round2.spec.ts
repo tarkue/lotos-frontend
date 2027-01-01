@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
@@ -1046,3 +1047,68 @@ test("Профиль ученика загружается после отказ
   await expect(code).toHaveValue("# Проверяю знак результата");
   await expect(message).toContainText("Недостаточно прав");
 });
+
+for (const [kind, prefix] of [
+  ["с пробелами", "Решение по математике — пример "],
+  [
+    "без пробелов",
+    "РешениеПоМатематикеСамостоятельнаяРаботаСОтрицательнымиЧисламиПример",
+  ],
+]) {
+  test(`Имена двух фото ${kind} читаются полностью после возврата`, async ({
+    page,
+    isMobile,
+  }) => {
+    for (const width of isMobile ? [320, 390] : [1440]) {
+      await page.setViewportSize({ width, height: isMobile ? 800 : 900 });
+      await page.goto("/api/homework-multi");
+      const photo = page.getByRole("region", {
+        name: "Домашнее задание 2 из 2",
+      });
+      const files = [1, 2].map((n) => ({
+        name: prefix + n + ".png",
+        mimeType: "image/png",
+        buffer: Buffer.from("photo-" + n),
+      }));
+      await photo.locator("input[type=file]").setInputFiles(files);
+      const main = page.getByRole("main");
+      await main.getByRole("link", { name: "Дальше" }).click();
+      await expect(page).toHaveURL(/\/903(?:#lesson-heading)?$/);
+      await main.getByRole("link", { name: "Назад" }).click();
+      const remove = (name: string) =>
+        photo.getByRole("button", { name: "Удалить " + name, exact: true });
+      for (const { name } of files) {
+        const label = photo.getByText(name, { exact: true });
+        await expect(label).toBeVisible();
+        await expect(remove(name)).toBeVisible();
+        expect(
+          await label.evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth &&
+              el.scrollHeight <= el.clientHeight,
+          ),
+        ).toBe(true);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      if (isMobile) await remove(files[1].name).tap();
+      else await remove(files[1].name).press("Enter");
+      await expect(remove(files[1].name)).toHaveCount(0);
+      await expect(remove(files[0].name)).toBeVisible();
+      await photo.getByRole("button", { name: "Отправить задание" }).click();
+      await expect(photo.getByText("На проверке")).toBeVisible();
+      await page.reload();
+      await expect(photo.getByRole("button", { name: /Скачать/ })).toHaveCount(
+        1,
+      );
+      const download = page.waitForEvent("download");
+      await photo
+        .getByRole("button", { name: "Скачать " + files[0].name, exact: true })
+        .click();
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe(files[0].name);
+      expect(await readFile(await saved.path())).toEqual(files[0].buffer);
+    }
+  });
+}
