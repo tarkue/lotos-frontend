@@ -1,5 +1,5 @@
 import { CourseOverview } from "@/src/widgets/course";
-import { within, userEvent, expect } from "storybook/test";
+import { within, expect } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { CourseList } from "@/src/entity/course/ui/list";
 
@@ -52,46 +52,31 @@ const lesson = {
   type: "text",
 };
 
+const modules = [
+  {
+    ...unit,
+    id: 42,
+    course_id: course.id,
+    materials: [{ ...lesson, id: 63 }],
+  },
+];
+
 export const Current: Story = {
   name: "Обзор текущего курса",
-  render: () => (
-    <CourseOverview
-      course={course}
-      modules={[
-        {
-          ...unit,
-          id: 1,
-          course_id: course.id,
-          materials: [{ ...lesson, id: 1 }],
-        },
-      ]}
-    />
-  ),
+  render: () => <CourseOverview course={course} modules={modules} />,
 };
+
 export const Archived: Story = {
   name: "Обзор сохранённой версии",
   render: () => (
-    <CourseOverview
-      course={course}
-      modules={[
-        {
-          ...unit,
-          inline: [
-            {
-              ...lesson,
-              body: <p className="p-3">Сравните вид спереди и вид сверху.</p>,
-            },
-          ],
-        },
-      ]}
-    />
+    <CourseOverview course={course} modules={modules} version="15" />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const card = canvas.getByRole("button", { name: lesson.title });
-    await userEvent.click(card);
-    await expect(canvas.getByText(/Сравните вид/)).toBeVisible();
-    await expect(canvas.queryByRole("link")).toBeNull();
-    await userEvent.click(card);
+    const link = canvas.getByRole("link", { name: lesson.title });
+    await expect(link).toHaveAttribute(
+      "href",
+      "/catalog/courses/1/42/63?version=15",
+    );
   },
 };
