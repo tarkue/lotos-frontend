@@ -35,12 +35,12 @@ createServer((req, res) => {
   };
   if (journalFixture(req, res, pathname, send)) return;
   if (dashboardFixture(req, res, pathname, send)) return;
+  if (themeFixture(req, res, pathname, send)) return;
   if (
     pathname === "/api/organizations-qa" ||
     pathname === "/api/organization/subscription" ||
     pathname.startsWith("/api/admin/tenants")
   ) return organizations(req, res, pathname, send);
-  if (themeFixture(req, res, pathname, send)) return;
   if (bankFixture(req, res, pathname, send)) return;
   if (examFixture(req, res, pathname, send)) return;
   if (homeworkFixture(req, res, pathname, send)) return;

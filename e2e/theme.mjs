@@ -1,3 +1,8 @@
+import {
+  initialSubscription,
+  subscriptionView,
+} from "../fixtures/organizations.mjs";
+
 const defaults = {
   course_id: 919,
   schema_version: 1,
@@ -24,12 +29,17 @@ export function themeFixture(req, res, path, send) {
     const params = new URL(req.url, "http://localhost").searchParams;
     const selected = params.get("role");
     const role = Object.hasOwn(access, selected) ? selected : "teacher";
+    const mode = params.get("mode");
     sessions.set(key, {
       theme: defaults,
       revision: 3,
       draftTheme: null,
       files: new Map(),
-      mode: params.get("mode"),
+      mode,
+      subscription: subscriptionView({
+        ...initialSubscription(1),
+        plan: mode === "basic" ? "Default" : "Pro",
+      }),
     });
     res.writeHead(302, {
       "Set-Cookie": [
@@ -110,6 +120,10 @@ export function themeFixture(req, res, path, send) {
   )
     return reply(course);
   if (!state) return false;
+  if (role && path === "/api/organization/subscription")
+    return req.method === "GET"
+      ? reply(state.subscription)
+      : reply({ detail: "Method not allowed" }, 405);
   if (canEdit && path === "/api/files/storage")
     return reply({
       available_bytes: 12582912,
@@ -122,11 +136,8 @@ export function themeFixture(req, res, path, send) {
     return reply({
       id: 1,
       name: "Лотос",
-      plan: "Pro",
-      features: {
-        theme_versions: state.mode !== "basic",
-        lecture_summaries: true,
-      },
+      plan: state.subscription.effective_plan,
+      features: state.subscription.features,
     });
   const root = "/api/courses/919";
   if (path === root + "/theme") {

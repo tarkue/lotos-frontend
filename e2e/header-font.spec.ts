@@ -80,6 +80,8 @@ for (const standard of [16, 32]) {
         await expect(page).toHaveURL(new RegExp(path + "$"));
         await profile.tap();
         await expect(page).toHaveURL(/\/profile$/);
+        await expect(page.getByText("Действующий тариф Pro")).toBeVisible();
+        await expect(profile).toBeVisible();
       });
     }
   });

@@ -1228,3 +1228,32 @@ for (const standard of [16, 32]) {
     expect(Math.min(bounds.top, bounds.bottom)).toBeGreaterThanOrEqual(0);
   });
 }
+
+test("Подписка демо-курса требует действующую сессию и авторизацию", async ({
+  request,
+}) => {
+  const own = "/api/organization/subscription";
+  const headers = { Authorization: "Bearer theme-teacher" };
+  expect((await request.get(own, { headers })).status()).toBe(401);
+  const demo = await request.get("/api/theme-demo", { maxRedirects: 0 });
+  expect(demo.status()).toBe(302);
+  expect((await request.get(own)).status()).toBe(401);
+  const unknown = { Authorization: "Bearer theme-unknown" };
+  expect((await request.get(own, { headers: unknown })).status()).toBe(401);
+  const subscription = await request.get(own, { headers });
+  expect(subscription.status()).toBe(200);
+  expect(await subscription.json()).toMatchObject({
+    tenant_id: 1,
+    effective_plan: "Pro",
+  });
+  expect((await request.put(own, { headers })).status()).toBe(405);
+  const admin = "/api/admin/tenants/1/subscription";
+  expect((await request.get(admin, { headers })).status()).toBe(401);
+
+  await request.get("/api/theme-demo?mode=basic", { maxRedirects: 0 });
+  const basic = await request.get(own, { headers });
+  expect(await basic.json()).toMatchObject({
+    effective_plan: "Default",
+    features: { theme_versions: false },
+  });
+});
