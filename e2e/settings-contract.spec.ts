@@ -1,4 +1,4 @@
-import { expect, openCourseSections, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 import { settingsResponse, settingsSnapshot } from "./settings-response";
 import { snapshot } from "../src/entity/course-version/snapshot";
 import {
@@ -27,7 +27,6 @@ for (const previous of [null, Status.APPROVED]) {
   test("Обрыв POST и повторное чтение после " + action, async ({ page }) => {
     await page.goto("/api/theme-demo?role=student&start=catalog");
     await page.goto("/catalog/courses/921");
-    await openCourseSections(page);
     const calls: string[] = [];
     await page.route("**/api/students/courses/921/apply", (route) => {
       calls.push(route.request().method());
@@ -68,7 +67,6 @@ for (const status of [201, 400]) {
     async ({ page }) => {
       await page.goto("/api/theme-demo?role=student&start=catalog");
       await page.goto("/catalog/courses/921");
-      await openCourseSections(page);
       const apply = page.getByRole("button", {
         name: "Записаться",
         exact: true,
@@ -129,7 +127,6 @@ for (const status of [201, 400]) {
     async ({ page }) => {
       await page.goto("/api/theme-demo?role=student&start=catalog");
       await page.goto("/catalog/courses/921");
-      await openCourseSections(page);
       const calls: string[] = [];
       await page.route("**/api/students/courses/921/apply", (route) => {
         calls.push(route.request().method());

@@ -121,10 +121,12 @@ export function Action({
     ActionProps,
     "children" | "payload"
   > | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState("");
   return (
     <>
       <Button
+        ref={trigger}
         aria-label={subject ? (label ?? title) + " · " + subject : undefined}
         className="max-w-full px-3 h-auto min-h-10 whitespace-normal"
         variant={primary ? "primary" : danger ? "danger" : "muted"}
@@ -138,7 +140,12 @@ export function Action({
       </Button>
       {draft && (
         <Editor
-          {...{ title, danger, path, method, onSaved }}
+          {...{ title, danger, path, method }}
+          onSaved={() => {
+            // The dialog closes before the refresh. Respect focus moved in the meantime.
+            const active = document.activeElement;
+            if (active === trigger.current || active === document.body) onSaved?.();
+          }}
           payload={method === "PATCH" ? draft.payload : payload}
           close={(saved) => {
             setDraft(null);

@@ -199,8 +199,9 @@ test("Ошибка, повтор и отказ в доступе", async ({ page
 });
 test("Преподаватель отмечает пустые строки и ставит ноль", async ({ page }) => {
   await mockSession(page, 2);
+  const refresh = Promise.withResolvers<void>();
   let mark: unknown, grade: Record<string, unknown> | undefined;
-  await page.route("**/api/courses/42/journal/**", (route) => {
+  await page.route("**/api/courses/42/journal/**", async (route) => {
     const req = route.request(),
       part = new URL(req.url()).pathname.split("/").pop();
     if (req.method() === "PUT") {
@@ -217,6 +218,7 @@ test("Преподаватель отмечает пустые строки и �
       grade = req.postDataJSON();
       return route.fulfill({ status: 201, json: { ...grade, id: 5 } });
     }
+    if (part === "attendance" && mark) await refresh.promise;
     const rows =
       part === "sessions"
         ? [lesson]
@@ -246,7 +248,16 @@ test("Преподаватель отмечает пустые строки и �
     .toEqual({ entries: [{ student_id: 9, status: "present" }] });
   const journalNav = page.getByRole("navigation", { name: "Разделы журнала" });
   const gradesTab = journalNav.getByRole("button", { name: "Оценки" });
-  await gradesTab.press("Enter");
+  try {
+    await expect(page.getByRole("dialog", { name: /Отметить оставшихся/ })).toBeHidden();
+    await gradesTab.focus();
+    await expect(gradesTab).toBeFocused();
+  } finally {
+    refresh.resolve();
+  }
+  await expect(page.getByRole("status").filter({ hasText: /Отмечено.*2 из 2/ })).toBeVisible();
+  await expect(gradesTab).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(gradesTab).toHaveAttribute("aria-pressed", "true");
   await expect(journalNav.getByRole("button", { name: "Занятия" })).toHaveAttribute(
     "aria-pressed",
@@ -858,7 +869,9 @@ test("Пустая посещаемость при наличии ученико
   });
   await page.goto(path);
   await page.getByRole("button", { name: /Отметить посещаемость/ }).click();
-  await expect(page.getByRole("alert")).toContainText("полный список");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "полный список" }),
+  ).toHaveText("Не удалось получить полный список для отметки посещаемости.");
   await expect(page.getByText("На курсе пока нет зачисленных учеников")).toHaveCount(0);
   loaded = true;
   await page.getByRole("button", { name: "Повторить" }).click();
@@ -880,7 +893,9 @@ test("Противоречивый ответ списка учеников не
     });
   });
   await page.goto(path + "?section=grades");
-  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Не удалось загрузить" }),
+  ).toHaveText("Не удалось загрузить список учеников или занятий.");
   await expect(page.getByRole("table")).toContainText("74 из 100");
   await expect(page.getByRole("link", { name: "Открыть настройки курса" })).toHaveCount(0);
 });

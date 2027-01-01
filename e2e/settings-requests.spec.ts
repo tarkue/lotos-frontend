@@ -1,5 +1,5 @@
 import { settingsSnapshot } from "./settings-response";
-import { expect, openCourseSections, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 
 test("Редактор видит ожидающие заявки и обновлённый список студентов", async ({
   page,
@@ -46,7 +46,6 @@ test("Повторное чтение основных настроек посл
 test("После отклонения ученик может подать заявку заново", async ({ page }) => {
   await page.goto("/api/theme-demo?role=student&start=catalog&mode=apply");
   await page.goto("/catalog/courses/921");
-  await openCourseSections(page);
   const apply = page.getByRole("button", { name: "Записаться", exact: true });
   let calls = 0;
   await page.route("**/api/students/courses/921/apply", (route) => {
@@ -71,7 +70,6 @@ test("После отклонения ученик может подать за�
     page.getByRole("button", { name: "Проверить статус" }),
   ).toBeEnabled();
   await page.reload();
-  await openCourseSections(page);
   await expect(
     page.getByRole("button", { name: "Заявка отправлена" }),
   ).toBeDisabled();

@@ -78,6 +78,10 @@ test("выбор и сборка с проверкой ревизии", async ({
   await expect(selected).toHaveAttribute("aria-expanded", "false");
   await expect(selected).toBeFocused();
   await page.getByLabel("Название теста").fill("Контрольная");
+  await expect(page.getByRole("dialog").getByText("Название теста", { exact: true })).toHaveCSS(
+    "background-image",
+    /rgb\(255, 255, 255\) 50%, rgb\(255, 255, 255\) 50%/,
+  );
   const send = page.getByRole("button", { name: "Добавить в черновик" });
   await page.route(
     "**/question-bank/build-test",
@@ -150,11 +154,16 @@ test("администратор фильтрует, генерирует и с�
   await expect(page.getByText(/скрыто 1/)).toBeVisible();
   await page.getByRole("button", { name: "Создать с ИИ" }).click();
   const form = page.getByRole("dialog");
+  const categoryLabel = form.getByText("Категория", { exact: true });
+  await expect(categoryLabel).toBeVisible();
+  await expect(categoryLabel).toHaveCSS("background-image", "none");
+  await categoryLabel.click();
+  await expect(form.getByLabel("Категория")).toBeFocused();
   await form.getByLabel("Категория").fill("География");
-  await expect(form.getByText("Категория", { exact: true })).toHaveCSS(
-    "background-image",
-    /rgb\(255, 255, 255\) 50%, rgb\(255, 255, 255\) 50%/,
-  );
+  expect(await categoryLabel.evaluate((label) => {
+    const input = (label as HTMLLabelElement).control;
+    return input && label.getBoundingClientRect().bottom <= input.getBoundingClientRect().top;
+  })).toBe(true);
   await chooseOption(form.getByLabel(/Материал черновика/), /Океаны Земли/);
   await form.getByText("Оба типа", { exact: true }).click();
   await form.getByRole("option", { name: "Несколько ответов" }).click();
