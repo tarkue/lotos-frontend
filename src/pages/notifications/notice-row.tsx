@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { z } from "zod";
 import type { Notice } from "@/src/entity/notice";
 import { Button } from "@/src/shared/ui/button";
 const format = new Intl.DateTimeFormat("ru-RU", {
@@ -20,6 +22,14 @@ export function NoticeRow({
   busy: boolean;
   onRead: () => void;
 }) {
+  const title =
+    item.course_title?.trim() ||
+    (item.course_id ? "Курс №" + item.course_id : "Общее объявление");
+  const postLink = "/feed/" + item.entity_id;
+  const canOpen =
+    item.kind === "new_post" &&
+    z.int().positive().safeParse(item.entity_id).success &&
+    (item.link == null || item.link === postLink);
   return (
     <li
       tabIndex={-1}
@@ -37,9 +47,17 @@ export function NoticeRow({
           <Timestamp value={item.created_at} />
         </div>
         <h2 className="mt-2 text-lg font-semibold [overflow-wrap:anywhere]">
-          {item.course_title}
+          {title}
         </h2>
         <p className="mt-1 [overflow-wrap:anywhere]">{item.message}</p>
+        {canOpen && (
+          <Link
+            href={postLink}
+            className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4"
+          >
+            Открыть объявление<span className="sr-only"> {item.message}</span>
+          </Link>
+        )}
         {item.due_at && (
           <p className="mt-2 text-sm font-semibold">
             {item.kind === "session_reminder" ? "Начало" : "Срок сдачи"} ·{" "}
@@ -53,7 +71,7 @@ export function NoticeRow({
           className="mt-3 shrink-0 sm:mt-0"
           aria-disabled={busy}
           onClick={onRead}
-          aria-label={"Прочитать: " + item.course_title}
+          aria-label={"Прочитать: " + title}
         >
           Прочитать
         </Button>

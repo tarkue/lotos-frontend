@@ -1,4 +1,5 @@
 export const events = {
+  new_post: "Новое объявление",
   enrolled: "Зачисление на курс",
   rejected: "Отклонение заявки",
   material: "Новый материал",

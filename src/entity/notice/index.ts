@@ -20,8 +20,9 @@ export type Notice = {
   id: number;
   kind: Kind;
   message: string;
-  course_id: number;
-  course_title: string;
+  course_id: number | null;
+  course_title: string | null;
+  link?: string | null;
   entity_id: number;
   created_at: string;
   read_at: string | null;

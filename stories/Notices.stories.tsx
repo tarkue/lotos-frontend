@@ -21,3 +21,17 @@ export const Read: Story = {
   name: "Прочитано",
   args: { item: { ...item, read_at: item.created_at } },
 };
+export const Announcement: Story = {
+  name: "Общее объявление",
+  args: {
+    item: {
+      ...item,
+      kind: "new_post",
+      course_id: null,
+      course_title: null,
+      due_at: null,
+      message: "Расписание каникул",
+      link: "/feed/3",
+    },
+  },
+};
