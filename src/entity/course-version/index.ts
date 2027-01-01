@@ -14,6 +14,7 @@ export function versionHistory(user: number, course: number) {
     queryKey: ["course-versions", user, course],
     queryFn: () =>
       api.request<Version[]>({ url: "/courses/" + course + "/versions" }),
+    staleTime: 30000,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

@@ -42,7 +42,6 @@ function Picker({
   const history = useQuery({
     ...versionHistory(user, course),
     enabled: open || archive,
-    staleTime: 30000,
   });
   const current = { value: "", label: "Текущий курс" };
   const draft = { value: "draft", label: "Черновик" };

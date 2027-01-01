@@ -39,9 +39,11 @@ export function Preview({ content }: { content: Content }) {
   );
 }
 export function Tests({
+  archived = false,
   material,
   review,
 }: {
+  archived?: boolean;
   material: Material;
   review?: (index: number) => void;
 }) {
@@ -49,7 +51,11 @@ export function Tests({
     <details key={i}>
       <summary className="min-h-11 cursor-pointer py-3 font-semibold hover:underline focus-visible:outline-primary-hover">
         {test.title} ·{" "}
-        {test.status === "draft" ? "Черновик теста" : "Готов к публикации"}
+        {test.status === "draft"
+          ? "Черновик теста"
+          : archived
+            ? "Опубликован"
+            : "Готов к публикации"}
       </summary>
       <ol className="list-decimal pl-5">
         {test.questions.map((q, j) => (

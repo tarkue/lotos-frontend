@@ -101,6 +101,17 @@ function Workspace({
       });
     }
   }, [creating, initial.isPending, w.confirm, course, router]);
+  const saveSection = useRef<HTMLElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const needsSave = w.needsSave && !!draft && !!edit;
+  useLayoutEffect(() => {
+    if (!needsSave) return;
+    const target = saveButton.current?.matches(":enabled")
+      ? saveButton.current
+      : saveSection.current;
+    target?.focus({ preventScroll: true });
+    saveSection.current?.scrollIntoView({ block: "center" });
+  }, [needsSave, creating]);
   const comparison = useRef<HTMLElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -273,14 +284,32 @@ function Workspace({
               </section>
             )}
             <div className="grid min-w-0 gap-3">
-              <section id="save" tabIndex={-1} className={panel}>
-                <p className="text-dark-gray">
-                  {conflict
-                    ? "Сначала разрешите конфликт ревизий."
-                    : edit
-                      ? "Есть несохранённые изменения."
-                      : "Изменения видны ученикам только после публикации."}
-                </p>
+              <section
+                ref={saveSection}
+                id="save"
+                tabIndex={-1}
+                aria-describedby={needsSave ? "save-before-publish" : undefined}
+                className={panel}
+              >
+                {needsSave && (
+                  <p
+                    id="save-before-publish"
+                    role="status"
+                    className="font-semibold"
+                  >
+                    Чтобы создать версию, сначала сохраните изменения в
+                    черновике.
+                  </p>
+                )}
+                {(!needsSave || conflict) && (
+                  <p className="text-dark-gray">
+                    {conflict
+                      ? "Сначала разрешите конфликт ревизий."
+                      : edit
+                        ? "Есть несохранённые изменения."
+                        : "Изменения видны ученикам только после публикации."}
+                  </p>
+                )}
                 {invalid && edit && (
                   <div className="space-y-2">
                     <p role="alert" className="text-red">
@@ -297,6 +326,10 @@ function Workspace({
                 )}
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <Button
+                    ref={saveButton}
+                    aria-describedby={
+                      needsSave ? "save-before-publish" : undefined
+                    }
                     id="save-draft"
                     className={action}
                     disabled={!edit || conflict || !!invalid}

@@ -63,6 +63,28 @@ export function Snapshot({
   );
 }
 
+function deadlineLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const day = date.toLocaleDateString("ru-RU", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return day;
+  return (
+    day +
+    ", " +
+    date.toLocaleTimeString("ru-RU", {
+      timeZone: "UTC",
+      hour: "2-digit",
+      minute: "2-digit",
+    }) +
+    " UTC"
+  );
+}
+
 function SnapshotMaterial({ item }: { item: Material }) {
   const [open, setOpen] = useState(false);
   return (
@@ -103,9 +125,17 @@ function SnapshotMaterial({ item }: { item: Material }) {
             </Button>
           ))}
           {item.homework?.map((task, i) => (
-            <p key={i}>Задание · {task.description}</p>
+            <div key={i}>
+              <p>Задание · {task.description}</p>
+              <p className="text-dark-gray">
+                Сдать до{" "}
+                <time dateTime={task.deadline}>
+                  {deadlineLabel(task.deadline)}
+                </time>
+              </p>
+            </div>
           ))}
-          <Tests material={item} />
+          <Tests material={item} archived />
         </div>
       )}
     </details>

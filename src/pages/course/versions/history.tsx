@@ -4,6 +4,7 @@ import { Button } from "@/src/shared/ui/button";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { Typography } from "@/src/shared/ui/typography";
 import { SectionLink } from "./section-link";
+import { useDialogBackdrop } from "@/src/shared/ui/modal/ui/use-dialog-backdrop";
 import { cycleDialogFocus } from "@/src/shared/ui/modal/ui/cycle-focus";
 import { messageSchema, action, panel, type Version } from "./model";
 
@@ -49,6 +50,9 @@ export function ReleaseDialog({
     el.showModal();
     return () => el.close();
   }, []);
+  const backdrop = useDialogBackdrop(() => {
+    if (!busy) cancel();
+  });
   const publishing = confirm === "publish";
   return (
     <dialog
@@ -56,9 +60,7 @@ export function ReleaseDialog({
       aria-labelledby="release-title"
       aria-describedby="release-description"
       onKeyDown={cycleDialogFocus}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) cancel();
-      }}
+      {...backdrop}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100dvw-2rem)] max-w-md rounded-2xl bg-base text-black backdrop:bg-modal backdrop:backdrop-blur-xs"
       onCancel={(event) => {
         event.preventDefault();

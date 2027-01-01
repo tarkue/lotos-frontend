@@ -57,9 +57,11 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
   const [requested, setConfirm] = useState<Version | "publish" | undefined>(
     creating && !edit ? "publish" : undefined,
   );
+  const [needsSave, setNeedsSave] = useState(creating && !!edit);
   const [wasCreating, setWasCreating] = useState(creating);
   if (creating !== wasCreating) {
     setWasCreating(creating);
+    if (creating) setNeedsSave(!!edit);
     if (!creating) setConfirm(undefined);
     else if (!edit) {
       setConfirm("publish");
@@ -106,6 +108,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
         current && current.revision > next.revision ? current : next,
       );
     }
+    setNeedsSave(false);
     setEdit();
     setLatest(undefined);
     setChanged(false);
@@ -166,6 +169,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
 
   function change(next: Content) {
     if (!draft) return;
+    setNeedsSave(false);
     const original = replaceEqualDeep(draft.content, next) === draft.content;
     setEdit(
       original
@@ -234,6 +238,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
 
   return {
     initial,
+    needsSave,
     draft,
     content,
     history,
