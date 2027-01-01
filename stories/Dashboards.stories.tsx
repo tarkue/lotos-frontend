@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { expect, userEvent, within } from "storybook/test";
 import { DashboardContent, DashboardLayout } from "@/src/pages/dashboards";
 import {
   dashboard,
@@ -44,7 +45,9 @@ function Preview({
     }));
   if ("timeline" in data && status === "zero")
     data.timeline = data.timeline.map((period, i) =>
-      i === 1 ? { ...period, active_students: 0, average_grade: 0 } : period,
+      i === 1
+        ? { ...period, active_students: 0, average_grade: 0, average_test_score: 0 }
+        : period,
     );
   if ("timeline" in data && status === "inactive")
     data.timeline = inactiveTimeline(data.timeline);
@@ -106,10 +109,37 @@ export const InactiveStudent: StoryObj = {
   render: () => <Preview view="student" state="inactive" />,
 };
 
+const openPeriods: StoryObj["play"] = async ({ canvasElement }) => {
+  const canvas = within(canvasElement);
+  const toggle = canvas.getByRole("button", { name: "Данные по периодам" });
+  await userEvent.click(toggle);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(canvas.getByRole("table")).toBeVisible();
+};
+
+export const ZeroAndMissingPeriods: StoryObj = {
+  render: () => <Preview view="student" state="zero" />,
+  play: async (context) => {
+    await openPeriods(context);
+    const rows = within(context.canvasElement).getAllByRole("row");
+    await expect(within(rows[1]).getAllByRole("cell", { name: "—" })).toHaveLength(2);
+    await expect(within(rows[2]).getByRole("cell", { name: "0" })).toBeVisible();
+    await expect(within(rows[2]).getByRole("cell", { name: "0%" })).toBeVisible();
+  },
+};
+
+export const TeacherPeriods: StoryObj = {
+  render: () => <Preview view="teacher" />,
+  play: openPeriods,
+};
+
+export const InactivePeriods: StoryObj = {
+  render: () => <Preview view="teacher" state="inactive" />,
+  play: openPeriods,
+};
+
 export const WeeklyDetails: StoryObj = {
   render: () => <Preview view="student" state="weekly" />,
   parameters: { viewport: { defaultViewport: "mobile1" } },
-  play: async ({ canvasElement }) => {
-    canvasElement.querySelector("summary")?.click();
-  },
+  play: openPeriods,
 };

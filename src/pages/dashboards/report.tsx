@@ -1,3 +1,13 @@
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/src/shared/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/src/shared/ui/table";
 import { CourseLink } from "./course-link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type {
@@ -377,13 +387,29 @@ function Timeline({
   selected?: Bucket;
   busy?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(
+    () => typeof window !== "undefined" && !!window.history.state?.dashboardPeriods,
+  );
   const periodsRegion = useRef<HTMLDivElement>(null);
+  const focusFromChart = useRef(false);
+  function openFromChart() {
+    if (expanded) {
+      periodsRegion.current?.focus();
+      return;
+    }
+    focusFromChart.current = true;
+    setExpanded(true);
+  }
+  useEffect(() => {
+    if (expanded && focusFromChart.current) {
+      periodsRegion.current?.focus();
+      focusFromChart.current = false;
+    }
+  }, [expanded]);
   useEffect(() => {
     const position = window.history.state?.dashboardPeriods;
     const region = periodsRegion.current;
-    const details = region?.closest("details");
-    if (!position || !region || !details) return;
-    details.open = true;
+    if (!position || !region) return;
     region.scrollTo(position.left, position.top);
     const state = { ...window.history.state };
     delete state.dashboardPeriods;
@@ -400,13 +426,12 @@ function Timeline({
     <section className={panel}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 className="text-lg/6 font-semibold">Динамика</h2>
-        <div className="grid w-full gap-1 text-sm sm:w-52">
+        <div className="grid w-full gap-1 text-base sm:w-52">
           <label htmlFor="dashboard-period">Шаг периода</label>
           <DashboardFilter
             instanceId="dashboard-period"
             inputId="dashboard-period"
             isSearchable={false}
-
             options={periods}
             value={periods.find((p) => p.value === (selected ?? d.bucket))}
             onChange={(option) => {
@@ -434,17 +459,23 @@ function Timeline({
               : `Активные ученики · максимум ${max} · синяя точка — ноль`}
           </p>
           {max !== null && (
-            <div
-              aria-hidden
-              className="flex gap-2 text-sm tabular-nums text-base-dark-gray"
+            <Button
+              type="button"
+              variant="ghost"
+              size="none"
+              aria-label="Открыть таблицу графика"
+              aria-controls="dashboard-periods"
+              aria-expanded={expanded}
+              onClick={openFromChart}
+              className="w-full items-stretch! tabular-nums text-base-dark-gray!"
             >
-              <div className="flex flex-col justify-between text-right">
+              <span className="flex flex-col justify-between text-right">
                 {max > 0 && <span>{max}</span>}
                 <span className="mt-auto">0</span>
-              </div>
-              <div className="flex min-w-0 flex-1 h-28 items-end gap-px border-y border-base-border">
+              </span>
+              <span className="flex min-w-0 flex-1 h-28 items-end gap-px border-y border-base-border">
                 {d.timeline.map((p) => (
-                  <div
+                  <span
                     key={p.period}
                     title={p.period + " · " + (value(p) ?? "—")}
                     className={
@@ -459,61 +490,76 @@ function Timeline({
                     }}
                   />
                 ))}
-              </div>
-            </div>
+              </span>
+            </Button>
           )}
-          <div className="flex justify-between text-sm">
+          <div className="flex flex-wrap justify-between gap-x-2 text-base">
             <span>{first.period}</span>
             {first !== last && <span>{last.period}</span>}
           </div>
-          <details>
-            <summary className="cursor-pointer focus-visible:ring-2 focus-visible:ring-primary py-3 font-semibold hover:underline">
-              Данные по периодам
-            </summary>
-            <div
-              tabIndex={0}
-              role="region"
-              id="dashboard-periods"
-              ref={periodsRegion}
-              aria-label="Показатели по периодам"
-              className="@container max-h-80 overflow-auto focus:ring-2 focus:ring-primary"
-            >
-              {/* Keep the date and one, two or three complete metrics visible at the scroll limits. */}
-              <table className="w-[calc(300%-14rem)] @[21rem]:w-[calc(150%-3.5rem)] @[28rem]:w-full table-fixed border-separate border-spacing-0 text-left text-sm [&_th]:p-2 [&_td]:p-2">
-                <thead className="sticky top-0 z-10 bg-primary-subtitle">
-                  <tr>
-                    <th className="sticky left-0 w-28 bg-primary-subtitle">
-                      Начало
-                    </th>
-                    <th>{personal ? "Активность" : "Активные ученики"}</th>
-                    <th>Средняя оценка</th>
-                    <th>Средний результат тестов</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.timeline.map((p) => (
-                    <tr className="bg-white odd:bg-base-raised" key={p.period}>
-                      <th
-                        scope="row"
-                        className="sticky left-0 bg-inherit whitespace-nowrap"
-                      >
-                        {p.period}
-                      </th>
-                      <td>
-                        {personal
-                          ? p.active_students
-                            ? "Есть"
-                            : "Нет"
-                          : p.active_students}
-                      </td>
-                      <td>{p.average_grade ?? "—"}</td>
-                      <td>{percent(p.average_test_score)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <Button
+            type="button"
+            variant="secondary"
+            className="my-3 w-full whitespace-normal! sm:w-auto"
+            aria-expanded={expanded}
+            aria-controls="dashboard-periods"
+            onClick={() => setExpanded((open) => !open)}
+          >
+            Данные по периодам
+            <ChevronDown
+              size={18}
+              aria-hidden
+              className={expanded ? "rotate-180" : ""}
+            />
+          </Button>
+          {/* Keep the date and one, two or three complete metrics visible at the scroll limits. */}
+          <Table
+            containerProps={{
+              hidden: !expanded,
+              id: "dashboard-periods",
+              ref: periodsRegion,
+              role: "region",
+              tabIndex: 0,
+              "aria-label": "Показатели по периодам",
+              className: "@container max-h-80 overflow-auto focus-visible:ring-2 focus-visible:ring-primary",
+            }}
+            className="w-[calc(300%-15rem)] @[20.5rem]:w-[calc(150%-3.75rem)] @[30rem]:w-full table-fixed border-separate border-spacing-0 text-base tabular-nums"
+          >
+            <TableHeader className="sticky top-0 z-10">
+              <TableRow>
+                <TableHead scope="col" className="sticky left-0 w-30 px-2">
+                  Начало
+                </TableHead>
+                {[
+                  personal ? "Активность" : "Активные ученики",
+                  "Средняя оценка",
+                  "Средний результат тестов",
+                ].map((label) => (
+                  <TableHead key={label} scope="col" className="px-1 whitespace-normal">
+                    {label}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {d.timeline.map((p) => (
+                <TableRow key={p.period} className="bg-white">
+                  <TableHead scope="row" className="sticky left-0 bg-inherit p-2">
+                    {p.period}
+                  </TableHead>
+                  <TableCell>
+                    {personal
+                      ? p.active_students
+                        ? "Есть"
+                        : "Нет"
+                      : p.active_students}
+                  </TableCell>
+                  <TableCell>{p.average_grade ?? "—"}</TableCell>
+                  <TableCell>{percent(p.average_test_score)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </>
       ) : (
         <p>Нет данных за период</p>

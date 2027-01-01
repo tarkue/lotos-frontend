@@ -28,7 +28,7 @@ export function CourseLink({
       href={formatEndpoint(Endpoint.COURSE, [courseId])}
       onNavigate={() => {
         const table = document.getElementById("dashboard-periods");
-        const position = table?.closest("details")?.open
+        const position = table && !table.hidden
           ? { left: table.scrollLeft, top: table.scrollTop }
           : null;
         window.history.replaceState(

@@ -1,9 +1,13 @@
+import type { Page } from "@playwright/test";
 import { test, expect, mockSession } from "./fixtures";
 import {
   dashboard,
   overQuotaDashboard,
   inactiveTimeline,
 } from "../fixtures/dashboards.mjs";
+
+const periodsToggle = (page: Page) =>
+  page.getByRole("button", { name: "Данные по периодам", exact: true });
 
 test("ученик видит долги, меняет курс и шаг, открывает таблицу с клавиатуры", async ({
   page,
@@ -36,7 +40,7 @@ test("ученик видит долги, меняет курс и шаг, от�
   await step.press("Enter");
   await response;
   await expect(step).toBeFocused();
-  await page.getByText("Данные по периодам").press("Enter");
+  await periodsToggle(page).press("Enter");
   await expect(page.getByRole("table")).toBeVisible();
   expect(
     await page.evaluate(
@@ -243,7 +247,7 @@ test("длинный курс, пропуски оценок и локальна
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.keyboard.press("Escape");
-  await page.getByText("Данные по периодам").press("Enter");
+  await periodsToggle(page).press("Enter");
   const region = page.getByRole("region", { name: "Показатели по периодам" });
   expect(await region.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
     true,
@@ -298,7 +302,7 @@ test("нулевая активность группы и прокрутка д�
   await expect
     .poll(() => groups.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(0);
-  await page.getByText("Данные по периодам").press("Enter");
+  await periodsToggle(page).press("Enter");
   await expect(
     page.getByRole("row").nth(1).getByRole("cell").first(),
   ).toHaveText("0");
@@ -315,7 +319,7 @@ test("ученик без активности видит даты и отриц
   );
   await page.goto("/dashboards");
   await expect(page.getByText("Нет оценок", { exact: true })).toBeVisible();
-  await page.getByText("Данные по периодам").press("Enter");
+  await periodsToggle(page).press("Enter");
   await expect(
     page.getByRole("row").nth(1).getByRole("cell").first(),
   ).toHaveText("Нет");
@@ -333,7 +337,7 @@ for (const width of [320, 390, 1440])
           .getByRole("list", { name: "Долги" })
           .getByText("Квадратные уравнения"),
       ).toBeVisible();
-      await page.getByText("Данные по периодам").press("Enter");
+      await periodsToggle(page).press("Enter");
       const region = page.getByRole("region", {
         name: "Показатели по периодам",
       });
@@ -351,7 +355,13 @@ for (const width of [320, 390, 1440])
       const date = region.getByRole("rowheader").last();
       const heading = region.getByRole("columnheader").last();
       const last = region.getByRole("cell").last();
-      const bounds = (await region.boundingBox())!;
+      const bounds = await region.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          x: rect.x + element.clientLeft,
+          y: rect.y + element.clientTop,
+        };
+      });
       expect((await date.boundingBox())!.x).toBeCloseTo(bounds.x, 0);
       expect((await heading.boundingBox())!.y).toBeCloseTo(bounds.y, 0);
       if (width === 390) {
@@ -464,3 +474,47 @@ test("повтор сводки и ошибки выбранного курса 
   }
   expect(overview).toBe(2);
 });
+
+for (const width of [320, 1440]) {
+  for (const scenario of ["zero", "data"]) {
+    test(`таблица динамики преподавателя ${scenario} · ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 960 });
+      await mockSession(page, 2, "documents-teacher");
+      const data = dashboard("teacher");
+      if (!("groups" in data)) throw Error("Expected teacher");
+      if (scenario === "zero") data.timeline = inactiveTimeline(data.timeline);
+      await page.route("**/api/dashboards/teacher", (route) =>
+        route.fulfill({ json: data }),
+      );
+      await page.goto("/dashboards");
+      const toggle = periodsToggle(page);
+      const region = page.getByRole("region", { name: "Показатели по периодам" });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toHaveAttribute("aria-controls", "dashboard-periods");
+      const chart = page.getByRole("button", { name: "Открыть таблицу графика" });
+      if (width === 320) await chart.click();
+      else await chart.press("Enter");
+      await expect(region).toBeFocused();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(region.getByRole("row").nth(2).getByRole("cell")).toHaveText(
+        scenario === "zero" ? ["0", "—", "—"] : ["3", "66", "80%"],
+      );
+      for (const role of ["columnheader", "rowheader", "cell"] as const)
+        await expect(region.getByRole(role).first()).toHaveCSS("font-size", "16px");
+      await toggle.press("Space");
+      await expect(region).toBeHidden();
+      await expect(toggle).toBeFocused();
+      await toggle.press("Enter");
+      await expect(region).toBeVisible();
+      await expect(toggle).toBeFocused();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const panel = page.locator("section").filter({ has: toggle });
+      await test.info().attach(`periods-${scenario}-${width}.png`, {
+        body: await panel.screenshot(),
+        contentType: "image/png",
+      });
+    });
+  }
+}

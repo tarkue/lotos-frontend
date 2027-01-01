@@ -8,11 +8,18 @@ export const tableContainerClass =
   "relative w-full min-w-0 overflow-x-auto rounded-2xl border border-base-border bg-white";
 export const tableClass = "w-full caption-bottom text-sm";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  containerProps,
+  ...props
+}: React.ComponentProps<"table"> & {
+  containerProps?: React.ComponentProps<"div">;
+}) {
   return (
     <div
+      {...containerProps}
       data-slot="table-container"
-      className={tableContainerClass}
+      className={cn(tableContainerClass, containerProps?.className)}
     >
       <table
         data-slot="table"
