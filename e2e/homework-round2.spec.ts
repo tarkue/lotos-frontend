@@ -1,6 +1,11 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import {
+  expectCodeLocked,
+  production,
+  trackCodeRequests,
+} from "./homework-code-helpers";
 
 test("Обычная работа — отзыв, отказ, исправление и подтверждение после возврата", async ({
   page,
@@ -253,9 +258,11 @@ test("Встроенная самопроверка не заменяет отв
   expect(sessions).toHaveLength(0);
 });
 
-test("Перенос не меняет код, просроченные результаты сбрасываются при правке", async ({
-  page,
-}) => {
+const codeWrap = production
+  ? "Перенос не меняет код и результат при отключённом запуске"
+  : "Перенос не меняет код, просроченные результаты сбрасываются при правке";
+test(codeWrap, async ({ page }) => {
+  const requests = trackCodeRequests(page);
   await page.goto("/api/homework-code-retry");
   const editor = page.getByRole("textbox", { name: "Код решения" });
   const wrap = page.getByRole("button", { name: "Перенос строк" });
@@ -268,6 +275,12 @@ test("Перенос не меняет код, просроченные резу
     .getByRole("region", { name: "Домашнее задание", exact: true })
     .getByText("Пройдено 1 из 2");
   await expect(result).toBeVisible();
+  if (production) {
+    await expectCodeLocked(page, requests);
+    await expect(result).toBeVisible();
+    return;
+  }
+  await expect(editor).toBeEditable();
   await editor.fill("print(a+b)");
   await expect(result).toHaveCount(0);
   await editor.fill("я".repeat(32769));
@@ -1022,7 +1035,11 @@ test("Профиль преподавателя загружается посл�
   await expect(other).toHaveCount(0);
   await expect(daria).toBeVisible();
 });
-test("Профиль ученика загружается после отказа запуска", async ({ page }) => {
+const codeProfile = production
+  ? "Профиль ученика загружается без включения запуска кода"
+  : "Профиль ученика загружается после отказа запуска";
+test(codeProfile, async ({ page }) => {
+  const requests = trackCodeRequests(page);
   const finish = await holdProfile(page);
   const code = page.getByRole("textbox", { name: "Код решения" });
   const message = page.getByRole("main").getByRole("alert");
@@ -1034,16 +1051,31 @@ test("Профиль ученика загружается после отказ
     await expect(
       page.getByRole("link", { name: "Вернуться к курсу" }),
     ).toBeVisible();
-    await code.fill("# Проверяю знак результата");
-    await expect(
-      page.getByRole("main").getByText("Пройдено 1 из 2"),
-    ).toHaveCount(0);
-    await page.getByRole("button", { name: "Запустить" }).click();
-    await expect(message).toContainText("Недостаточно прав");
+    if (production) {
+      await expectCodeLocked(page, requests);
+    } else {
+      await expect(code).toBeEditable();
+      await code.fill("# Проверяю знак результата");
+      await expect(
+        page.getByRole("main").getByText("Пройдено 1 из 2"),
+      ).toHaveCount(0);
+      await page.getByRole("button", { name: "Запустить" }).click();
+      await expect(message).toContainText("Недостаточно прав");
+    }
   } finally {
     finish();
   }
   await expect(page.getByRole("link", { name: "Мой профиль" })).toBeVisible();
+  if (production) {
+    await expectCodeLocked(page, requests);
+    await expect(code).toHaveValue(
+      "a, b = map(int, input().split())\nprint(abs(a + b))",
+    );
+    await expect(
+      page.getByRole("main").getByText("Пройдено 1 из 2"),
+    ).toBeVisible();
+    return;
+  }
   await expect(code).toHaveValue("# Проверяю знак результата");
   await expect(message).toContainText("Недостаточно прав");
 });

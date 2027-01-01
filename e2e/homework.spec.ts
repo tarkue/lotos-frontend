@@ -1,7 +1,22 @@
 import { test, expect } from "./fixtures";
-test("Решение, отказ и повторная отправка", async ({ page }) => {
+import {
+  expectCodeLocked,
+  production,
+  trackCodeRequests,
+} from "./homework-code-helpers";
+const codeSubmission = production
+  ? "Начальный код доступен только для чтения без запуска и сдачи"
+  : "Решение, отказ и повторная отправка";
+test(codeSubmission, async ({ page }) => {
+  const requests = trackCodeRequests(page);
   await page.goto("/api/homework-demo");
   const editor = page.getByRole("textbox", { name: "Код решения" });
+  if (production) {
+    await expectCodeLocked(page, requests);
+    await expect(editor).toHaveValue("a, b = map(int, input().split())");
+    return;
+  }
+  await expect(editor).toBeEditable();
   await editor.fill("print(5)");
   const run = page.getByRole("button", { name: "Запустить" });
   await editor.press("Tab");
