@@ -163,6 +163,8 @@ export function journalFixture(req, res, path, send) {
       kind === "sessions" && params.get("include_deleted") !== "true"
         ? rows.filter((r) => !r.deleted_at)
         : rows;
+    if (kind === "grades" && params.has("session_id"))
+      items = items.filter((r) => r.session_id === Number(params.get("session_id")));
     if (roster)
       items = students.map((s) => ({
         ...s,

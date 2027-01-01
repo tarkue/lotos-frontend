@@ -1,3 +1,5 @@
+import { studentsPageSchema, type Student } from "./schema";
+export type { Attendance, Student } from "./schema";
 import { api } from "@/src/shared/api";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
@@ -9,17 +11,11 @@ export type Lesson = {
   starts_at: string;
   timezone: string;
 };
-export type Student = {
-  student_id: number;
-  student_name: string;
-  is_enrolled: boolean;
-};
 export const marks = {
   present: "Присутствует",
   late: "Опоздал",
   absent: "Отсутствует",
 };
-export type Attendance = Student & { status: keyof typeof marks | null };
 export type Grade = {
   id: number;
   student_id: number;
@@ -87,17 +83,28 @@ export function useJournal() {
   }
   return { key, request, course };
 }
-export function useList<T>(path: string, page: number, date = "") {
+export function useList<T>(path: string, page: number, {
+  date = "",
+  sessionId,
+  parse,
+}: {
+  date?: string;
+  sessionId?: number;
+  parse?: (data: unknown) => List<T>;
+} = {}) {
   const { key, request } = useJournal();
   return useQuery({
-    queryKey: [...key, path, page, date],
-    queryFn: ({ signal }) =>
-      request<List<T>>(
-        `${path}?page=${page}&page_size=20${dayRange(date)}`,
+    queryKey: [...key, path, page, date, sessionId],
+    queryFn: async ({ signal }) => {
+      const filter = sessionId ? "&session_id=" + sessionId : "";
+      const result = await request<List<T>>(
+        `${path}?page=${page}&page_size=20${dayRange(date)}${filter}`,
         "GET",
         undefined,
         signal,
-      ),
+      );
+      return parse ? parse(result) : result;
+    },
     retry: false,
     gcTime: 0,
   });
@@ -117,6 +124,7 @@ export function useOptions<T>(path: "students" | "sessions") {
           undefined,
           signal,
         );
+        if (path === "students") studentsPageSchema.parse(result);
         rows.push(...result.items);
         if (page >= result.total_pages) return rows;
       }

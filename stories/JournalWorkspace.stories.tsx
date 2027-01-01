@@ -20,20 +20,20 @@ const lessons = [
     timezone: "Asia/Yekaterinburg",
   },
 ];
-function mockJournal() {
+function mockJournal(empty = false) {
   // The journal reads these parameters on mount, including when Storybook reuses its iframe.
   function clearJournalView() {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("section") && !url.searchParams.has("date"))
-      return;
+    url.searchParams.delete("session");
     url.searchParams.delete("section");
     url.searchParams.delete("date");
     window.history.replaceState(window.history.state, "", url);
   }
   clearJournalView();
   const restoreTeacher = mockTeacherSession();
-  let roster = students.map((s, i) => ({ ...s, status: i ? "late" : null }));
-  const grades = [
+  const pupils = empty ? [] : students;
+  let roster = pupils.map((s, i) => ({ ...s, status: i ? "late" : null }));
+  const grades = empty ? [] : [
     {
       id: 1,
       student_id: 10,
@@ -81,9 +81,12 @@ function mockJournal() {
                   Date.parse(l.starts_at) < Date.parse(before)),
             )
           : path === "students"
-            ? students
+            ? pupils
             : path === "grades"
-              ? grades
+              ? grades.filter((grade) =>
+                  !searchParams.has("session_id") ||
+                  grade.session_id === Number(searchParams.get("session_id")),
+                )
               : path === "sessions/1/attendance"
                 ? roster
                 : [];
@@ -123,12 +126,12 @@ export default {
   },
 } satisfies Meta;
 export const Prototype: StoryObj = {
-  beforeEach: mockJournal,
+  beforeEach: () => mockJournal(),
   render: () => <Preview />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: /Посещаемость ·/ }),
+      await canvas.findByRole("button", { name: /посещаемость ·/ }),
     );
     await expect(
       await canvas.findByRole("button", { name: /Отметить оставшихся \(1\)/ }),
@@ -136,11 +139,11 @@ export const Prototype: StoryObj = {
   },
 };
 export const Grades: StoryObj = {
-  beforeEach: mockJournal,
+  beforeEach: () => mockJournal(),
   render: () => <Preview />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const grades = await canvas.findByRole("button", { name: "Оценки" });
+    const grades = await canvas.findByRole("button", { name: /^Оценки$/ });
     await userEvent.click(grades);
     await expect(grades).toHaveAttribute("aria-pressed", "true");
     await expect(await canvas.findByRole("table")).toBeVisible();
@@ -153,4 +156,33 @@ export const GradeChoice: StoryObj = {
       <GradeFields students={students} lessons={lessons} />
     </div>
   ),
+};
+
+export const EmptyAttendance: StoryObj = {
+  beforeEach: () => mockJournal(true),
+  render: () => <Preview />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /Отметить посещаемость/ }),
+    );
+    await expect(
+      await canvas.findByRole("link", { name: "Открыть настройки курса" }),
+    ).toHaveAttribute("href", "/catalog/courses/814/settings/about");
+  },
+};
+
+export const EmptyGrades: StoryObj = {
+  beforeEach: () => mockJournal(true),
+  render: () => <Preview />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Оценки$/ }),
+    );
+    await expect(
+      await canvas.findByText("На курсе пока нет зачисленных учеников"),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Оценок пока нет")).toBeNull();
+  },
 };

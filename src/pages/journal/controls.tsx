@@ -22,7 +22,7 @@ export function Results<T>({
   query: UseQueryResult<List<T>>;
   go: (page: number) => void;
   children: (rows: T[]) => ReactNode;
-  empty: string;
+  empty: ReactNode;
 }) {
   const results = useRef<HTMLElement>(null);
   const nextPage = useRef<number | null>(null);
@@ -61,7 +61,9 @@ export function Results<T>({
           Не удалось обновить данные. Показана предыдущая версия.
         </p>
       )}
-      {items.length ? children(items) : <p className={panel}>{empty}</p>}
+      {items.length ? children(items) : typeof empty === "string" ? (
+        <p className={panel}>{empty}</p>
+      ) : empty}
       {(page > 1 || total_pages > 1) && (
         <div className="flex flex-wrap items-center gap-3">
           <Button

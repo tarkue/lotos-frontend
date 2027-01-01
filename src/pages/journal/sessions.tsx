@@ -1,4 +1,5 @@
-import { lessonSchema, attendanceSchema } from "./schema";
+import { EmptyRoster } from "./empty-roster";
+import { lessonSchema, attendanceSchema, attendancePageSchema } from "./schema";
 import { NativeDialog } from "@/src/shared/ui/modal";
 import { ChevronDown, Ellipsis, X } from "lucide-react";
 import { RadioField } from "@/src/shared/ui/radio";
@@ -12,6 +13,8 @@ import {
   field,
   panel,
   useList,
+  useOptions,
+  type Student,
   lessonTime,
   studentLabel,
   type Attendance,
@@ -85,19 +88,46 @@ export function LessonEditor({
     </Action>
   );
 }
+function CheckRoster({ retry }: { retry: () => void }) {
+  const students = useOptions<Student>("students");
+  if (students.isPending) return <p role="status">Проверяем список учеников…</p>;
+  if (students.isSuccess && !students.data.some((s) => s.is_enrolled))
+    return <EmptyRoster />;
+  return (
+    <div className={panel}>
+      <p role="alert">Не удалось получить полный список для отметки посещаемости.</p>
+      <Button variant="secondary" onClick={() => {
+        students.refetch();
+        retry();
+      }}>
+        Повторить
+      </Button>
+    </div>
+  );
+}
+
 function Roster({ lesson }: { lesson: Lesson }) {
   const summary = useRef<HTMLParagraphElement>(null);
   const { id } = lesson;
   const subject = lesson.topic + " №" + id;
   const [page, go] = useState(1);
   const path = `sessions/${id}/attendance`;
-  const query = useList<Attendance>(path, page);
+  const query = useList<Attendance>(path, page, {
+    parse: attendancePageSchema.parse,
+  });
   return (
-    <Results query={query} go={go} empty="На занятии пока нет учеников">
+    <Results
+      query={query}
+      go={go}
+      empty={page > 1 ? "На этой странице нет записей" : <CheckRoster retry={query.refetch} />}
+    >
       {(rows) => {
         const blank = rows.filter((r) => r.is_enrolled && !r.status);
         return (
           <div className="space-y-3 border-t border-base-border pt-4">
+            {query.data?.total_pages === 1 && !rows.some((r) => r.is_enrolled) && (
+              <CheckRoster retry={query.refetch} />
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <p
                 role="status"
@@ -199,9 +229,13 @@ function Roster({ lesson }: { lesson: Lesson }) {
     </Results>
   );
 }
-export function LessonCard({ lesson }: { lesson: Lesson }) {
+export function LessonCard({ lesson, onGrades }: {
+  lesson: Lesson;
+  onGrades: () => void;
+}) {
   const actions = useRef<HTMLDialogElement>(null);
   const [show, toggle] = useState(false);
+  const attendanceLabel = show ? "Скрыть посещаемость" : "Отметить посещаемость";
   return (
     <article className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -211,18 +245,26 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
+            className="max-w-full px-3 h-auto min-h-11 whitespace-normal"
             aria-expanded={show}
-            aria-label={"Посещаемость · " + lesson.topic + " №" + lesson.id}
+            aria-label={attendanceLabel + " · " + lesson.topic + " №" + lesson.id}
             aria-controls={"roster-" + lesson.id}
             variant="secondary"
             onClick={() => toggle(!show)}
           >
-            Посещаемость{" "}
+            {attendanceLabel}
             <ChevronDown
               size={18}
               className={show ? "rotate-180" : ""}
               aria-hidden
             />
+          </Button>
+          <Button
+            variant="secondary"
+            aria-label={"Оценки занятия · " + lesson.topic + " №" + lesson.id}
+            onClick={onGrades}
+          >
+            Оценки занятия
           </Button>
           <Button
             aria-label={"Действия занятия · " + lesson.topic + " №" + lesson.id}

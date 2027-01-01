@@ -46,7 +46,7 @@ test("Два списка посещаемости различимы, паги�
       page.getByRole("button", { name: "Действия занятия · Геометрия №" + id }),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: "Посещаемость · Геометрия №" + id })
+      .getByRole("button", { name: "Отметить посещаемость · Геометрия №" + id })
       .click();
     await expect(
       page.getByRole("button", {
@@ -229,7 +229,7 @@ test("Преподаватель отмечает пустые строки и �
     return route.fulfill({ json: list(rows) });
   });
   await page.goto(path);
-  await page.getByRole("button", { name: "Посещаемость" }).click();
+  await page.getByRole("button", { name: "посещаемость" }).click();
   await page.getByText("Отметить оставшихся").click();
   await page.getByRole("button", { name: "Подтвердить" }).click();
   await expect
@@ -243,7 +243,7 @@ test("Преподаватель отмечает пустые строки и �
     "aria-pressed",
     "false",
   );
-  await page.getByText("Новая оценка").click();
+  await page.getByText("Поставить оценку").click();
   await page.getByRole("combobox", { name: "Ученик" }).fill("Ирина");
   await page.getByRole("option", { name: /Ирина Ли/ }).click();
   await page.getByLabel("Баллы").fill("0");
@@ -334,7 +334,7 @@ test("Снять старую отметку выбывшего ученика �
     });
   });
   await page.goto(path);
-  await page.getByRole("button", { name: /Посещаемость/ }).click();
+  await page.getByRole("button", { name: /посещаемость/ }).click();
   await expect(page.getByText(/Выбыл/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Изменить.*Ирина/ }),
@@ -344,7 +344,7 @@ test("Снять старую отметку выбывшего ученика �
     .getByRole("dialog")
     .getByRole("button", { name: "Удалить" })
     .click();
-  await expect(page.getByText("На занятии пока нет учеников")).toBeVisible();
+  await expect(page.getByText("На курсе пока нет зачисленных учеников")).toBeVisible();
 });
 
 test("Локальные границы дня, пустой результат и сброс", async ({ page }) => {
@@ -415,7 +415,7 @@ test("Выбор тёзки с клавиатуры, защита чернови
   });
   await page.goto(path);
   await page.getByRole("button", { name: "Оценки", exact: true }).click();
-  await page.getByRole("button", { name: "Новая оценка" }).click();
+  await page.getByRole("button", { name: "Поставить оценку" }).click();
   const pupil = page.getByRole("combobox", { name: "Ученик" });
   await pupil.press("ArrowDown");
   const option = page.getByRole("option").first();
@@ -466,7 +466,7 @@ test("Индивидуальная отметка мышью и содержим
 }) => {
   await page.goto("/api/journal-demo");
   await page
-    .getByRole("button", { name: /Посещаемость · Океаны Земли/ })
+    .getByRole("button", { name: /посещаемость · Океаны Земли/ })
     .click();
   await page.getByRole("button", { name: /Отметить · Ирина Ли/ }).click();
   const dialog = page.getByRole("dialog");
@@ -533,11 +533,11 @@ test("Тёзки видны в посещаемости, оценках и по�
               session_id: 7,
               comment: null,
             }))
-          : pupils;
+          : pupils.map((pupil) => ({ ...pupil, status: null }));
     return route.fulfill({ json: list(rows) });
   });
   await page.goto(path);
-  await page.getByRole("button", { name: /Посещаемость/ }).click();
+  await page.getByRole("button", { name: /посещаемость/ }).click();
   for (const id of [9, 10])
     await expect(
       page.getByText("Ирина Ли · №" + id, { exact: true }),
@@ -629,7 +629,7 @@ test("После массовой отметки фокус на обновлё�
   page,
 }) => {
   await page.goto("/api/journal-demo");
-  await page.getByRole("button", { name: /Посещаемость · Океаны/ }).click();
+  await page.getByRole("button", { name: /посещаемость · Океаны/ }).click();
   await page
     .getByRole("button", { name: /Отметить оставшихся/ })
     .press("Enter");
@@ -753,4 +753,125 @@ test("Поздняя ошибка CSV видна после закрытия п�
   await expect(trigger).toBeFocused();
   await trigger.click();
   await expect(alert).toHaveCount(0);
+});
+
+for (const width of [320, 1440]) {
+  test(`Пустой курс ведёт к заявкам без дублирования подсказок, ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockSession(page, 2);
+    await page.route("**/api/courses/42/journal/**", (route) =>
+      route.fulfill({
+        json: list(route.request().url().includes("/sessions?") ? [lesson] : []),
+      }),
+    );
+    await page.goto(path);
+    const settings = page.getByRole("link", { name: "Открыть настройки курса" });
+    for (const [section, name] of [
+      ["attendance", /посещаемость/],
+      ["grades", /^Оценки$/],
+    ] as const) {
+      await page.getByRole("button", { name }).click();
+      await expect(settings).toBeVisible();
+      await expect(settings).toHaveAttribute("href", "/catalog/courses/42/settings/about");
+      await expect(page.getByText("Оценок пока нет")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Поставить оценку" })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await test.info().attach(`empty-${section}-${width}`, {
+        body: await page.screenshot({ fullPage: true }),
+        contentType: "image/png",
+      });
+    }
+  });
+}
+
+test("Оценки занятия открываются с фильтром и выбранным занятием в форме", async ({ page }) => {
+  await page.goto("/api/journal-demo");
+  await page.getByRole("button", { name: /Отметить посещаемость · Океаны/ }).click();
+  await expect(page.getByRole("button", { name: /Отметить оставшихся/ })).toBeVisible();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await test.info().attach(`attendance-${width}`, {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: "image/png",
+    });
+  }
+  const filtered = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return url.pathname.endsWith("/journal/grades") && url.searchParams.get("session_id") === "1";
+  });
+  await page.getByRole("button", { name: /Оценки занятия · Океаны/ }).click();
+  await filtered;
+  await expect(page.getByText("92 из 100")).toBeVisible();
+  await page.getByRole("button", { name: "Поставить оценку" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Океаны Земли");
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const dialog = page.getByRole("dialog");
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await test.info().attach(`grade-editor-${width}`, {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+  }
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Все оценки курса" }).click();
+  await expect(page.getByRole("button", { name: "Все оценки курса" })).toHaveCount(0);
+});
+
+test("Оценка выбывшего остаётся доступна без зачисленных учеников", async ({ page }) => {
+  await mockSession(page, 2);
+  await page.route("**/api/courses/42/journal/**", (route) => {
+    const part = new URL(route.request().url()).pathname.split("/").pop();
+    const items = part === "grades"
+      ? [{ id: 8, student_id: 9, value: 70, comment: "Зачёт", session_id: 7 }]
+      : part === "students" ? [{ ...student, is_enrolled: false }] : [lesson];
+    return route.fulfill({ json: list(items) });
+  });
+  await page.goto(path + "?section=grades");
+  await expect(page.getByText("На курсе пока нет зачисленных учеников")).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("Ирина Ли");
+  await expect(page.getByText("70 из 100")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Поставить оценку" })).toHaveCount(0);
+});
+
+test("Пустая посещаемость при наличии учеников предлагает повторить загрузку", async ({ page }) => {
+  await mockSession(page, 2);
+  let loaded = false;
+  await page.route("**/api/courses/42/journal/**", (route) => {
+    const part = new URL(route.request().url()).pathname.split("/").pop();
+    const items = part === "sessions" ? [lesson]
+      : part === "students" ? [student]
+      : loaded ? [{ ...student, status: null }] : [];
+    return route.fulfill({ json: list(items) });
+  });
+  await page.goto(path);
+  await page.getByRole("button", { name: /Отметить посещаемость/ }).click();
+  await expect(page.getByRole("alert")).toContainText("полный список");
+  await expect(page.getByText("На курсе пока нет зачисленных учеников")).toHaveCount(0);
+  loaded = true;
+  await page.getByRole("button", { name: "Повторить" }).click();
+  await expect(page.getByRole("button", { name: /Отметить · Ирина/ })).toBeVisible();
+});
+
+test("Противоречивый ответ списка учеников не скрывает оценки и не ведёт к зачислению", async ({
+  page,
+}) => {
+  await mockSession(page, 2);
+  await page.route("**/api/courses/42/journal/**", (route) => {
+    const part = new URL(route.request().url()).pathname.split("/").pop();
+    if (part === "students")
+      return route.fulfill({ json: { ...list([]), total: 1 } });
+    return route.fulfill({
+      json: list(part === "grades"
+        ? [{ id: 3, student_id: 9, session_id: 7, value: 74, comment: null }]
+        : [lesson]),
+    });
+  });
+  await page.goto(path + "?section=grades");
+  await expect(page.getByRole("alert")).toContainText("Не удалось загрузить");
+  await expect(page.getByRole("table")).toContainText("74 из 100");
+  await expect(page.getByRole("link", { name: "Открыть настройки курса" })).toHaveCount(0);
 });

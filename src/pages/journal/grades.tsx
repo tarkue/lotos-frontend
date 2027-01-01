@@ -1,3 +1,4 @@
+import { EmptyRoster } from "./empty-roster";
 import { gradeSchema } from "./schema";
 import { Select } from "@/src/shared/ui/select";
 import {
@@ -40,10 +41,12 @@ const selection = {
 } satisfies ComponentProps<typeof Select>;
 export function GradeFields({
   grade,
+  sessionId,
   students,
   lessons,
 }: {
   grade?: Grade;
+  sessionId?: number;
   students: Student[];
   lessons: Lesson[];
 }) {
@@ -55,10 +58,11 @@ export function GradeFields({
     label: lessonTime(l) + " · " + l.topic,
   }));
   const none = { value: "", label: "Без занятия" };
-  const selected = grade?.session_id
-    ? (lessonsList.find((o) => o.value === String(grade.session_id)) ?? {
-        value: String(grade.session_id),
-        label: "Архив · №" + grade.session_id,
+  const selectedId = grade ? grade.session_id : sessionId;
+  const selected = selectedId
+    ? (lessonsList.find((o) => o.value === String(selectedId)) ?? {
+        value: String(selectedId),
+        label: "Архив · №" + selectedId,
       })
     : none;
   return (
@@ -76,7 +80,7 @@ export function GradeFields({
             required
             placeholder="Выберите ученика"
             noOptionsMessage={() => "Ученик не найден"}
-            options={students.map((s) => ({
+            options={students.filter((s) => s.is_enrolled).map((s) => ({
               value: String(s.student_id),
               label: studentLabel(s),
             }))}
@@ -118,7 +122,7 @@ function GradeEditor(props: Parameters<typeof GradeFields>[0]) {
   return (
     <Action
       title={grade ? "Изменить оценку" : "Новая оценка"}
-      label={grade ? "Изменить" : undefined}
+      label={grade ? "Изменить" : "Поставить оценку"}
       subject={grade && "оценка №" + grade.id}
       primary={!grade}
       method={grade ? "PATCH" : "POST"}
@@ -148,49 +152,70 @@ function GradeEditor(props: Parameters<typeof GradeFields>[0]) {
 export function Grades({
   page,
   go,
+  sessionId,
+  showAll,
 }: {
+  sessionId?: number;
+  showAll: () => void;
   page: number;
   go: (p: number) => void;
 }) {
-  const query = useList<Grade>("grades", page);
+  const query = useList<Grade>("grades", page, { sessionId });
   const students = useOptions<Student>("students"),
     lessons = useOptions<Lesson>("sessions");
-  if (students.isLoadingError || lessons.isLoadingError)
-    return (
-      <div className={panel}>
-        <p role="alert">Не удалось загрузить список учеников или занятий.</p>
-        <Button
-          onClick={() => {
-            students.refetch();
-            lessons.refetch();
-          }}
-        >
-          Повторить
-        </Button>
-      </div>
-    );
-  if (!students.data || !lessons.data) return <p role="status">Загрузка…</p>;
-  const options = { students: students.data, lessons: lessons.data };
+  const options = { students: students.data ?? [], lessons: lessons.data ?? [] };
+  const enrolled = options.students.some((s) => s.is_enrolled);
   const names = new Map(
-    students.data.map((s) => [s.student_id, studentLabel(s)]),
+    options.students.map((s) => [s.student_id, studentLabel(s)]),
   );
   const topics = new Map(
-    lessons.data.map((l) => [l.id, l.topic + " · " + lessonTime(l)]),
+    options.lessons.map((l) => [l.id, l.topic + " · " + lessonTime(l)]),
   );
+  const ready = !!students.data && !!lessons.data;
+  const canGrade = ready && enrolled && (!sessionId || topics.has(sessionId));
   return (
     <>
-      {(students.isRefetchError || lessons.isRefetchError) && (
-        <p role="alert">Не удалось обновить список учеников или занятий.</p>
+      {(students.isError || lessons.isError) && (
+        <div className={panel}>
+          <p role="alert">
+            {ready ? "Не удалось обновить" : "Не удалось загрузить"} список
+            учеников или занятий.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              students.refetch();
+              lessons.refetch();
+            }}
+          >
+            Повторить
+          </Button>
+        </div>
       )}
-      {query.data &&
-        (students.data.length ? (
-          <div>
-            <GradeEditor {...options} />
-          </div>
-        ) : (
-          <p>В курсе нет учеников.</p>
-        ))}
-      <Results query={query} go={go} empty="Оценок пока нет">
+      {(sessionId || canGrade) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {sessionId && (
+            <>
+              <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]">
+                {topics.get(sessionId) ?? "Занятие №" + sessionId}
+              </h2>
+              <Button variant="secondary" onClick={showAll}>
+                Все оценки курса
+              </Button>
+            </>
+          )}
+          {canGrade && <GradeEditor {...options} sessionId={sessionId} />}
+        </div>
+      )}
+      {students.isSuccess && !enrolled && <EmptyRoster />}
+      {(students.isPending || lessons.isPending) && (
+        <p role="status">Загружаем список учеников и занятий…</p>
+      )}
+      <Results
+        query={query}
+        go={go}
+        empty={enrolled ? "Оценок пока нет" : null}
+      >
         {(rows) => (
           <Table
             aria-label="Оценки учеников"
@@ -241,7 +266,7 @@ export function Grades({
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-2">
-                        <GradeEditor grade={g} {...options} />
+                        {ready && <GradeEditor grade={g} {...options} />}
                         <Action
                           title="Удалить оценку?"
                           label="Удалить"

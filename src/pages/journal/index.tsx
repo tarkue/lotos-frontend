@@ -154,7 +154,11 @@ export function Workspace() {
     );
     const date = params.get("date") ?? "";
     const section = params.get("section");
+    const sessionId = Number(params.get("session"));
     return {
+      sessionId: section === "grades" && Number.isSafeInteger(sessionId) && sessionId > 0
+        ? sessionId
+        : undefined,
       date:
         /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date))
           ? date
@@ -164,8 +168,15 @@ export function Workspace() {
     };
   });
   const { date, section } = view;
-  function select(next: typeof view) {
+  function select({ section, date, sessionId }: {
+    section: string;
+    date: string;
+    sessionId?: number;
+  }) {
+    const next = { section, date, sessionId };
     const url = new URL(window.location.href);
+    if (next.sessionId) url.searchParams.set("session", String(next.sessionId));
+    else url.searchParams.delete("session");
     if (next.date) url.searchParams.set("date", next.date);
     else url.searchParams.delete("date");
     if (next.section === "sessions") url.searchParams.delete("section");
@@ -178,7 +189,7 @@ export function Workspace() {
   const lessons = useList<Lesson>(
     "sessions",
     section === "sessions" ? page : 1,
-    date,
+    { date },
   );
   const info = useQuery({
     queryKey: [...key, "course"],
@@ -249,11 +260,22 @@ export function Workspace() {
                 : "Занятий пока нет. Добавьте первое занятие."
             }
           >
-            {(rows) => rows.map((l) => <LessonCard key={l.id} lesson={l} />)}
+            {(rows) => rows.map((lesson) => (
+              <LessonCard
+                key={lesson.id}
+                lesson={lesson}
+                onGrades={() => select({ section: "grades", date, sessionId: lesson.id })}
+              />
+            ))}
           </Results>
         </>
       ) : section === "grades" ? (
-        <Grades page={page} go={go} />
+        <Grades
+          page={page}
+          go={go}
+          sessionId={view.sessionId}
+          showAll={() => select({ section, date })}
+        />
       ) : (
         <History page={page} go={go} />
       )}
