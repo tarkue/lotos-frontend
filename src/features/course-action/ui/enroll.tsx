@@ -1,5 +1,9 @@
 "use client";
-import { CourseProps } from "@/src/entity/course";
+import {
+  type CourseProps,
+  matchesApplication,
+  pendingAfterRefresh,
+} from "@/src/entity/course";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -11,20 +15,39 @@ import { toast } from "@/src/shared/ui/toast";
 import { useState } from "react";
 
 export const Enroll: React.FC<CourseProps> = ({ course }) => {
-  const { isAuthenticated, role } = useAuth();
+  const { isAuthenticated, role, user } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<number>();
   const [enrolledId, setEnrolledId] = useState<number>();
+  const optimistic = pendingAfterRefresh(
+    sent,
+    course.id,
+    course.application_status,
+  );
+  if (sent !== optimistic) setSent(optimistic);
   const isRequested =
     course.is_enrolled ||
     course.application_status === ApplicationStatus.PENDING ||
-    sent === course.id;
+    optimistic === course.id;
   const handle = async () => {
-    if (busy || isRequested || role !== RoleType.STUDENT) return;
+    if (!user || busy || isRequested || role !== RoleType.STUDENT) return;
     setBusy(true);
     try {
-      await api.student.applyForCourse(course.id);
+      const response = await api.student.applyForCourse(course.id);
+      if (
+        !matchesApplication(response, {
+          courseId: course.id,
+          userId: user.id,
+          status: ApplicationStatus.PENDING,
+        })
+      ) {
+        toast({
+          title: "Сервер не подтвердил отправку заявки. Проверьте её статус.",
+          variant: "warning",
+        });
+        return;
+      }
       setSent(course.id);
       toast({
         title: "Заявка отправлена",

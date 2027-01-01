@@ -2,12 +2,22 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
+import { matchesApplication } from "@/src/entity/course";
+import { ApplicationStatus } from "@/src/shared/api/enum/application-status.enum";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import { toast } from "@/src/shared/ui/toast";
 
-export function ApplicationAction({ id }: { id: number }) {
+export function ApplicationAction({
+  id,
+  courseId,
+  userId,
+}: {
+  id: number;
+  courseId: number;
+  userId: number;
+}) {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [refreshing, startTransition] = useTransition();
@@ -16,8 +26,25 @@ export function ApplicationAction({ id }: { id: number }) {
     if (busy) return;
     setSaving(true);
     try {
-      if (approve) await api.teacher.approveApplication(id);
-      else await api.teacher.rejectApplication(id);
+      const response = approve
+        ? await api.teacher.approveApplication(id)
+        : await api.teacher.rejectApplication(id);
+      if (
+        !matchesApplication(response, {
+          id,
+          courseId,
+          userId,
+          status: approve
+            ? ApplicationStatus.APPROVED
+            : ApplicationStatus.REJECTED,
+        })
+      ) {
+        toast({
+          title: "Сервер не подтвердил решение по заявке. Проверьте список.",
+          variant: "warning",
+        });
+        return;
+      }
       toast({
         title: approve ? "Заявка принята" : "Заявка отклонена",
         variant: "success",

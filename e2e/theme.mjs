@@ -10,6 +10,7 @@ const defaults = {
   logo_file_id: null,
   logo_url: null,
   is_default: true,
+  updated_at: null,
 };
 const sessions = new Map();
 const card = {
@@ -33,7 +34,7 @@ export function themeFixture(req, res, path, send) {
     const mode = params.get("mode");
     // Server Component requests forward authorization but not the demo cookie.
     const identity =
-      mode === "requests"
+      mode === "requests" || mode === "spaced"
         ? "requests-" + key
         : mode === "history" && role === "teacher"
           ? "history"
@@ -145,7 +146,12 @@ export function themeFixture(req, res, path, send) {
         });
         return true;
       }
-      return reply(requests.course ?? course);
+      return reply(
+        requests.course ??
+          (requests.mode === "spaced"
+            ? { ...course, title: "  Геометрия  " }
+            : course),
+      );
     }
     const person = {
       id: 61,

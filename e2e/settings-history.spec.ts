@@ -1,3 +1,4 @@
+import { settingsResponse } from "./settings-response";
 import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 
@@ -80,9 +81,7 @@ for (const backFirst of [true, false]) {
 test("Сохранённый ввод не восстанавливается поверх данных сервера", async ({
   page,
 }) => {
-  await page.route("**/api/teacher/courses/919", (route) =>
-    route.fulfill({ json: {} }),
-  );
+  await page.route("**/api/teacher/courses/919", settingsResponse(draftTitle));
   await title(page).fill(draftTitle);
   await theme(page).click();
   await page
@@ -132,7 +131,7 @@ test("Запоздалое сохранение не удаляет более �
   const gate = Promise.withResolvers<void>();
   await page.route("**/api/teacher/courses/919", async (route) => {
     await gate.promise;
-    await route.fulfill({ json: {} });
+    await settingsResponse(draftTitle)(route);
   });
   await title(page).fill(draftTitle);
   const sent = page.waitForRequest(

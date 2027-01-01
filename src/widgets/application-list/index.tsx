@@ -9,7 +9,14 @@ import { TableBuilder } from "@/src/shared/ui/table";
 import { Typography } from "@/src/shared/ui/typography";
 
 function ActionWrapper({ row }: { row: CourseApplicationResponseDTO }) {
-  return <ApplicationAction key={row.id} id={row.id} />;
+  return (
+    <ApplicationAction
+      key={row.id}
+      id={row.id}
+      courseId={row.course.id}
+      userId={row.user.id}
+    />
+  );
 }
 
 export const ApplicationList = ({

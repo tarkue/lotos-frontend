@@ -33,6 +33,8 @@ import styles from "./editor.module.css";
 
 export { ThemePreview };
 type Props = { id: number; title: string };
+const unconfirmedTheme =
+  "Не удалось подтвердить изменение оформления. Проверьте текущую тему курса.";
 const actionSize = "h-auto min-h-11 max-w-full whitespace-normal px-[12px]";
 
 function useTheme(id: number) {
@@ -82,7 +84,8 @@ export function ArchivedTheme({
 
 export function PublishedTheme({ id, title }: Props) {
   const { data } = useTheme(id);
-  if (!data || data.is_default) return <DefaultTitle title={title} />;
+  if (!data || data.course_id !== id || data.is_default)
+    return <DefaultTitle title={title} />;
   return (
     <ThemePreview
       caption="Обзор"
@@ -105,7 +108,7 @@ type WorkspaceProps = Props & { userId: number };
 export function ThemeWorkspace(props: WorkspaceProps) {
   const theme = useTheme(props.id);
   if (theme.isPending) return <p role="status">Загружаем оформление…</p>;
-  if (theme.isError || !theme.data)
+  if (theme.isError || theme.data?.course_id !== props.id)
     return (
       <div className="space-y-3 rounded-2xl bg-white p-4 sm:p-6">
         <p className="text-red" role="alert">
@@ -196,6 +199,7 @@ function Editor({
   const save = useMutation({
     mutationKey,
     networkMode: "always",
+    retry: false,
     mutationFn: (change: { palette: Palette; logo: number | null } | null) =>
       change
         ? themeApi(id).save(change.palette, change.logo)
@@ -371,6 +375,21 @@ function Editor({
       const result = await save.mutateAsync(
         reset ? null : { palette: preview, logo },
       );
+      if (
+        result.course_id !== id ||
+        (reset
+          ? !result.is_default || result.logo_file_id !== null
+          : result.is_default ||
+            result.logo_file_id !== logo ||
+            keys.some(
+              (key) =>
+                result.palette[key].toUpperCase() !==
+                preview[key].toUpperCase(),
+            ))
+      ) {
+        setError(unconfirmedTheme);
+        return;
+      }
       // A return through browser history can already have produced a newer draft.
       if (cache.getQueryData(draft.key) === submitted) draft.update(null);
       if (!saveButton.current?.isConnected) {
@@ -386,6 +405,10 @@ function Editor({
         router.push(leave.href);
       }
     } catch (e) {
+      if (e instanceof z.ZodError) {
+        setError(unconfirmedTheme);
+        return;
+      }
       if (requiresCourseDraft(e)) {
         setError(
           reset

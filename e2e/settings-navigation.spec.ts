@@ -1,3 +1,4 @@
+import { settingsResponse } from "./settings-response";
 import { expect, test } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -19,7 +20,8 @@ test("Основные — отмена, ошибка сохранения и п
   await expect(title).toHaveValue("Новый заголовок");
   const writes: string[] = [];
   await page.route("**/api/teacher/courses/919", (route) => {
-    if (route.request().method() !== "PUT") return route.continue();
+    if (route.request().method() !== "PUT")
+      return settingsResponse("Новый заголовок")(route);
     writes.push(route.request().postDataJSON().title);
     return route.fulfill({ status: writes.length === 1 ? 400 : 200, json: {} });
   });
@@ -120,8 +122,9 @@ test("Обычное сохранение обновляет исходные з
   await page.getByRole("link", { name: "Основные" }).click();
   const title = page.getByLabel("Название курса", { exact: true });
   await title.fill("Новый заголовок");
-  await page.route("**/api/teacher/courses/919", (route) =>
-    route.fulfill({ json: {} }),
+  await page.route(
+    "**/api/teacher/courses/919",
+    settingsResponse("Новый заголовок"),
   );
   await page.getByRole("button", { name: "Изменить", exact: true }).click();
   await expect(

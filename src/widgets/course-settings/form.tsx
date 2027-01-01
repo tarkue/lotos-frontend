@@ -63,6 +63,13 @@ const schema = z.object({
   img_url: z.string().max(500, "Ссылка на обложку слишком длинная"),
 });
 
+const courseSettings = z.object({
+  id: z.number().int().positive(),
+  title: z.string().regex(/\S/),
+  description: z.string().nullable(),
+  img_url: z.string().nullable(),
+});
+
 function SettingsEditor({
   course,
   action,
@@ -106,11 +113,12 @@ function SettingsEditor({
       },
     },
     onSubmit: async ({ value, meta, formApi }) => {
+      let verifying = false;
       try {
         const next = schema.parse(value);
         const submitted = cache.getQueryData(key);
         const changes = {
-          ...(next.title !== saved.title && { title: next.title }),
+          ...(value.title !== saved.title && { title: next.title }),
           ...(next.description !== saved.description && {
             description: next.description,
           }),
@@ -124,13 +132,32 @@ function SettingsEditor({
           }
         } else {
           const updated = await api.teacher.updateCourse(course.id, changes);
-          if (updated?.id != null && updated.id !== course.id)
-            throw new Error();
-          if (updated?.id === course.id) {
-            next.title = updated.title;
-            next.description = updated.description ?? "";
-            next.img_url = updated.img_url ?? "";
+          // A partial 2xx does not establish what was persisted. Read once,
+          // without replaying the mutation or clearing the local input first.
+          verifying = true;
+          const current = courseSettings.safeParse(
+            await api.teacher.getCourse(course.id),
+          );
+          if (
+            (updated?.id != null && updated.id !== course.id) ||
+            !current.success ||
+            current.data.id !== course.id ||
+            (changes.title !== undefined &&
+              current.data.title !== changes.title) ||
+            (changes.description !== undefined &&
+              current.data.description !== changes.description) ||
+            (changes.img_url !== undefined &&
+              current.data.img_url !== changes.img_url)
+          ) {
+            setWarning(
+              "Не удалось подтвердить сохранение настроек. Введённые данные остались в форме.",
+            );
+            return;
           }
+          verifying = false;
+          next.title = current.data.title;
+          next.description = current.data.description ?? "";
+          next.img_url = current.data.img_url ?? "";
         }
         // A new visit can already have its own edits while the PUT is pending.
         if (cache.getQueryData(key) === submitted)
@@ -154,6 +181,13 @@ function SettingsEditor({
           variant: "success",
         });
       } catch (error) {
+        if (verifying) {
+          setWarning(
+            "Не удалось подтвердить сохранение настроек. " +
+              getApiErrorMessage(error),
+          );
+          return;
+        }
         if (requiresCourseDraft(error)) {
           setWarning(await version.prepare());
           return;

@@ -53,7 +53,15 @@ test("После отклонения ученик может подать за�
     calls++;
     return calls === 1
       ? route.fulfill({ status: 403, json: {} })
-      : route.fulfill({ status: 201, json: { id: 83, status: "pending" } });
+      : route.fulfill({
+          status: 201,
+          json: {
+            id: 83,
+            course: { id: 921 },
+            user: { id: 1 },
+            status: "pending",
+          },
+        });
   });
   await apply.click();
   await expect(

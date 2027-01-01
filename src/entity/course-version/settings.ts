@@ -5,6 +5,18 @@ import { isAxiosError } from "axios";
 import { z } from "zod";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 
+const draftTheme = z
+  .object({
+    schema_version: z.literal(1),
+    logo_file_id: z.number().int().positive().nullable(),
+    palette: z.object({
+      primary: z.string(),
+      background: z.string(),
+      accent: z.string(),
+    }),
+  })
+  .passthrough();
+
 const snapshot = z.object({
   course_id: z.number().int().positive(),
   revision: z.number().int().positive(),
@@ -12,18 +24,32 @@ const snapshot = z.object({
     .object({
       title: z.string(),
       modules: z.array(z.unknown()),
-      theme: z
-        .object({
-          logo_file_id: z.number().nullable().optional(),
-          palette: z.record(z.string(), z.string()).optional(),
-        })
-        .passthrough()
-        .nullish(),
+      theme: draftTheme.nullish(),
     })
     .passthrough(),
 });
 type Draft = z.infer<typeof snapshot>;
 type Content = Draft["content"];
+
+function matchesPatch(content: Content, changes: Record<string, unknown>) {
+  return Object.entries(changes).every(([key, expected]) => {
+    if (key !== "theme") return content[key] === expected;
+    // CoursePalette uppercases HEX strings on the server.
+    const theme = draftTheme.safeParse(expected);
+    const actual = content.theme;
+    if (
+      !theme.success ||
+      !actual ||
+      actual.logo_file_id !== theme.data.logo_file_id
+    )
+      return false;
+    const palette = theme.data.palette;
+    return (["primary", "background", "accent"] as const).every(
+      (name) =>
+        actual.palette[name].toUpperCase() === palette[name].toUpperCase(),
+    );
+  });
+}
 
 export function requiresCourseDraft(error: unknown) {
   return (
@@ -63,18 +89,24 @@ export function useSettingsDraft(course: number, user: number) {
   async function save(patch: (content: Content) => Record<string, unknown>) {
     if (!draft || local()) return pending;
     try {
-      const saved = snapshot.parse(
+      const changes = patch(draft.content);
+      const saved = snapshot.safeParse(
         await api.request({
           url,
           method: "PUT",
           data: {
             expected_revision: draft.revision,
-            content: { ...draft.content, ...patch(draft.content) },
+            content: { ...draft.content, ...changes },
           },
         }),
       );
-      if (saved.course_id !== course || saved.revision <= draft.revision)
-        throw new Error();
+      if (
+        !saved.success ||
+        saved.data.course_id !== course ||
+        saved.data.revision !== draft.revision + 1 ||
+        !matchesPatch(saved.data.content, changes)
+      )
+        return "Не удалось подтвердить сохранение черновика. Проверьте его содержимое перед повторной записью.";
       void cache.invalidateQueries({
         queryKey: ["course-draft", user, course],
       });

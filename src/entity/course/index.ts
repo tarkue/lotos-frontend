@@ -1,3 +1,4 @@
+export { matchesApplication, pendingAfterRefresh } from "./models/application";
 export type { Course, CourseProps } from "./models/course";
 
 export { CourseCard } from "./ui/card";

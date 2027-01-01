@@ -326,7 +326,7 @@ test("Для создания черновика требуется отдель
           status: 404,
           json: { detail: "Open a course draft first" },
         })
-      : r.fulfill({ json: { revision: 1 } });
+      : r.fulfill({ json: { course_id: 919, revision: 1 } });
   });
   await page.goto("/api/theme-demo");
   await chooseVersion(page, 1);
@@ -350,6 +350,9 @@ test("Отказ при прикреплении логотипа не удал�
         })
       : r.fulfill({
           json: {
+            course_id: 919,
+            schema_version: 1,
+            updated_at: null,
             palette: {
               primary: "#123456",
               accent: "#111111",
