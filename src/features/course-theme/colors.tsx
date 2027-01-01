@@ -1,3 +1,4 @@
+import { ColorInput } from "@/src/shared/ui/input/color";
 import { Input } from "@/src/shared/ui/input";
 import { useEffect, useId, useRef, useState } from "react";
 import { colorSchema, keys, labels, type Palette } from "./palette";
@@ -36,20 +37,12 @@ export function ThemeColors({
         return (
           <div key={key} className="min-w-0 space-y-2">
             <div className="flex flex-wrap gap-x-2 gap-y-2">
-              <label className="relative size-12 @max-[13rem]:h-[48px] @max-[13rem]:w-full shrink-0 rounded-lg border border-base-border p-1 hover:border-primary focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-hover">
-                <span
-                  className="block size-full rounded-md border border-black/15"
-                  style={{ backgroundColor: color }}
-                />
-                <input
-                  type="color"
-                  aria-label={labels[key] + " — выбрать цвет"}
-                  aria-describedby={description}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0"
-                  value={color}
-                  onChange={(e) => update(e.target.value)}
-                />
-              </label>
+              <ColorInput
+                label={labels[key] + " — выбрать цвет"}
+                descriptionId={description}
+                value={color}
+                onChange={update}
+              />
               <Input
                 className="flex-[1_1_7.25rem] px-[12px] [--field-label-start:8px] [--field-label-scale:1]"
                 label={labels[key]}

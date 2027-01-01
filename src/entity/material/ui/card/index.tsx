@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/src/shared/ui/button";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "@/src/shared/ui/icon";
 import { Link } from "@/src/shared/ui/link";
@@ -44,15 +45,17 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
             )}
           >
             {body ? (
-              <button
+              <Button
+                variant="plain"
+                size="none"
                 type="button"
-                className="w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-primary-hover"
+                className="w-full text-left [font-weight:inherit] after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-primary-hover"
                 aria-expanded={open}
                 aria-controls={id}
                 onClick={() => setOpen(!open)}
               >
                 {material.title}
-              </button>
+              </Button>
             ) : (
               material.title
             )}

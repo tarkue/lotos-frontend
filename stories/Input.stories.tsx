@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ColorInput } from "@/src/shared/ui/input/color";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Input } from "@/src/shared/ui/input";
@@ -134,5 +136,13 @@ export const Surfaces: Story = {
     for (const name of ["Название", "Ответ"]) {
       await expect(background(name)).toContain("rgb(255, 241, 204) 50%");
     }
+  },
+};
+
+export const Color: Story = {
+  name: "Выбор цвета",
+  render: function ColorExample() {
+    const [color, setColor] = useState("#2563eb");
+    return <ColorInput label="Основной цвет" value={color} onChange={setColor} />;
   },
 };

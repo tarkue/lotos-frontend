@@ -253,7 +253,13 @@ test("Архив повторяет обзор курса и открывает 
   await expect(card).toBeVisible();
   expect(await capture("archive")).toEqual(live);
   await expect(main.locator("a,details,summary")).toHaveCount(0);
-  await expect(main.getByRole("button")).toHaveCount(1);
+  const moduleToggle = main.getByRole("button", { name: /Модуль 2.*Античность/ });
+  await moduleToggle.press("Space");
+  await expect(card).toBeHidden();
+  await expect(moduleToggle).toHaveAttribute("aria-expanded", "false");
+  await moduleToggle.press("Enter");
+  await expect(card).toBeVisible();
+  await expect(moduleToggle).toBeFocused();
   await card.press("Enter");
   await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
   await expect(page).toHaveURL(root + "?version=15");

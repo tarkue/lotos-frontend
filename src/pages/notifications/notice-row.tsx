@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/src/shared/ui/link";
 import { z } from "zod";
 import type { Notice } from "@/src/entity/notice";
 import { Button } from "@/src/shared/ui/button";
@@ -53,7 +53,7 @@ export function NoticeRow({
         {canOpen && (
           <Link
             href={postLink}
-            className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4"
+            className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover"
           >
             Открыть объявление<span className="sr-only"> {item.message}</span>
           </Link>

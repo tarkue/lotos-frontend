@@ -56,7 +56,8 @@ test("Из входящих открывается конкретное объя
   await expect(links.last()).toHaveAttribute("href", "/feed/43");
   await expect(page.getByText("Общее объявление")).toBeVisible();
   await page.screenshot({ path: info.outputPath("inbox.png"), fullPage: true });
-  await links.first().click();
+  await expect(links.first()).toHaveCSS("font-size", "16px");
+  await links.first().press("Enter");
   await expect(page).toHaveURL(/\/feed\/42$/);
   await expect(page.getByRole("article")).toContainText(post.body);
   await expect(

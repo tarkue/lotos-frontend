@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/src/shared/ui/button";
 
 import { ChevronDown } from "lucide-react";
 import {
@@ -105,7 +106,9 @@ export function ModuleOutline({
       <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
         {back}
         <div className="hidden md:contents">{heading}</div>
-        <button
+        <Button
+          variant="plain"
+          size="none"
           ref={trigger}
           type="button"
           aria-controls={id}
@@ -126,7 +129,7 @@ export function ModuleOutline({
             size={18}
             className={open ? "shrink-0 rotate-180" : "shrink-0"}
           />
-        </button>
+        </Button>
       </div>
       <div
         ref={panel}

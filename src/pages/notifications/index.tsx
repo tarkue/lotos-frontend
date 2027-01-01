@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { Link } from "@/src/shared/ui/link";
 import { useEffect, useState } from "react";
 import { onNoticeLink } from "@/src/entity/notice";
 import { Container } from "@/src/shared/ui/container";
@@ -41,7 +41,7 @@ export function NoticeCenter({
       ) : isLoading ? (
         <p role="status">Загрузка…</p>
       ) : (
-        <Link className="text-primary underline" href="/login">
+        <Link className="text-base text-primary underline hover:text-primary-hover" href="/login">
           Войти
         </Link>
       )}

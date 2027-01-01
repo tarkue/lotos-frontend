@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/src/shared/ui/button";
 import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { ChevronDown } from "lucide-react";
 import { useState, useRef, useId, useEffect } from "react";
@@ -100,7 +101,9 @@ function SectionMenu({
         }
       }}
     >
-      <button
+      <Button
+        variant="plain"
+        size="none"
         type="button"
         ref={trigger}
         aria-controls={id}
@@ -118,7 +121,7 @@ function SectionMenu({
       >
         {title}
         <ChevronDown aria-hidden className={expanded ? "rotate-180" : ""} />
-      </button>
+      </Button>
       <div
         id={id}
         className={expanded ? "mt-1 md:mt-0" : "hidden md:block"}
