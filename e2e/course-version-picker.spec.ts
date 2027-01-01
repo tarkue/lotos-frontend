@@ -208,3 +208,148 @@ test("Снимок показывает срок задания и опубли�
   await expect(page.getByText("Ордер · Опубликован")).toBeVisible();
   await expect(page.getByText(/Готов к публикации/)).toHaveCount(0);
 });
+
+test("Архив повторяет обзор курса и открывает материал без живых запросов", async ({
+  page,
+}, info) => {
+  await mockSession(page, 2, "versions-demo");
+  const root = "/catalog/courses/820";
+  const main = page.getByRole("main");
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  const name = "Греческий храм";
+  async function capture(mode: string) {
+    await expect(main.getByRole("heading", { name: "О курсе" })).toBeVisible();
+    await expect(main.getByText("Модуль 2")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const filename = mode + "-" + page.viewportSize()!.width + ".png";
+    const body = await page.screenshot({
+      animations: "disabled",
+      fullPage: true,
+      path: process.env.EVIDENCE
+        ? process.env.EVIDENCE + "/" + filename
+        : undefined,
+    });
+    await info.attach(filename, { body, contentType: "image/png" });
+    return Promise.all(
+      ["История архитектуры", "Античность", name].map((title) =>
+        main.getByText(title, { exact: true }).boundingBox(),
+      ),
+    );
+  }
+  await page.goto(root);
+  await expect(picker).toBeVisible();
+  await expect(main.getByRole("link", { name })).toBeVisible();
+  const live = await capture("current");
+  const requests: string[] = [];
+  page.on("request", (req) => {
+    const path = new URL(req.url()).pathname;
+    if (/^\/api\/(courses|teacher|students|materials|modules)\//.test(path))
+      requests.push(req.method() + " " + path);
+  });
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: /Версия 2/ }).click();
+  const card = main.getByRole("button", { name });
+  await expect(card).toBeVisible();
+  expect(await capture("archive")).toEqual(live);
+  await expect(main.locator("a,details,summary")).toHaveCount(0);
+  await expect(main.getByRole("button")).toHaveCount(1);
+  await card.press("Enter");
+  await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
+  await expect(page).toHaveURL(root + "?version=15");
+  await card.click();
+  await expect(main.getByText(/Дорический, ионический/)).toHaveCount(0);
+  expect(requests).toEqual([
+    "GET /api/courses/820/versions",
+    "GET /api/courses/820/versions/15",
+  ]);
+});
+
+test("Смена снимка сбрасывает материал и показывает только сохранённую тему", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  const live: string[] = [];
+  page.on("request", (req) => {
+    if (
+      /\/api\/(teacher\/courses\/819|courses\/819\/(theme|draft))/.test(
+        req.url(),
+      ) ||
+      (req.url().includes("/api/") && req.method() !== "GET")
+    )
+      live.push(req.url());
+  });
+  await page.route("**/api/courses/819/versions/14", (route) =>
+    route.fulfill({
+      json: {
+        title: "Ранняя версия",
+        theme: {
+          palette: {
+            primary: "#123456",
+            background: "#FFFFFF",
+            accent: "#334455",
+          },
+        },
+        modules: [
+          {
+            title: "Планы",
+            position: 2,
+            materials: [
+              {
+                position: 3,
+                title: "Греческий храм",
+                type: "text",
+                text_content: "- [x] Чертёж проверен",
+                transcript: "Пояснение к чертежу",
+                file_ids: [51],
+                content_url: "https://example.org/plan",
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto(course + "?version=15");
+  const card = page.getByRole("button", { name: "Греческий храм" });
+  await card.click();
+  await expect(page.getByText(/Дорический, ионический/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Версия курса" }).press("ArrowDown");
+  await page.getByRole("option", { name: /Версия 1/ }).click();
+  await expect(
+    page.getByRole("main").getByRole("heading", { name: "Ранняя версия" }),
+  ).toHaveCSS("color", "rgb(18, 52, 86)");
+  await expect(card).toHaveAttribute("aria-expanded", "false");
+  await card.click();
+  await expect(page.getByText(/Дорический, ионический/)).toHaveCount(0);
+  await expect(page.getByText("Чертёж проверен")).toBeVisible();
+  await expect(page.getByText("Пояснение к чертежу")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Открыть материал" }),
+  ).toHaveAttribute("href", "https://example.org/plan");
+  await expect(
+    page.getByRole("button", { name: "Скачать файл 1" }),
+  ).toBeVisible();
+  await page.getByText("Планы", { exact: true }).click();
+  await expect(card).toBeHidden();
+  await page.getByText("Планы", { exact: true }).click();
+  await expect(card).toBeVisible();
+  expect(live).toEqual([]);
+});
+
+for (const role of [1, 2])
+  test("Архив закрыт при отказе в доступе, роль " + role, async ({ page }) => {
+    await mockSession(page, role, "versions-demo");
+    let reads = 0;
+    await page.route("**/api/courses/819/versions/15", (route) => {
+      reads++;
+      return route.fulfill({ status: 403, json: { detail: "Access denied" } });
+    });
+    await page.goto(course + "?version=15");
+    await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: "Версия курса" }),
+    ).toHaveCount(0);
+    await expect(page.getByText("Греческий храм")).toHaveCount(0);
+    expect(reads).toBe(role === 1 ? 0 : 1);
+  });

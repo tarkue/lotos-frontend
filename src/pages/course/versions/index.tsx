@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { courseLayout } from "../layout";
 import { Snapshot } from "./snapshot";
 import { isAxiosError } from "axios";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
@@ -29,19 +30,22 @@ export default function Versions({
 }) {
   const { user, role, isLoading } = useAuth();
   const admin = role === RoleType.ADMIN;
+  const archived = course && version && /^\d+$/.test(version);
   return (
     <Container
       component="main"
       className={
-        "min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col gap-4 pt-6 pb-10 text-black sm:pt-9 [overflow-wrap:anywhere] " +
-        (course ? "" : "px-5 md:px-5")
+        archived
+          ? courseLayout
+          : "min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col gap-4 pt-6 pb-10 text-black sm:pt-9 [overflow-wrap:anywhere] " +
+            (course ? "" : "px-5 md:px-5")
       }
     >
       {isLoading ? (
         <p role="status">Проверяем доступ…</p>
       ) : !user || (!admin && role !== RoleType.TEACHER) ? (
         <Denied message="Версии доступны только преподавателям и администраторам." />
-      ) : course && version && /^\d+$/.test(version) ? (
+      ) : archived ? (
         <Snapshot
           key={user.id}
           course={course}

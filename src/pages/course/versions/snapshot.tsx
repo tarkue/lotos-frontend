@@ -1,9 +1,7 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api, getApiErrorMessage } from "@/src/shared/api";
-import { TeacherCourseSidebar } from "@/src/widgets/course";
-import { Typography } from "@/src/shared/ui/typography";
+import { Course, TeacherCourseSidebar } from "@/src/widgets/course";
 import { Button } from "@/src/shared/ui/button";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { downloadFile } from "@/src/shared/ui/private-file";
@@ -29,11 +27,30 @@ export function Snapshot({
   const { data, error } = snapshot;
   const denied =
     isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0);
+  if (data && !error)
+    return (
+      <Course
+        course={{
+          id: course,
+          title: data.title,
+          description: data.description,
+        }}
+        theme={data.theme}
+        archive={data.modules.map(({ title, position, materials }) => ({
+          title,
+          position,
+          inline: materials.map((item) => ({
+            title: item.title,
+            position: item.position,
+            type: item.type,
+            body: <SnapshotMaterial item={item} />,
+          })),
+        }))}
+      />
+    );
   return (
     <>
-      {!denied && (
-        <TeacherCourseSidebar courseId={course} title={data?.title} />
-      )}
+      {!denied && <TeacherCourseSidebar courseId={course} />}
       {error ? (
         <div className={panel}>
           <p role="alert">{getApiErrorMessage(error)}</p>
@@ -43,21 +60,8 @@ export function Snapshot({
             </Button>
           )}
         </div>
-      ) : !data ? (
-        <p role="status">Загрузка материалов…</p>
       ) : (
-        <>
-          <Typography.Heading>{data.title}</Typography.Heading>
-          {data.description && <p>{data.description}</p>}
-          {data.modules.map((module) => (
-            <section key={module.position} className={panel}>
-              <Typography.Title component="h2">{module.title}</Typography.Title>
-              {module.materials.map((item) => (
-                <SnapshotMaterial key={item.position} item={item} />
-              ))}
-            </section>
-          ))}
-        </>
+        <p role="status">Загрузка материалов…</p>
       )}
     </>
   );
@@ -86,58 +90,45 @@ function deadlineLabel(value: string) {
 }
 
 function SnapshotMaterial({ item }: { item: Material }) {
-  const [open, setOpen] = useState(false);
   return (
-    <details
-      className="border-t border-base-border"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer py-2 font-semibold">
-        {item.title}
-      </summary>
-      {open && (
-        <div className="grid min-w-0 gap-2 pb-2">
-          {item.text_content && <MarkdownContent content={item.text_content} />}
-          {item.transcript && (
-            <p className="whitespace-pre-wrap">{item.transcript}</p>
-          )}
-          {item.content_url && /^https?:\/\//i.test(item.content_url) && (
-            <a
-              href={item.content_url}
-              target="_blank"
-              rel="noreferrer"
-              className="text-primary-hover underline"
-            >
-              Открыть материал
-            </a>
-          )}
-          {item.file_ids?.map((file, index) => (
-            <Button
-              key={file}
-              size="small"
-              variant="secondary"
-              className="justify-self-start"
-              onClick={() =>
-                downloadFile({ id: file, original_filename: "file-" + file })
-              }
-            >
-              Скачать файл {index + 1}
-            </Button>
-          ))}
-          {item.homework?.map((task, i) => (
-            <div key={i}>
-              <p>Задание · {task.description}</p>
-              <p className="text-dark-gray">
-                Сдать до{" "}
-                <time dateTime={task.deadline}>
-                  {deadlineLabel(task.deadline)}
-                </time>
-              </p>
-            </div>
-          ))}
-          <Tests material={item} archived />
-        </div>
+    <div className="grid min-w-0 gap-2 p-3 text-black">
+      {item.text_content && <MarkdownContent content={item.text_content} />}
+      {item.transcript && (
+        <p className="whitespace-pre-wrap">{item.transcript}</p>
       )}
-    </details>
+      {item.content_url && /^https?:\/\//i.test(item.content_url) && (
+        <a
+          href={item.content_url}
+          target="_blank"
+          rel="noreferrer"
+          className="text-primary-hover underline"
+        >
+          Открыть материал
+        </a>
+      )}
+      {item.file_ids?.map((file, index) => (
+        <Button
+          key={file}
+          size="small"
+          variant="secondary"
+          className="justify-self-start"
+          onClick={() =>
+            downloadFile({ id: file, original_filename: "file-" + file })
+          }
+        >
+          Скачать файл {index + 1}
+        </Button>
+      ))}
+      {item.homework?.map((task, i) => (
+        <div key={i}>
+          <p>Задание · {task.description}</p>
+          <p className="text-dark-gray">
+            Сдать до{" "}
+            <time dateTime={task.deadline}>{deadlineLabel(task.deadline)}</time>
+          </p>
+        </div>
+      ))}
+      <Tests material={item} archived />
+    </div>
   );
 }

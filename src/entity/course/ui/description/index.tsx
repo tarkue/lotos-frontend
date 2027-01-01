@@ -1,16 +1,16 @@
 import { Typography } from "@/src/shared/ui/typography";
 import { CourseProps } from "../../models/course";
-import { CourseContent } from "@/src/widgets/course-content";
 
 export const CourseDescription = ({
   course,
+  children,
   action,
   heading,
 }: CourseProps & {
-  action?: React.FC<CourseProps>;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
   heading?: React.ReactNode;
 }) => {
-  const Act = action;
   return (
     <section className="flex flex-col gap-4 w-full">
       <div className="@container flex flex-col w-full gap-1">
@@ -27,9 +27,9 @@ export const CourseDescription = ({
             {course.description}
           </Typography.Body>
         </div>
-        <CourseContent course={course} />
+        {children}
       </div>
-      {Act && <Act course={course} />}
+      {action}
     </section>
   );
 };

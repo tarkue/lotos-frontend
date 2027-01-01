@@ -1,4 +1,6 @@
 "use client";
+import { z } from "zod";
+import { useFileUrl } from "@/src/shared/ui/private-file";
 import { useEffect, useRef, useState } from "react";
 import {
   skipToken,
@@ -39,16 +41,44 @@ function useTheme(id: number) {
     refetchOnReconnect: false,
   });
 }
+function DefaultTitle({ title }: { title: string }) {
+  return (
+    <Typography.Title
+      className={styles.publishedTitle + " w-full [overflow-wrap:anywhere]"}
+    >
+      {title}
+    </Typography.Title>
+  );
+}
+
+const savedTheme = z.object({
+  palette: paletteSchema,
+  logo_file_id: z.number().int().positive().nullish(),
+});
+
+export function ArchivedTheme({
+  title,
+  theme,
+}: {
+  title: string;
+  theme: unknown;
+}) {
+  const saved = savedTheme.safeParse(theme);
+  const logo = useFileUrl(saved.data?.logo_file_id ?? undefined);
+  if (!saved.success) return <DefaultTitle title={title} />;
+  return (
+    <ThemePreview
+      caption="Обзор"
+      title={title}
+      palette={saved.data.palette}
+      logo={logo}
+    />
+  );
+}
+
 export function PublishedTheme({ id, title }: Props) {
   const { data } = useTheme(id);
-  if (!data || data.is_default)
-    return (
-      <Typography.Title
-        className={styles.publishedTitle + " w-full [overflow-wrap:anywhere]"}
-      >
-        {title}
-      </Typography.Title>
-    );
+  if (!data || data.is_default) return <DefaultTitle title={title} />;
   return (
     <ThemePreview
       caption="Обзор"

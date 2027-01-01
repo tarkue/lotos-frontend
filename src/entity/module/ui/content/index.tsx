@@ -1,5 +1,5 @@
 "use client";
-import { MaterialList } from "@/src/entity/material/ui/material-list";
+import { MaterialList } from "@/src/entity/material";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "@/src/shared/ui/icon";
 import { forwardRef, useId } from "react";
@@ -9,6 +9,9 @@ import { Typography } from "@/src/shared/ui/typography";
 export const ModuleContent = forwardRef<HTMLDivElement, ModuleContentProps>(
   ({ module, className, defaultChecked = false, ...props }, ref) => {
     const id = useId();
+    const hasMaterials = !!(
+      "inline" in module ? module.inline : module.materials
+    )?.length;
     return (
       <div
         ref={ref}
@@ -28,30 +31,34 @@ export const ModuleContent = forwardRef<HTMLDivElement, ModuleContentProps>(
             </Typography.Caption>
             <Typography.Subtitle>{module.title}</Typography.Subtitle>
           </div>
-          {module.materials && module.materials?.length > 0 && (
+          {hasMaterials && (
             <div className="flex justify-center items-center w-fit">
               <input
                 type="checkbox"
                 id={id}
-                className="hidden"
+                className="hidden module-toggle"
                 defaultChecked={defaultChecked}
               />
               <Icon
                 glyph="arrow-down"
                 color="black"
                 size="20"
-                className="block p-2 transition-transform duration-300 group-has-checked:rotate-180"
+                className="block p-2 transition-transform duration-300 group-has-[.module-toggle:checked]:rotate-180"
               />
             </div>
           )}
         </label>
-        {module.materials && module.materials?.length > 0 && (
-          <div className="transition-all duration-300 min-h-1 h-fit group-has-checked:h-0 group-has-checked:hidden w-full">
-            <MaterialList
-              materials={module.materials}
-              moduleId={module.id}
-              courseId={module.course_id}
-            />
+        {hasMaterials && (
+          <div className="transition-all duration-300 min-h-1 h-fit group-has-[.module-toggle:checked]:h-0 group-has-[.module-toggle:checked]:hidden w-full">
+            {"inline" in module ? (
+              <MaterialList inline={module.inline} />
+            ) : (
+              <MaterialList
+                materials={module.materials ?? undefined}
+                moduleId={module.id}
+                courseId={module.course_id}
+              />
+            )}
           </div>
         )}
       </div>

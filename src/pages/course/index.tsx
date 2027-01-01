@@ -1,3 +1,4 @@
+import { courseLayout } from "./layout";
 import Versions from "./versions";
 import ThemePage from "./theme";
 import { Container } from "@/src/shared/ui/container";
@@ -47,10 +48,7 @@ export default async function UniversalPage({
   }
 
   return (
-    <Container
-      component="main"
-      className="flex flex-col gap-6 items-center px-2.5 pb-4 min-h-[calc(100dvh-var(--footer-height-and-padding))] h-max"
-    >
+    <Container component="main" className={courseLayout}>
       {slug.length === 1 && <CoursePage slug={slug[0]} />}
       {slug.length === 3 && slug[1] === "settings" && slug[2] === "theme" ? (
         <ThemePage slug={slug[0]} />

@@ -110,6 +110,17 @@ export async function versionsFixture(req, res, send, pathname) {
   const overview = pathname.match(
     /^\/api\/(?:teacher\/courses|public\/courses|students\/my-courses)\/(81[89]|820|822)$/,
   );
+  if (overview?.[1] === "820" && pathname.startsWith("/api/teacher/"))
+    return send(200, {
+      ...course,
+      id: 820,
+      modules: content.modules.map((module) => ({
+        ...module,
+        id: 42,
+        course_id: 820,
+        materials: module.materials.map((item) => ({ ...item, id: 63 })),
+      })),
+    });
   if (overview)
     return send(200, { ...course, id: Number(overview[1]), modules: [] });
   const match = pathname.match(/^\/api\/courses\/(81[89]|82[012])\/(.+)$/);
@@ -135,6 +146,7 @@ export async function versionsFixture(req, res, send, pathname) {
   if (req.method === "GET") {
     if (path === "draft") return send(200, draft);
     if (path === "versions") return send(200, versions);
+    if (id === 820 && path === "versions/15") return send(200, content);
     if (path === "versions/14")
       return send(500, { detail: "Internal Server Error" });
     const snapshot = snapshots.get(Number(path.split("/")[1]));
