@@ -1,9 +1,5 @@
 "use client";
-import {
-  type CourseProps,
-  matchesApplication,
-  pendingAfterRefresh,
-} from "@/src/entity/course";
+import { type CourseProps, matchesApplication } from "@/src/entity/course";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -12,27 +8,24 @@ import { ApplicationStatus } from "@/src/shared/api/enum/application-status.enum
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { Button } from "@/src/shared/ui/button";
 import { toast } from "@/src/shared/ui/toast";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 export const Enroll: React.FC<CourseProps> = ({ course }) => {
   const { isAuthenticated, role, user } = useAuth();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<number>();
+  // A fast rejection can leave the status identical before and after refresh.
+  // Only bridge the transition, then let the freshly rendered course decide.
+  const [refreshingApplication, refreshApplication] = useTransition();
   const [enrolledId, setEnrolledId] = useState<number>();
-  const optimistic = pendingAfterRefresh(
-    sent,
-    course.id,
-    course.application_status,
-  );
-  if (sent !== optimistic) setSent(optimistic);
   const isRequested =
     course.is_enrolled ||
     course.application_status === ApplicationStatus.PENDING ||
-    optimistic === course.id;
+    refreshingApplication;
   const handle = async () => {
     if (!user || busy || isRequested || role !== RoleType.STUDENT) return;
     setBusy(true);
+    let pending = false;
     try {
       const response = await api.student.applyForCourse(course.id);
       if (
@@ -48,7 +41,7 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
         });
         return;
       }
-      setSent(course.id);
+      pending = true;
       toast({
         title: "Заявка отправлена",
         description: "Ожидайте подтверждение от учителя",
@@ -59,10 +52,9 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
         isAxiosError(error) && error.response?.status === 400
           ? error.response.data?.detail
           : undefined;
-      const pending =
+      pending =
         detail === "You already have a pending application for this course";
       const enrolled = detail === "You are already enrolled in this course";
-      if (pending) setSent(course.id);
       if (enrolled) setEnrolledId(course.id);
       toast({
         title: pending
@@ -74,7 +66,8 @@ export const Enroll: React.FC<CourseProps> = ({ course }) => {
       });
     } finally {
       setBusy(false);
-      router.refresh();
+      if (pending) refreshApplication(() => router.refresh());
+      else router.refresh();
     }
   };
 

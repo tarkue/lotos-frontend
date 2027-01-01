@@ -38,7 +38,9 @@ export function themeFixture(req, res, path, send) {
         ? "requests-" + key
         : mode === "history" && role === "teacher"
           ? "history"
-          : role;
+          : mode === "apply" && role === "student"
+            ? "student-" + key
+            : role;
     sessions.set(key, {
       theme: defaults,
       revision: 3,
@@ -76,11 +78,16 @@ export function themeFixture(req, res, path, send) {
   const requests = sessions.get(
     token?.match(/^Bearer theme-requests-(.+)$/)?.[1],
   );
+  const student = sessions.get(
+    token?.match(/^Bearer theme-student-(.+)$/)?.[1],
+  );
   const history = token === "Bearer theme-history";
   const role =
     history || requests
       ? "teacher"
-      : token?.match(/^Bearer theme-(teacher|admin|student|foreign)$/)?.[1];
+      : student
+        ? "student"
+        : token?.match(/^Bearer theme-(teacher|admin|student|foreign)$/)?.[1];
   const canEdit = role === "teacher" || role === "admin";
   const denied = () => reply({ detail: "Access denied" }, 403);
   if (
@@ -110,6 +117,19 @@ export function themeFixture(req, res, path, send) {
       courses: matches && current === 1 ? [{ ...card, is_enrolled: true }] : [],
     });
   }
+  if (
+    student &&
+    req.method === "POST" &&
+    path === "/api/students/courses/921/apply"
+  ) {
+    student.application = {
+      id: 83,
+      course: { id: 921 },
+      user: { id: 1 },
+      status: "pending",
+    };
+    return reply(student.application, 201);
+  }
   if (role === "student" && path === "/api/students/my-courses/921")
     return denied();
   if (role === "student" && path === "/api/students/courses/921")
@@ -117,7 +137,7 @@ export function themeFixture(req, res, path, send) {
       ...card,
       id: 921,
       is_enrolled: false,
-      application_status: "rejected",
+      application_status: student?.application?.status ?? "rejected",
     });
   if (role && path === "/api/users/profile")
     return reply({
@@ -333,6 +353,7 @@ export function themeFixture(req, res, path, send) {
       schema_version: 1,
       title: course.title,
       description: course.description,
+      img_url: course.img_url,
       modules: [],
       theme: state.draftTheme,
     },

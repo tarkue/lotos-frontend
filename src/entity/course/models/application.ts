@@ -27,14 +27,3 @@ export function matchesApplication(
     result.data.status === expected.status
   );
 }
-
-// Once the server reports pending, its subsequent decision must take precedence.
-export function pendingAfterRefresh(
-  sent: number | undefined,
-  courseId: number,
-  status?: ApplicationStatus | null,
-) {
-  return sent === courseId && status !== ApplicationStatus.PENDING
-    ? sent
-    : undefined;
-}

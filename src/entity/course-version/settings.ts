@@ -24,7 +24,9 @@ const snapshot = z.object({
     .object({
       title: z.string(),
       modules: z.array(z.unknown()),
-      theme: draftTheme.nullish(),
+      description: z.string().nullable(),
+      img_url: z.string().nullable(),
+      theme: draftTheme.nullable(),
     })
     .passthrough(),
 });

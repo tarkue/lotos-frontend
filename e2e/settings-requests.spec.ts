@@ -43,7 +43,7 @@ test("Повторное чтение основных настроек посл
 });
 
 test("После отклонения ученик может подать заявку заново", async ({ page }) => {
-  await page.goto("/api/theme-demo?role=student&start=catalog");
+  await page.goto("/api/theme-demo?role=student&start=catalog&mode=apply");
   await page.goto("/catalog/courses/921");
   await openCourseSections(page);
   const apply = page.getByRole("button", { name: "Записаться", exact: true });
@@ -53,21 +53,16 @@ test("После отклонения ученик может подать за�
     calls++;
     return calls === 1
       ? route.fulfill({ status: 403, json: {} })
-      : route.fulfill({
-          status: 201,
-          json: {
-            id: 83,
-            course: { id: 921 },
-            user: { id: 1 },
-            status: "pending",
-          },
-        });
+      : route.continue();
   });
   await apply.click();
   await expect(
     page.getByText("Недостаточно прав для этого действия."),
   ).toBeVisible();
   await apply.click();
+  await expect(
+    page.getByText("Ожидайте подтверждение от учителя"),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Заявка отправлена" }),
   ).toBeDisabled();
@@ -106,6 +101,8 @@ test("Версионный курс сохраняет тему только п�
   );
   const content = {
     title: "Другой заголовок",
+    description: null,
+    img_url: null,
     modules: [{ title: "Модуль", position: 1 }],
     theme: {
       schema_version: 1,
