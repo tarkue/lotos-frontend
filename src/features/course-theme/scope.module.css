@@ -77,3 +77,10 @@
 .course dialog:not(:global(.bg-transparent)) {
   background-color: var(--color-base);
 }
+
+/* Media Chrome uses white controls and a white seek track in every theme. */
+.course media-controller {
+  --color-black: #000;
+  --color-white: #fff;
+  --color-course-on-fill: #fff;
+}

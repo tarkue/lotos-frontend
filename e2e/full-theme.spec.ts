@@ -248,3 +248,40 @@ test("Текст и состояния кнопок читаются на све
     }
   }
 });
+
+test("В тёмной теме панель плеера сохраняет контраст белых значков и таймера", async ({
+  page,
+}) => {
+  await mockSession(page, 1);
+  await page.route("**/api/courses/717/theme", (route) =>
+    route.fulfill({
+      json: {
+        course_id: 717,
+        schema_version: 1,
+        is_default: false,
+        logo_file_id: null,
+        logo_url: null,
+        updated_at: null,
+        palette: {
+          background: "#142534",
+          primary: "#85F4DF",
+          accent: "#E8BDF6",
+        },
+      },
+    }),
+  );
+  await page.goto("/catalog/courses/717/71/702");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(20, 37, 52)",
+  );
+  const player = page.locator("media-controller");
+  await expect(player.getByRole("timer")).toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
+  const bars = player.locator("media-control-bar");
+  await expect(bars).toHaveCount(2);
+  for (const bar of await bars.all())
+    await expect(bar).toHaveCSS("background-color", "rgb(0, 0, 0)");
+});
