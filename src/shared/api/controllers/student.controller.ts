@@ -102,9 +102,12 @@ export class StudentClient extends BaseClient {
     },
   ): Promise<CourseCardResponseDTO> {
     return await this.get(`/students/courses/${courseId}`, {
-      headers: options?.accessToken
-        ? { Authorization: `Bearer ${options.accessToken}` }
-        : undefined,
+      headers: {
+        "Cache-Control": "no-cache",
+        ...(options?.accessToken && {
+          Authorization: `Bearer ${options.accessToken}`,
+        }),
+      },
     });
   }
 

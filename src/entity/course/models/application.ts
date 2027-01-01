@@ -9,6 +9,25 @@ const application = z.object({
   status: z.enum(ApplicationStatus),
 });
 
+export function readApplicationStatus(response: unknown, courseId: number) {
+  const current = z
+    .object({
+      id: z.literal(courseId),
+      is_enrolled: z.boolean(),
+      application_status: z.enum(ApplicationStatus).nullable(),
+    })
+    .safeParse(response);
+  if (!current.success) return;
+  if (current.data.is_enrolled) return ApplicationStatus.APPROVED;
+  const status = current.data.application_status;
+  // Missing or inconsistent data cannot authorise a second POST.
+  if (
+    status === ApplicationStatus.PENDING ||
+    status === ApplicationStatus.REJECTED
+  )
+    return status;
+}
+
 export function matchesApplication(
   response: unknown,
   expected: {

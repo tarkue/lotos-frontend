@@ -353,8 +353,12 @@ function Editor({
           }
           return {
             theme: {
+              ...existing,
               schema_version: 1,
-              palette: readablePalette(colors, theme.palette),
+              palette: {
+                ...existing?.palette,
+                ...readablePalette(colors, theme.palette),
+              },
               logo_file_id:
                 file || remove ? logo : (existing?.logo_file_id ?? null),
             },

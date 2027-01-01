@@ -1,5 +1,6 @@
 import { expect, openCourseSections, test } from "./fixtures";
-import { settingsResponse } from "./settings-response";
+import { settingsResponse, settingsSnapshot } from "./settings-response";
+import { snapshot } from "../src/entity/course-version/snapshot";
 import { matchesApplication } from "../src/entity/course/models/application";
 import { ApplicationStatus as Status } from "../src/shared/api/enum/application-status.enum";
 
@@ -34,33 +35,96 @@ for (const status of [201, 400]) {
                 },
         });
       });
-      // The SSR fixture returns rejected both before the POST and on its first refresh.
+      // Keep the old rejected props visible until the direct status read finishes.
       const gate = Promise.withResolvers<void>();
-      const refreshed = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === "/catalog/courses/921" &&
-          response.request().headers().rsc === "1",
-      );
-      await page.route("**/catalog/courses/921*", async (route) => {
-        if (route.request().headers().rsc === "1") await gate.promise;
-        await route.continue();
+      await page.route("**/api/students/courses/921", async (route) => {
+        await gate.promise;
+        await route.fulfill({
+          json: { id: 921, application_status: "rejected", is_enrolled: false },
+        });
       });
       await apply.click();
       try {
-        const sent = page.getByRole("button", { name: "Заявка отправлена" });
+        const sent = page.getByRole("button", { name: "Проверяем статус" });
         await expect(sent).toBeDisabled();
         await sent.evaluate((button) => (button as HTMLButtonElement).click());
         expect(posts).toBe(1);
       } finally {
         gate.resolve();
       }
-      expect((await refreshed).ok()).toBe(true);
       await expect(apply).toBeEnabled();
       expect(
         await apply.evaluate((node, previous) => node === previous, original),
       ).toBe(true);
       await apply.click();
       await expect.poll(() => posts).toBe(2);
+    },
+  );
+}
+
+for (const status of [201, 400]) {
+  test(
+    "Сбой чтения после " + status + " разрешает только повтор GET",
+    async ({ page }) => {
+      await page.goto("/api/theme-demo?role=student&start=catalog");
+      await page.goto("/catalog/courses/921");
+      await openCourseSections(page);
+      const calls: string[] = [];
+      await page.route("**/api/students/courses/921/apply", (route) => {
+        calls.push(route.request().method());
+        return route.fulfill({
+          status,
+          json:
+            status === 201
+              ? {
+                  id: 83,
+                  course: { id: 921 },
+                  user: { id: 1 },
+                  status: "pending",
+                }
+              : {
+                  detail:
+                    "You already have a pending application for this course",
+                },
+        });
+      });
+      await page.route("**/api/students/courses/921", (route) => {
+        calls.push(route.request().method());
+        if (calls.length === 2) return route.fulfill({ status: 503, json: {} });
+        if (calls.length === 3)
+          return route.fulfill({
+            json: {
+              id: 922,
+              application_status: "rejected",
+              is_enrolled: false,
+            },
+          });
+        return route.fulfill({
+          json: {
+            id: 921,
+            application_status: calls.length === 4 ? "pending" : "rejected",
+            is_enrolled: false,
+          },
+        });
+      });
+      const apply = page.getByRole("button", {
+        name: "Записаться",
+        exact: true,
+      });
+      await apply.click();
+      const retry = page.getByRole("button", { name: "Повторить проверку" });
+      await expect(retry).toBeEnabled();
+      await expect(apply).toHaveCount(0);
+      await retry.click();
+      await expect(retry).toBeEnabled();
+      await expect(apply).toHaveCount(0);
+      await retry.click();
+      await expect(
+        page.getByRole("button", { name: "Заявка отправлена" }),
+      ).toBeDisabled();
+      await page.getByRole("button", { name: "Проверить статус" }).click();
+      await expect(apply).toBeEnabled();
+      expect(calls).toEqual(["POST", "GET", "GET", "GET", "GET"]);
     },
   );
 }
@@ -142,6 +206,7 @@ for (const bad of ["revision", "patch"]) {
         });
       });
       const content = {
+        schema_version: 1,
         title: "Свой заголовок",
         description: "Было",
         img_url: null,
@@ -179,7 +244,44 @@ for (const bad of ["revision", "patch"]) {
   );
 }
 
-for (const missing of ["description", "img_url", "theme"]) {
+test("Снимок сохраняет вложенные поля и не подставляет значения по умолчанию", () => {
+  const original = { course_id: 919, revision: 7, content: settingsSnapshot };
+  expect(snapshot.parse(original)).toEqual(original);
+  for (const missing of [
+    "id",
+    "schema_version",
+    "transcript",
+    "content_url",
+    "text_content",
+    "file_ids",
+    "homework",
+    "tests",
+    "questions",
+    "options",
+    "rules",
+    "max_attempts",
+    "hint_text",
+    "generated_by_nn",
+    "time_limit_seconds",
+    "code_config",
+    "hidden",
+  ]) {
+    const partial = JSON.parse(
+      JSON.stringify(original, (key, value) =>
+        key === missing ? undefined : value,
+      ),
+    );
+    expect(snapshot.safeParse(partial).success, missing).toBe(false);
+  }
+});
+
+for (const missing of [
+  "description",
+  "img_url",
+  "theme",
+  "materials",
+  "questions",
+]) {
   test(
     "Без поля " + missing + " черновик нельзя перезаписать",
     async ({ page }) => {
@@ -196,15 +298,15 @@ for (const missing of ["description", "img_url", "theme"]) {
       const methods: string[] = [];
       await page.route("**/api/courses/919/draft", (route) => {
         methods.push(route.request().method());
-        const content: Record<string, unknown> = {
-          schema_version: 1,
-          title: "Исходный",
-          description: null,
-          img_url: null,
-          theme: null,
-          modules: [],
-        };
-        delete content[missing];
+        const content = structuredClone(settingsSnapshot);
+        if (missing === "materials")
+          Reflect.deleteProperty(content.modules[0], missing);
+        else if (missing === "questions")
+          Reflect.deleteProperty(
+            content.modules[0].materials[0].tests[0],
+            missing,
+          );
+        else Reflect.deleteProperty(content, missing);
         return route.fulfill({
           json: { course_id: 919, revision: 7, content },
         });

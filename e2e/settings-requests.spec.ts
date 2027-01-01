@@ -1,3 +1,4 @@
+import { settingsSnapshot } from "./settings-response";
 import { expect, openCourseSections, test } from "./fixtures";
 
 test("Редактор видит ожидающие заявки и обновлённый список студентов", async ({
@@ -66,6 +67,14 @@ test("После отклонения ученик может подать за�
   await expect(
     page.getByRole("button", { name: "Заявка отправлена" }),
   ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Проверить статус" }),
+  ).toBeEnabled();
+  await page.reload();
+  await openCourseSections(page);
+  await expect(
+    page.getByRole("button", { name: "Заявка отправлена" }),
+  ).toBeDisabled();
   expect(calls).toBe(2);
 });
 
@@ -100,10 +109,7 @@ test("Версионный курс сохраняет тему только п�
     }),
   );
   const content = {
-    title: "Другой заголовок",
-    description: null,
-    img_url: null,
-    modules: [{ title: "Модуль", position: 1 }],
+    ...settingsSnapshot,
     theme: {
       schema_version: 1,
       palette: { primary: "#223344", background: "#FFFFFF", accent: "#123455" },

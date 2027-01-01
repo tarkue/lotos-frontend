@@ -2,34 +2,10 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { z } from "zod";
+import type { z } from "zod";
 import { api, getApiErrorMessage } from "@/src/shared/api";
+import { draftTheme, snapshot } from "./snapshot";
 
-const draftTheme = z
-  .object({
-    schema_version: z.literal(1),
-    logo_file_id: z.number().int().positive().nullable(),
-    palette: z.object({
-      primary: z.string(),
-      background: z.string(),
-      accent: z.string(),
-    }),
-  })
-  .passthrough();
-
-const snapshot = z.object({
-  course_id: z.number().int().positive(),
-  revision: z.number().int().positive(),
-  content: z
-    .object({
-      title: z.string(),
-      modules: z.array(z.unknown()),
-      description: z.string().nullable(),
-      img_url: z.string().nullable(),
-      theme: draftTheme.nullable(),
-    })
-    .passthrough(),
-});
 type Draft = z.infer<typeof snapshot>;
 type Content = Draft["content"];
 

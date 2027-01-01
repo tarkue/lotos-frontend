@@ -1,5 +1,9 @@
 "use client";
-import { type CourseProps, matchesApplication } from "@/src/entity/course";
+import {
+  type CourseProps,
+  matchesApplication,
+  readApplicationStatus,
+} from "@/src/entity/course";
 import { isAxiosError } from "axios";
 import { useRouter } from "next/navigation";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -8,88 +12,145 @@ import { ApplicationStatus } from "@/src/shared/api/enum/application-status.enum
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { Button } from "@/src/shared/ui/button";
 import { toast } from "@/src/shared/ui/toast";
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 
 export const Enroll: React.FC<CourseProps> = ({ course }) => {
   const { isAuthenticated, role, user } = useAuth();
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  // A fast rejection can leave the status identical before and after refresh.
-  // Only bridge the transition, then let the freshly rendered course decide.
-  const [refreshingApplication, refreshApplication] = useTransition();
-  const [enrolledId, setEnrolledId] = useState<number>();
-  const isRequested =
+  if (
+    (role !== undefined && role !== RoleType.STUDENT) ||
     course.is_enrolled ||
-    course.application_status === ApplicationStatus.PENDING ||
-    refreshingApplication;
-  const handle = async () => {
-    if (!user || busy || isRequested || role !== RoleType.STUDENT) return;
-    setBusy(true);
-    let pending = false;
+    (course.is_enrolled === undefined &&
+      course.application_status === ApplicationStatus.APPROVED)
+  )
+    return null;
+  return (
+    <Enrollment
+      key={user?.id + ":" + course.id}
+      course={course}
+      userId={
+        isAuthenticated && role === RoleType.STUDENT ? user?.id : undefined
+      }
+    />
+  );
+};
+
+type State = ApplicationStatus | "posting" | "checking" | "unknown";
+
+function Enrollment({ course, userId }: CourseProps & { userId?: number }) {
+  const router = useRouter();
+  const [state, setState] = useState<State>();
+  const inFlight = useRef(false);
+  const status = state ?? course.application_status;
+  const checking = status === "checking";
+  const pending = status === ApplicationStatus.PENDING;
+  const uncertain = status === "unknown";
+  const canApply = !checking && !pending && !uncertain && state !== "posting";
+
+  // router.refresh() has no success result. Only a verified read may unlock
+  // another application, even if the old and new course both say rejected.
+  async function readStatus() {
+    setState("checking");
     try {
-      const response = await api.student.applyForCourse(course.id);
-      if (
-        !matchesApplication(response, {
-          courseId: course.id,
-          userId: user.id,
-          status: ApplicationStatus.PENDING,
-        })
-      ) {
+      const response = await api.student.getCoursePublicInfo(course.id);
+      const current = readApplicationStatus(response, course.id);
+      if (!current) throw new Error();
+      setState(current);
+      if (current === ApplicationStatus.APPROVED) router.refresh();
+      if (current === ApplicationStatus.REJECTED)
         toast({
-          title: "Сервер не подтвердил отправку заявки. Проверьте её статус.",
+          title: "Заявка отклонена. Можно подать новую.",
           variant: "warning",
         });
+      return current;
+    } catch (error) {
+      setState("unknown");
+      toast({
+        title: "Не удалось проверить статус заявки.",
+        description: getApiErrorMessage(error, "Повторите проверку."),
+        variant: "warning",
+      });
+    }
+  }
+
+  async function act(submit: boolean) {
+    if (!userId || inFlight.current || (submit && !canApply)) return;
+    inFlight.current = true;
+    try {
+      if (!submit) {
+        await readStatus();
         return;
       }
-      pending = true;
-      toast({
-        title: "Заявка отправлена",
-        description: "Ожидайте подтверждение от учителя",
-        variant: "success",
+      setState("posting");
+      const response = await api.student.applyForCourse(course.id);
+      const confirmed = matchesApplication(response, {
+        courseId: course.id,
+        userId,
+        status: ApplicationStatus.PENDING,
       });
+      if (!confirmed) {
+        toast({
+          title: "Сервер не подтвердил отправку заявки. Проверяем её статус.",
+          variant: "warning",
+        });
+      }
+      const current = await readStatus();
+      if (confirmed && current === ApplicationStatus.PENDING)
+        toast({
+          title: "Заявка отправлена",
+          description: "Ожидайте подтверждение от учителя",
+          variant: "success",
+        });
     } catch (error) {
       const detail =
         isAxiosError(error) && error.response?.status === 400
           ? error.response.data?.detail
           : undefined;
-      pending =
-        detail === "You already have a pending application for this course";
-      const enrolled = detail === "You are already enrolled in this course";
-      if (enrolled) setEnrolledId(course.id);
-      toast({
-        title: pending
-          ? "Заявка уже отправлена."
-          : enrolled
-            ? "Вы уже зачислены на курс."
-            : getApiErrorMessage(error, "Не удалось отправить заявку."),
-        variant: "warning",
-      });
+      if (detail === "You already have a pending application for this course") {
+        if ((await readStatus()) === ApplicationStatus.PENDING)
+          toast({ title: "Заявка уже отправлена.", variant: "warning" });
+      } else if (detail === "You are already enrolled in this course") {
+        setState(ApplicationStatus.APPROVED);
+        toast({ title: "Вы уже зачислены на курс.", variant: "warning" });
+        router.refresh();
+      } else {
+        setState(undefined);
+        toast({
+          title: getApiErrorMessage(error, "Не удалось отправить заявку."),
+          variant: "warning",
+        });
+      }
     } finally {
-      setBusy(false);
-      if (pending) refreshApplication(() => router.refresh());
-      else router.refresh();
+      inFlight.current = false;
     }
-  };
-
-  if (
-    enrolledId === course.id ||
-    (role !== undefined && role !== RoleType.STUDENT) ||
-    course.is_enrolled ||
-    (course.is_enrolled === undefined &&
-      course.application_status === ApplicationStatus.APPROVED)
-  ) {
-    return <></>;
   }
 
+  if (state === ApplicationStatus.APPROVED) return null;
   return (
-    <Button
-      variant="primary"
-      onClick={handle}
-      loading={busy}
-      disabled={!isAuthenticated || role !== RoleType.STUDENT || isRequested}
-      className="md:w-min w-full"
-    >
-      {isRequested ? "Заявка отправлена" : "Записаться"}
-    </Button>
+    <>
+      <Button
+        variant="primary"
+        onClick={() => act(true)}
+        loading={state === "posting"}
+        disabled={!userId || !canApply}
+        className="md:w-min w-full"
+      >
+        {uncertain
+          ? "Статус неизвестен"
+          : checking
+            ? "Проверяем статус"
+            : pending
+              ? "Заявка отправлена"
+              : "Записаться"}
+      </Button>
+      {(pending || uncertain) && (
+        <Button
+          variant="secondary"
+          disabled={!userId}
+          onClick={() => act(false)}
+        >
+          {uncertain ? "Повторить проверку" : "Проверить статус"}
+        </Button>
+      )}
+    </>
   );
-};
+}
