@@ -38,10 +38,13 @@ const meta = {
   id: "course-versions",
   title: "Паттерны/Версии курса",
   render: function Interactive(args) {
+    const [target, select] = useState(args.target);
     const [value, setValue] = useState(args.content);
     return (
       <Editor
         {...args}
+        target={target}
+        select={select}
         content={value}
         change={setValue}
         locked={args.locked || value !== args.content}
@@ -51,6 +54,8 @@ const meta = {
   component: Editor,
   args: {
     revision: 4,
+    target: {},
+    select: () => {},
     original: content,
     content,
     change: () => {},
@@ -70,6 +75,7 @@ type Story = StoryObj<typeof meta>;
 export const Draft: Story = {};
 export const Unsaved: Story = { args: { locked: true } };
 export const MaterialTitle: Story = {
+  args: { target: { unit: 2 } },
   name: "Новое название и ошибка ввода",
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -95,6 +101,7 @@ export const Published: Story = { render: () => <Preview content={content} /> };
 
 export const Review: Story = {
   args: {
+    target: { unit: 2, item: 3 },
     content: {
       ...content,
       modules: [

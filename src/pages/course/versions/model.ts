@@ -1,35 +1,13 @@
 import { z } from "zod";
+import type { contentSchema, draftSchema } from "@/src/entity/course-version";
 export type { Version } from "@/src/entity/course-version";
 export const titleSchema = z.string().trim().min(1).max(255);
 export const messageSchema = z.string().max(500);
-export type Test = {
-  title: string;
-  status: "draft" | "published";
-  questions: {
-    text: string;
-    options: { content: string; is_correct: boolean }[];
-  }[];
-};
-export type Material = {
-  title: string;
-  position: number;
-  type: string;
-  text_content?: string | null;
-  content_url?: string | null;
-  file_ids?: number[];
-  transcript?: string | null;
-  tests?: Test[];
-  homework?: { description: string; deadline: string }[];
-};
-export type Module = { title: string; position: number; materials: Material[] };
-export type Content = {
-  title: string;
-  description?: string | null;
-  img_url?: string | null;
-  theme?: unknown;
-  modules: Module[];
-};
-export type Draft = { course_id: number; revision: number; content: Content };
+export type Content = z.infer<typeof contentSchema>;
+export type Module = Content["modules"][number];
+export type Material = Module["materials"][number];
+export type Draft = z.infer<ReturnType<typeof draftSchema>>;
+export type EditTarget = { unit?: number; item?: number };
 export const panel =
   "min-w-0 scroll-mt-[calc(var(--header-height)+0.75rem)] rounded-xl bg-base p-3 sm:p-4 space-y-3 [overflow-wrap:anywhere]";
 export const action =

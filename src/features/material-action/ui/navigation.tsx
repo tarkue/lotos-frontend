@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import type { Material } from "@/src/entity/material";
-import { formatEndpoint } from "@/src/shared/libs/endpoint";
-import { Endpoint } from "@/src/shared/models/endpoint-enum";
+import { lessonHref } from "@/src/entity/material";
 import { buttonVariants } from "@/src/shared/ui/button";
 import { Icon } from "@/src/shared/ui/icon";
 import type { MaterialActionProps } from "../models/material-action";
@@ -10,13 +9,16 @@ import type { MaterialActionProps } from "../models/material-action";
 function LessonLink({
   courseId,
   target,
+  version,
   back = false,
 }: {
   courseId: string;
   target?: Material;
+  version?: string;
   back?: boolean;
 }) {
-  if (!target || target.is_locked) return null;
+  const moduleId = target?.module_id ?? target?.module?.id;
+  if (!target || target.is_locked || !moduleId) return null;
   return (
     <Link
       className={buttonVariants({
@@ -26,11 +28,7 @@ function LessonLink({
           : "hover:bg-primary-hover px-3",
       })}
       href={
-        formatEndpoint(Endpoint.MATERIAL, [
-          courseId,
-          target.module_id ?? target.module?.id,
-          target.id,
-        ]) + "#lesson-heading"
+        lessonHref(courseId, moduleId, target.id, version) + "#lesson-heading"
       }
     >
       {back && <Icon glyph="arrow-left" color="black" size="20" />}
@@ -44,7 +42,8 @@ export function NavigationMaterialAction({
   courseId,
   prevMaterial,
   nextMaterial,
-}: MaterialActionProps) {
+  version,
+}: MaterialActionProps & { version?: string }) {
   useEffect(() => {
     // The module list mounts above the heading after the initial mobile layout.
     if (location.hash !== "#lesson-heading") return;
@@ -74,8 +73,13 @@ export function NavigationMaterialAction({
   }, [material.id]);
   return (
     <div className="flex flex-wrap gap-2 justify-between items-center">
-      <LessonLink courseId={courseId} target={prevMaterial} back />
-      <LessonLink courseId={courseId} target={nextMaterial} />
+      <LessonLink
+        version={version}
+        courseId={courseId}
+        target={prevMaterial}
+        back
+      />
+      <LessonLink version={version} courseId={courseId} target={nextMaterial} />
     </div>
   );
 }

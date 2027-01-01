@@ -1,3 +1,4 @@
+import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { TeacherAddLesson } from "@/src/features/create-lesson";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
@@ -15,12 +16,18 @@ export function ModuleSidebar({
   module: moduleFromCourse,
   currentId,
   collapseManagement,
+  version,
+  moduleAction,
 }: {
   module: Module;
   currentId: number;
   collapseManagement: boolean;
+  version?: string;
+  moduleAction?: React.ReactNode;
 }) {
-  const management = (
+  const management = version ? (
+    moduleAction
+  ) : (
     <>
       <TeacherAddLesson module={moduleFromCourse} />
       <ModuleAction.Edit
@@ -32,7 +39,10 @@ export function ModuleSidebar({
   const back = (
     <Link
       aria-label="Вернуться к курсу"
-      href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
+      href={
+        formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id]) +
+        (version ? "?version=" + version : "")
+      }
       className="flex size-11 shrink-0 items-center justify-center hover:bg-base-sunken rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
     >
       <Icon glyph="arrow-left" color="light-gray" size="20" />
@@ -50,6 +60,7 @@ export function ModuleSidebar({
   );
   const lessons = moduleFromCourse.materials && (
     <MaterialList
+      version={version}
       materials={moduleFromCourse.materials}
       currentId={currentId}
       linkToHeading
@@ -65,6 +76,7 @@ export function ModuleSidebar({
   return (
     <SidebarPortal>
       <ModuleSidebarContent>
+        <CourseVersionPicker courseId={moduleFromCourse.course_id} />
         {collapseManagement ? (
           <>
             <div className="flex gap-2 p-2 bg-base-gray rounded-xl items-center">
@@ -72,7 +84,7 @@ export function ModuleSidebar({
               {heading}
             </div>
             {lessons}
-            <ModuleManagement>{management}</ModuleManagement>
+            {management && <ModuleManagement>{management}</ModuleManagement>}
           </>
         ) : (
           <div
@@ -88,7 +100,7 @@ export function ModuleSidebar({
             >
               {lessons}
             </ModuleOutline>
-            <ModuleManagement>{management}</ModuleManagement>
+            {management && <ModuleManagement>{management}</ModuleManagement>}
           </div>
         )}
       </ModuleSidebarContent>

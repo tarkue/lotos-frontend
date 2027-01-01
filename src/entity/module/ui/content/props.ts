@@ -1,13 +1,10 @@
 import React from "react";
-import type { InlineMaterial } from "@/src/entity/material";
-export type InlineModule = Pick<Module, "title" | "position"> & {
-  inline: InlineMaterial[];
-};
 import { Module } from "../../models/module";
 
-export interface ModuleContentProps
-  extends React.HTMLAttributes<HTMLDivElement> {
-  module: Module | InlineModule;
+export interface ModuleContentProps extends React.HTMLAttributes<HTMLDivElement> {
+  module: Module;
+  version?: string;
+  moduleAction?: React.ReactNode;
   action?: React.FC<Module>;
   defaultChecked?: boolean;
 }

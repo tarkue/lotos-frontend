@@ -118,6 +118,7 @@ test("Администратор сохраняет снимок, генерир
   await page.goto(url);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await page.getByLabel("Описание").fill("Правка");
   await page.getByLabel("Описание").fill("");
   await button("Добавить модуль").click();
@@ -126,6 +127,8 @@ test("Администратор сохраняет снимок, генерир
   await page.getByLabel("Название курса").fill("Архитектура");
   await expect(button("Опубликовать")).toBeDisabled();
   await button("Сохранить черновик").click();
+  await page.getByRole("main").getByRole("link", { name: "Дорика" }).click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
   await button("Сгенерировать тест").click();
   const questions = button("Ордер · Черновик теста");
   const questionPanel = page.locator(
@@ -201,6 +204,7 @@ test("Преподаватель создаёт курс, при конфлик�
   await expect(page.getByRole("button", { name: "Опубликовать" })).toHaveCount(
     0,
   );
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await title.fill("Локальные правки");
   await page.getByText("Сохранить черновик").click();
   await page.getByText("Сравнить с сервером").click();
@@ -271,6 +275,7 @@ test("Подключение существующего курса только 
     .click();
   await expect(page.getByText(/Публикация завершена/)).toBeVisible();
   await page.getByRole("button", { name: "Обновить черновик" }).click();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await expect(page.getByText(/ревизия 4/)).toBeVisible();
   expect(published).toBe(1);
 });
@@ -292,6 +297,8 @@ test("Ошибка генерации не меняет ревизию, конф
     });
   });
   await page.goto(url);
+  await page.getByRole("main").getByRole("link", { name: "Дорика" }).click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
   await page.getByRole("button", { name: "Сгенерировать тест" }).click();
   await expect(page.getByText(/Сервис временно недоступен/)).toBeFocused();
   await page.getByRole("button", { name: "Опубликовать" }).click();
@@ -303,7 +310,9 @@ test("Ошибка генерации не меняет ревизию, конф
   await expect(
     page.getByRole("button", { name: "Опубликовать" }),
   ).toBeDisabled();
-  await expect(page.getByLabel("Название курса")).toHaveValue(content.title);
+  await expect(
+    page.getByRole("main").getByRole("heading", { name: "Дорика" }),
+  ).toBeVisible();
 });
 test("Пустой черновик наполняется модулем и текстовым материалом", async ({
   page,
@@ -340,6 +349,7 @@ test("Пустой черновик наполняется модулем и т�
   await expect(
     page.getByRole("button", { name: "Опубликовать" }),
   ).toBeDisabled();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await page.getByText("Добавить модуль").click();
   await page.getByLabel("Модуль 1").fill("Введение");
   await page.getByText("Добавить материал", { exact: true }).click();
@@ -492,6 +502,7 @@ test("500 старого Lumi при сохранении и публикаци�
     return route.fulfill({ status: 500, body: "Internal Server Error" });
   });
   await page.goto(url);
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Музыка");
   await page.getByLabel("Описание").fill("Архив Lumi");
@@ -540,6 +551,7 @@ test("Старая версия Lumi отвечает 500 — история о�
     return route.fulfill({ json: draft });
   });
   await page.goto(url);
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Работа с архивом");
   await page.getByText("Сравнить с публикацией").click();
@@ -590,6 +602,7 @@ test("Прямой вход из курса и возврат, без переп
   const picker = page.getByRole("combobox", { name: "Версия курса" });
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: "Черновик" }).click();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await expect(page.getByLabel("Название курса")).toHaveValue(title);
   await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 2" }).click();
@@ -607,7 +620,7 @@ test("Прямой вход из курса и возврат, без переп
       .toBe(width);
     await page.evaluate(() => window.scrollTo(0, 0));
     const heading = page.getByRole("heading", {
-      name: "Черновик курса",
+      name: "О курсе",
       exact: true,
     });
     await expect
@@ -618,6 +631,7 @@ test("Прямой вход из курса и возврат, без переп
   await page.getByRole("option", { name: "Текущий курс" }).click();
   await expect(page).toHaveURL("/catalog/courses/42");
   await page.goBack();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await expect(page.getByLabel("Название курса")).toHaveValue(title);
 });
 
@@ -644,20 +658,26 @@ test("409 после возврата — копия содержит после
     });
   });
   await page.goto(url);
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Первый вариант");
   await page.getByRole("link", { name: "Лотос" }).click();
   await expect(page).toHaveURL("/catalog/all");
   revision = 4;
   await page.goBack();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await expect(title).toHaveValue("Первый вариант");
   await page.getByRole("button", { name: "Сравнить с сервером" }).click();
   await title.fill("Второй вариант");
-  await expect(page.getByText("Второй вариант", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Второй вариант", { exact: true }).last(),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Заменить ввод ревизией 4" }).click();
   await expect(title).toHaveValue("Курс коллеги");
   await page.getByText("Мои правки до замены").click();
-  await expect(page.getByText("Второй вариант", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Второй вариант", { exact: true }).last(),
+  ).toBeVisible();
   expect(writes).toBe(0);
 });
 
@@ -707,13 +727,14 @@ test("Длинное название при конфликте, возврат 
 }) => {
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/818?version=draft");
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const name = page.getByLabel("Название курса");
   const button = page.getByRole("button", { name: "Сохранить черновик" });
   const title = "Я".repeat(255);
   await name.fill(title);
   await button.click();
   await page.getByRole("button", { name: "Сравнить с сервером" }).click();
-  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(page.getByText(title, { exact: true }).last()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
   );
@@ -808,13 +829,14 @@ test("К сохранению → каталог из шапки → Назад 
 }) => {
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/819?version=draft");
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Вариант с правками");
   await page.getByRole("link", { name: "К сохранению" }).press("Enter");
   const save = page.locator("#save");
-  const saveTop = (await save.boundingBox())!.y;
+  await expect(save).toBeFocused();
   const heading = page.getByRole("heading", {
-    name: "Черновик курса",
+    name: "О курсе",
     exact: true,
   });
   await expect
@@ -850,12 +872,17 @@ test("К сохранению → каталог из шапки → Назад 
   await slow?.send("Emulation.setCPUThrottlingRate", { rate: 5 });
   try {
     await page.goBack();
-    await expect(title).toHaveValue("Вариант с правками");
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("heading", { name: "Вариант с правками" }),
+    ).toBeVisible();
     await expect(page).toHaveURL("/catalog/courses/819?version=draft");
     await expect(page.getByRole("complementary")).toBeVisible();
-    await expect
-      .poll(async () => (await save.boundingBox())?.y, { timeout: 3000 })
-      .toBeCloseTo(saveTop, 0);
+    // Back restores the save section in the shorter overview, with the editor closed.
+    await expect(save).toBeFocused({ timeout: 3000 });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(title).toHaveCount(0);
   } finally {
     await slow?.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await slow?.detach();
@@ -888,8 +915,17 @@ test("Из версий в настройки курса и назад с сох
 }) => {
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/819?version=draft");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Греческий храм" })
+    .click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
   const material = page.getByLabel("Текст материала");
   await material.fill("Неотправленное изменение");
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await expect(
+    page.getByRole("main").getByRole("heading", { name: "О курсе" }),
+  ).toBeVisible();
   const menu = page.getByRole("button", { name: /Разделы курса,/ });
   if (await menu.isVisible()) await menu.click();
   const quota = page.waitForResponse("**/api/files/storage");
@@ -901,6 +937,11 @@ test("Из версий в настройки курса и назад с сох
   ).toBeVisible();
   expect((await quota).status()).toBe(200);
   await page.goBack();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Греческий храм" })
+    .click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
   await expect(material).toHaveValue("Неотправленное изменение");
 });
 
@@ -934,6 +975,7 @@ for (const update of ["Более новая правка", content.title, null]
         });
       });
       await page.goto(url);
+      await page.getByRole("button", { name: "Изменить курс" }).click();
       const title = page.getByLabel("Название курса");
       const save = page.getByRole("button", { name: "Сохранить черновик" });
       await title.fill("Отправленная правка");
@@ -945,6 +987,7 @@ for (const update of ["Более новая правка", content.title, null]
       await page.getByRole("link", { name: "Лотос" }).click();
       await expect(page).toHaveURL("/catalog/all");
       await page.goBack();
+      await page.getByRole("button", { name: "Изменить курс" }).click();
       await expect(title).toHaveValue("Отправленная правка");
       const unlocked = await title.isEnabled();
       if (update && unlocked) await title.fill(update);
@@ -967,6 +1010,7 @@ for (const update of ["Более новая правка", content.title, null]
       await page.getByRole("link", { name: "Лотос" }).click();
       await expect(page).toHaveURL("/catalog/all");
       await page.goBack();
+      await page.getByRole("button", { name: "Изменить курс" }).click();
       await expect(title).toHaveValue(update, { timeout: 3000 });
       expect(writes).toBe(1);
     },
@@ -1007,6 +1051,7 @@ for (const late of [false, true])
         });
       });
       await page.goto(url);
+      await page.getByRole("button", { name: "Изменить курс" }).click();
       const title = page.getByLabel("Название курса");
       await title.fill("Сохранить при возврате");
       const sent = page.waitForRequest((r) => r.method() === "PUT");
@@ -1016,6 +1061,7 @@ for (const late of [false, true])
         await page.getByRole("link", { name: "Лотос" }).click();
         await expect(page).toHaveURL("/catalog/all");
         await page.goBack();
+        await page.getByRole("button", { name: "Изменить курс" }).click();
         await expect(title).toHaveValue("Сохранить при возврате");
         await page.getByText("Сравнить с публикацией").click();
         await expect(
@@ -1034,6 +1080,7 @@ for (const late of [false, true])
       await page.getByRole("link", { name: "В каталог курсов" }).click();
       await expect(page).toHaveURL("/catalog/all");
       await page.goBack();
+      await page.getByRole("button", { name: "Изменить курс" }).click();
       await expect(title).toHaveValue("Сохранить при возврате");
     },
   );
@@ -1055,6 +1102,7 @@ test("403 при записи с доступом на чтение оставл
     return route.fulfill({ json: draft });
   });
   await page.goto(url);
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Закрытая функция");
   await page.getByRole("button", { name: "Сохранить черновик" }).click();
@@ -1127,6 +1175,7 @@ test("Медленное чтение истории после возврата
   await expect(
     page.getByRole("button", { name: "Сравнить версию 2" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   const title = page.getByLabel("Название курса");
   await title.fill("Вариант");
   await page.getByRole("link", { name: "К сохранению" }).press("Enter");
@@ -1135,6 +1184,7 @@ test("Медленное чтение истории после возврата
   await page.goBack();
   await page.getByText("Сравнить с публикацией").click();
   await expect.poll(() => reads).toBe(2);
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await title.fill("Продолжаю ввод");
   pending.resolve();
   await expect(
@@ -1155,6 +1205,7 @@ test("Добавление материала и модуля с клавиат�
 }) => {
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/819?version=draft");
+  await page.getByRole("button", { name: "Изменить модуль" }).click();
   await page.getByRole("button", { name: "Добавить материал" }).press("Enter");
   const material = page.getByLabel("Материал 2.4", { exact: true });
   await expect(material).toBeFocused({ timeout: 3000 });
@@ -1164,6 +1215,7 @@ test("Добавление материала и модуля с клавиат�
   await expect(material).toHaveValue("Acropolis");
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Текст материала").last()).toBeFocused();
+  await page.getByRole("button", { name: "Изменить курс" }).click();
   await page.getByRole("button", { name: "Добавить модуль" }).press("Enter");
   const unit = page.getByLabel("Модуль 3");
   await expect(unit).toBeFocused({ timeout: 3000 });
@@ -1175,6 +1227,11 @@ test("Ошибка названия ведёт из сохранения в ко
 }) => {
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/819?version=draft");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Греческий храм" })
+    .click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
   const material = page.getByLabel("Материал 2.3", { exact: true });
   await material.fill(" ");
   await expect(material).toHaveAttribute("aria-invalid", "true", {

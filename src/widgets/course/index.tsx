@@ -2,7 +2,6 @@
 import { ArchivedTheme, PublishedTheme } from "@/src/features/course-theme";
 import { CourseDescription, CourseProps } from "@/src/entity/course";
 import { CourseAction } from "@/src/features/course-action";
-import type { InlineModule } from "@/src/entity/module";
 import { CourseContent } from "./content";
 import { useMemo } from "react";
 import { usePathname } from "next/navigation";
@@ -14,31 +13,35 @@ import { useAuth } from "@/src/shared/api/context/auth-context";
 
 type OverviewProps = {
   course: Pick<CourseProps["course"], "id" | "title" | "description">;
-  modules?: CourseProps["course"]["modules"] | InlineModule[];
+  modules?: CourseProps["course"]["modules"];
+  version?: string;
+  moduleAction?: (position: number) => React.ReactNode;
   heading?: React.ReactNode;
   action?: React.ReactNode;
 };
 export function CourseOverview({
   course,
   modules,
+  version,
+  moduleAction,
   heading,
   action,
 }: OverviewProps) {
   return (
     <div className="pt-9 w-full [overflow-wrap:anywhere]">
       <CourseDescription course={course} heading={heading} action={action}>
-        <CourseContent modules={modules} />
+        <CourseContent
+          modules={modules}
+          version={version}
+          moduleAction={moduleAction}
+        />
       </CourseDescription>
     </div>
   );
 }
-type ArchiveProps = {
-  course: OverviewProps["course"];
-  archive: InlineModule[];
-  theme?: unknown;
-};
-export function Course(props: CourseProps | ArchiveProps) {
-  if ("archive" in props)
+type VersionProps = OverviewProps & { version: string; theme?: unknown };
+export function Course(props: CourseProps | VersionProps) {
+  if ("version" in props)
     return (
       <>
         <TeacherCourseSidebar
@@ -47,7 +50,10 @@ export function Course(props: CourseProps | ArchiveProps) {
         />
         <CourseOverview
           course={props.course}
-          modules={props.archive}
+          modules={props.modules}
+          version={props.version}
+          moduleAction={props.moduleAction}
+          action={props.action}
           heading={
             <ArchivedTheme title={props.course.title} theme={props.theme} />
           }

@@ -112,11 +112,22 @@ function mockVersions(
   };
 }
 
-function Demo({ snapshot = false }: { snapshot?: boolean }) {
+function Demo({
+  snapshot = false,
+  lesson = false,
+  draft = false,
+}: {
+  snapshot?: boolean;
+  lesson?: boolean;
+  draft?: boolean;
+}) {
   const [client] = useState(() => new QueryClient());
   // Keep the Next navigation context in sync with the simulated router.
   const [params, navigateTo] = useState(
-    () => new URLSearchParams(snapshot ? "version=15" : ""),
+    () =>
+      new URLSearchParams(
+        draft ? "version=draft" : snapshot ? "version=15" : "",
+      ),
   );
   const version = params.get("version");
   useEffect(() => {
@@ -136,7 +147,11 @@ function Demo({ snapshot = false }: { snapshot?: boolean }) {
         <SearchParamsContext.Provider value={params}>
           <SidebarProvider>
             {version ? (
-              <Versions course={819} version={version} />
+              <Versions
+                course={819}
+                version={version}
+                path={lesson ? ["p1", "p1"] : []}
+              />
             ) : (
               <div className="w-full max-w-[284px] bg-base p-3">
                 <CourseVersionPicker courseId={819} />
@@ -246,7 +261,30 @@ export const Snapshot: Story = {
   beforeEach: mockVersions(RoleType.TEACHER),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText("Греческий храм"));
+    await expect(
+      await canvas.findByRole("link", { name: "Греческий храм" }),
+    ).toHaveAttribute("href", "/catalog/courses/819/p1/p1?version=15");
+  },
+};
+export const DraftLesson: Story = {
+  name: "Урок черновика",
+  render: () => <Demo draft lesson />,
+  beforeEach: mockVersions(RoleType.TEACHER),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Изменить материал" }),
+    );
+    await expect(await canvas.findByLabelText("Текст материала")).toBeVisible();
+    await expect(canvas.queryByLabelText("Название курса")).toBeNull();
+  },
+};
+export const ArchiveLesson: Story = {
+  name: "Урок из архива",
+  render: () => <Demo snapshot lesson />,
+  beforeEach: mockVersions(RoleType.TEACHER),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     await expect(await canvas.findByText("Ордер · Опубликован")).toBeVisible();
   },
 };

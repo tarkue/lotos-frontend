@@ -1,6 +1,7 @@
 import { api } from "@/src/shared/api";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 
+export { contentSchema, draftSchema } from "./snapshot";
 export { requiresCourseDraft, useSettingsDraft } from "./settings";
 
 export type Version = {

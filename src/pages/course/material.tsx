@@ -2,11 +2,9 @@ import { isAxiosError } from "axios";
 import { EditAssignmentButton } from "@/src/features/material-action/homework";
 import { LessonMedia } from "@/src/features/media";
 import { isMediaLesson, type Material } from "@/src/entity/material";
-import { MaterialContent } from "@/src/entity/material/content";
 import {
   FooterContentMaterialAction,
   MaterialAction,
-  NavigationMaterialAction,
 } from "@/src/features/material-action";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import {
@@ -30,7 +28,7 @@ import {
   HomeworkTable,
   type SubmissionPage,
 } from "@/src/widgets/homework-table";
-import { LessonBody } from "./lesson-body";
+import { LessonView } from "./lesson-view";
 
 export async function fetchMaterial(slug: [string, string, string]) {
   const cookieStore = await cookies();
@@ -193,92 +191,87 @@ export async function MaterialPage({
       : undefined;
 
   return (
-    <LessonBody>
-      <MaterialContent
-        media={mediaLesson ? media : undefined}
-        material={material}
-        test={test}
-        headerAction={editInHeader && footer}
-        bodyAction={
+    <LessonView
+      courseId={slug[0]}
+      prevMaterial={prevMaterial}
+      nextMaterial={nextMaterial}
+      media={mediaLesson ? media : undefined}
+      material={material}
+      test={test}
+      headerAction={editInHeader && footer}
+      bodyAction={
+        <>
+          {!mediaLesson && media}
+          {assignments.error ? (
+            <HomeworkLoadError
+              message={assignments.error}
+              submissions={Boolean(homework)}
+            />
+          ) : !homework && material.has_homework ? (
+            <p role="status" className="mb-5">
+              Заданий пока нет.
+            </p>
+          ) : null}
+          {assignments.readOnly && !assignments.error && (
+            <p role="status" className="mb-4 text-dark-gray">
+              Задания доступны только для чтения.
+            </p>
+          )}
+          {homework && (
+            <LessonAssignments>
+              {assignments.items.map((item, index) => (
+                <HomeworkActionsBlock
+                  key={item.id}
+                  homework={item}
+                  title={
+                    multiple
+                      ? `Домашнее задание ${index + 1}\u00a0из\u00a0${assignments.items.length}`
+                      : undefined
+                  }
+                  student={role === RoleType.STUDENT}
+                  executionEnabled={
+                    process.env.NODE_ENV === "development" &&
+                    process.env.LOTOS_E2E === "1"
+                  }
+                >
+                  {manage && !assignments.readOnly && multiple && (
+                    <EditAssignmentButton homework={item} />
+                  )}
+                  {manage && !assignments.readOnly && !item.h5p_activity && (
+                    <HomeworkTable
+                      homework={item}
+                      number={multiple ? index + 1 : undefined}
+                      initialSubmissions={
+                        index === 0 ? assignments.initialSubmissions : undefined
+                      }
+                    />
+                  )}
+                </HomeworkActionsBlock>
+              ))}
+            </LessonAssignments>
+          )}
+          {!actionsBelow && footer}
+        </>
+      }
+      actions={
+        actionsBelow && (
           <>
-            {!mediaLesson && media}
-            {assignments.error ? (
-              <HomeworkLoadError
-                message={assignments.error}
-                submissions={Boolean(homework)}
-              />
-            ) : !homework && material.has_homework ? (
-              <p role="status" className="mb-5">
-                Заданий пока нет.
-              </p>
-            ) : null}
-            {assignments.readOnly && !assignments.error && (
-              <p role="status" className="mb-4 text-dark-gray">
-                Задания доступны только для чтения.
-              </p>
-            )}
-            {homework && (
-              <LessonAssignments>
-                {assignments.items.map((item, index) => (
-                  <HomeworkActionsBlock
-                    key={item.id}
-                    homework={item}
-                    title={
-                      multiple
-                        ? `Домашнее задание ${index + 1}\u00a0из\u00a0${assignments.items.length}`
-                        : undefined
-                    }
-                    student={role === RoleType.STUDENT}
-                    executionEnabled={
-                      process.env.NODE_ENV === "development" &&
-                      process.env.LOTOS_E2E === "1"
-                    }
-                  >
-                    {manage && !assignments.readOnly && multiple && (
-                      <EditAssignmentButton homework={item} />
-                    )}
-                    {manage && !assignments.readOnly && !item.h5p_activity && (
-                      <HomeworkTable
-                        homework={item}
-                        number={multiple ? index + 1 : undefined}
-                        initialSubmissions={
-                          index === 0
-                            ? assignments.initialSubmissions
-                            : undefined
-                        }
-                      />
-                    )}
-                  </HomeworkActionsBlock>
-                ))}
-              </LessonAssignments>
-            )}
-            {!actionsBelow && footer}
+            {actions}
+            {!editInHeader && footer}
           </>
-        }
-      />
-      {actionsBelow && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
-          {actions}
-          {!editInHeader && footer}
-        </div>
-      )}
-      <Suspense>
-        <NavigationMaterialAction
-          material={material}
-          courseId={slug[0]}
-          prevMaterial={prevMaterial}
-          nextMaterial={nextMaterial}
-        />
-      </Suspense>
-      <Suspense>
-        <section className="mt-6">
-          <CommentList
-            courseId={courseId}
-            moduleId={moduleId}
-            materialId={materialId}
-          />
-        </section>
-      </Suspense>
-    </LessonBody>
+        )
+      }
+      comments={
+        <Suspense>
+          <section className="mt-6">
+            <CommentList
+              courseId={courseId}
+              moduleId={moduleId}
+              materialId={materialId}
+            />
+          </section>
+        </Suspense>
+      }
+    />
   );
 }

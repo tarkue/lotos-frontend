@@ -107,6 +107,34 @@ export async function versionsFixture(req, res, send, pathname) {
       page_size: 10,
       total_pages: 0,
     });
+  const unit = {
+    ...content.modules[0],
+    id: 42,
+    course_id: 820,
+    materials: [
+      { ...content.modules[0].materials[0], id: 63, module_id: 42 },
+      {
+        id: 64,
+        module_id: 42,
+        title: "Римский форум",
+        position: 4,
+        type: "text",
+        text_content: "Площадь в центре Рима.",
+      },
+    ],
+  };
+  const lesson = pathname.match(
+    /^\/api\/teacher\/courses\/820\/modules\/42(?:\/materials\/(63|64)(\/homework)?)?$/,
+  );
+  if (lesson)
+    return send(
+      200,
+      lesson[2]
+        ? []
+        : lesson[1]
+          ? unit.materials.find((item) => item.id === Number(lesson[1]))
+          : unit,
+    );
   const overview = pathname.match(
     /^\/api\/(?:teacher\/courses|public\/courses|students\/my-courses)\/(81[89]|820|822)$/,
   );
@@ -114,12 +142,7 @@ export async function versionsFixture(req, res, send, pathname) {
     return send(200, {
       ...course,
       id: 820,
-      modules: content.modules.map((module) => ({
-        ...module,
-        id: 42,
-        course_id: 820,
-        materials: module.materials.map((item) => ({ ...item, id: 63 })),
-      })),
+      modules: [unit],
     });
   if (overview)
     return send(200, { ...course, id: Number(overview[1]), modules: [] });
@@ -144,9 +167,31 @@ export async function versionsFixture(req, res, send, pathname) {
   const state = sessions.get(key);
   const { draft, versions, snapshots } = state;
   if (req.method === "GET") {
+    if (id === 820 && (path === "draft" || path === "versions/15")) {
+      const { course_id, ...module } = unit;
+      const data = {
+        ...content,
+        schema_version: 1,
+        img_url: null,
+        theme: null,
+        modules: [
+          {
+            ...module,
+            materials: module.materials.map(({ module_id, ...item }) => ({
+              ...item,
+              content_url: null,
+              transcript: null,
+              file_ids: [],
+              tests: [],
+              homework: [],
+            })),
+          },
+        ],
+      };
+      return send(200, path === "draft" ? { ...draft, content: data } : data);
+    }
     if (path === "draft") return send(200, draft);
     if (path === "versions") return send(200, versions);
-    if (id === 820 && path === "versions/15") return send(200, content);
     if (path === "versions/14")
       return send(500, { detail: "Internal Server Error" });
     const snapshot = snapshots.get(Number(path.split("/")[1]));

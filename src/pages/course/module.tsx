@@ -10,8 +10,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MaterialPage } from "./material";
 import TestPage from "./test";
-import { ModuleSidebar } from "./module-sidebar";
-import { isMediaLesson } from "@/src/entity/material";
+import { ModuleLayout } from "./module-layout";
 
 export async function fetchModule(slug: [string, string]) {
   const cookieStore = await cookies();
@@ -83,26 +82,14 @@ export async function ModulePage({ slug }: { slug: string[] }) {
   };
 
   return (
-    <>
-      <ModuleSidebar
-        module={moduleFromCourse}
-        currentId={currentMaterial.id}
-        collapseManagement={
-          isMediaLesson(currentMaterial) || !!currentMaterial.has_tests
-        }
-      />
-
-      <div className="flex w-full min-h-full h-max gap-6 flex-col-reverse md:flex-row">
-        <div className="min-w-0 flex flex-col gap-8 flex-1">
-          <Suspense fallback={<Loader />}>
-            <MaterialPage
-              slug={[slug[0], slug[1], currentMaterial.id.toString()]}
-              prevMaterial={neighbor(index - 1)}
-              nextMaterial={neighbor(index + 1)}
-            />
-          </Suspense>
-        </div>
-      </div>
-    </>
+    <ModuleLayout module={moduleFromCourse} currentMaterial={currentMaterial}>
+      <Suspense fallback={<Loader />}>
+        <MaterialPage
+          slug={[slug[0], slug[1], currentMaterial.id.toString()]}
+          prevMaterial={neighbor(index - 1)}
+          nextMaterial={neighbor(index + 1)}
+        />
+      </Suspense>
+    </ModuleLayout>
   );
 }

@@ -44,18 +44,21 @@ export default async function UniversalPage({
       </Container>
     );
   }
-  if (slug.length === 1 && version !== undefined) {
+  if (version !== undefined && slug[1] !== "settings") {
     if (
       !validId(slug[0]) ||
+      slug.length > 3 ||
+      slug.slice(1).some((part) => !validId(part.replace(/^p/, ""))) ||
       typeof version !== "string" ||
       (version !== "draft" && version !== "new" && !validId(version))
     )
       notFound();
     return (
       <Versions
-        key={slug[0] + ":" + (version === "new" ? "draft" : version)}
+        key={slug.join("/") + ":" + (version === "new" ? "draft" : version)}
         course={Number(slug[0])}
         version={version}
+        path={slug.slice(1)}
       />
     );
   }

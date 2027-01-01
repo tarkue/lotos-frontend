@@ -2,25 +2,40 @@ import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Course, TeacherCourseSidebar } from "@/src/widgets/course";
+import { isMediaLesson, MaterialVideoViewer } from "@/src/entity/material";
+import { ModuleLayout } from "../module-layout";
+import { LessonView } from "../lesson-view";
+import Link from "next/link";
+import { contentSchema } from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { downloadFile } from "@/src/shared/ui/private-file";
 import { Tests } from "./editor";
-import { panel, type Content, type Material } from "./model";
+import {
+  panel,
+  type EditTarget,
+  action,
+  type Content,
+  type Material,
+} from "./model";
 
 export function Snapshot({
   user,
   course,
   id,
+  path,
 }: {
   user: number;
   course: number;
   id: number;
+  path: string[];
 }) {
   const snapshot = useQuery({
     queryKey: ["course-snapshot", user, course, id],
-    queryFn: () =>
-      api.request<Content>({ url: "/courses/" + course + "/versions/" + id }),
+    queryFn: async () =>
+      contentSchema.parse(
+        await api.request({ url: "/courses/" + course + "/versions/" + id }),
+      ),
     retry: false,
     gcTime: 0,
   });
@@ -29,23 +44,11 @@ export function Snapshot({
     isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0);
   if (data && !error)
     return (
-      <Course
-        course={{
-          id: course,
-          title: data.title,
-          description: data.description,
-        }}
-        theme={data.theme}
-        archive={data.modules.map(({ title, position, materials }) => ({
-          title,
-          position,
-          inline: materials.map((item) => ({
-            title: item.title,
-            position: item.position,
-            type: item.type,
-            body: <SnapshotMaterial item={item} />,
-          })),
-        }))}
+      <VersionView
+        course={course}
+        content={data}
+        version={String(id)}
+        path={path}
       />
     );
   return (
@@ -89,10 +92,23 @@ function deadlineLabel(value: string) {
   );
 }
 
-function SnapshotMaterial({ item }: { item: Material }) {
+function SnapshotMaterial({
+  item,
+  archived,
+  editing,
+}: {
+  item: Material;
+  archived: boolean;
+  editing: boolean;
+}) {
   return (
-    <div className="grid min-w-0 gap-2 p-3 text-black">
-      {item.text_content && <MarkdownContent content={item.text_content} />}
+    <div className="grid min-w-0 gap-2 text-black empty:hidden">
+      {item.type === "video" && item.file_ids?.[0] && (
+        <MaterialVideoViewer fileId={item.file_ids[0]} />
+      )}
+      {item.type !== "text" && item.text_content && (
+        <MarkdownContent content={item.text_content} />
+      )}
       {item.transcript && (
         <p className="whitespace-pre-wrap">{item.transcript}</p>
       )}
@@ -128,7 +144,131 @@ function SnapshotMaterial({ item }: { item: Material }) {
           </p>
         </div>
       ))}
-      <Tests material={item} archived />
+      {!editing && <Tests material={item} archived={archived} />}
+    </div>
+  );
+}
+
+function key(item: { id?: number | null; position: number }) {
+  return item.id ?? -item.position;
+}
+function routeKey(value: string) {
+  return value.startsWith("p") ? -Number(value.slice(1)) : Number(value);
+}
+export function VersionView({
+  course,
+  content,
+  version,
+  path,
+  onEdit,
+  editing,
+}: {
+  course: number;
+  content: Content;
+  version: string;
+  path: string[];
+  editing?: EditTarget;
+  onEdit?: (target: EditTarget) => void;
+}) {
+  const modules = content.modules
+    .filter((unit) => !path.length || key(unit) === routeKey(path[0]))
+    .map((unit) => ({
+      id: key(unit),
+      course_id: course,
+      title: unit.title,
+      position: unit.position,
+      materials: unit.materials
+        .map((item) => ({
+          id: key(item),
+          module_id: key(unit),
+          title: item.title,
+          type: item.type,
+          position: item.position,
+          text_content: item.text_content,
+          has_tests: !!item.tests?.length,
+        }))
+        .sort((a, b) => a.position - b.position),
+    }))
+    .sort((a, b) => a.position - b.position);
+  const edit = (label: string, target: EditTarget) =>
+    onEdit && (
+      <Button
+        className={action}
+        variant="secondary"
+        onClick={() => onEdit(target)}
+      >
+        {label}
+      </Button>
+    );
+  const moduleAction = (unit: number) => edit("Изменить модуль", { unit });
+  if (!path.length)
+    return (
+      <Course
+        course={{
+          id: course,
+          title: content.title,
+          description: content.description,
+        }}
+        version={version}
+        modules={modules}
+        theme={content.theme}
+        action={edit("Изменить курс", {})}
+        moduleAction={moduleAction}
+      />
+    );
+  const [unit] = modules;
+  const index = path[1]
+    ? (unit?.materials.findIndex((a) => a.id === routeKey(path[1])) ?? -1)
+    : 0;
+  const current = unit?.materials[index];
+  const item = content.modules
+    .find((m) => key(m) === unit?.id)
+    ?.materials.find((a) => key(a) === current?.id);
+  if (!unit || !current || !item)
+    return (
+      <>
+        <TeacherCourseSidebar courseId={course} title={content.title} />
+        <p role="status">В этой версии нет такого материала.</p>
+        <Link
+          className="text-primary-hover underline"
+          href={"/catalog/courses/" + course + "?version=" + version}
+        >
+          Вернуться к курсу
+        </Link>
+      </>
+    );
+  const mediaLesson = isMediaLesson(current);
+  const details = (
+    <SnapshotMaterial
+      item={item}
+      editing={
+        editing?.unit === unit.position && editing.item === item.position
+      }
+      archived={!onEdit}
+    />
+  );
+  return (
+    <div className="w-full min-h-full">
+      <ModuleLayout
+        module={unit}
+        currentMaterial={current}
+        version={version}
+        moduleAction={moduleAction(unit.position)}
+      >
+        <LessonView
+          material={current}
+          courseId={String(course)}
+          version={version}
+          media={mediaLesson ? details : undefined}
+          bodyAction={mediaLesson ? undefined : details}
+          actions={edit("Изменить материал", {
+            unit: unit.position,
+            item: item.position,
+          })}
+          prevMaterial={unit.materials[index - 1]}
+          nextMaterial={unit.materials[index + 1]}
+        />
+      </ModuleLayout>
     </div>
   );
 }

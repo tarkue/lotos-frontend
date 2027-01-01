@@ -1,18 +1,15 @@
 "use client";
-import { Button } from "@/src/shared/ui/button";
 import { cn } from "@/src/shared/libs/utils";
 import { Icon } from "@/src/shared/ui/icon";
 import { Link } from "@/src/shared/ui/link";
 import { Typography } from "@/src/shared/ui/typography";
-import { forwardRef, useState, useId } from "react";
+import { forwardRef } from "react";
 import { MaterialCardProps } from "./props";
 import { MaterialTypeIconGlyphMap } from "./models";
 import { MaterialType } from "@/src/shared/api/exports";
 
 export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
-  ({ material, href, body, current, className, ...props }, ref) => {
-    const [open, setOpen] = useState(false);
-    const id = useId();
+  ({ material, href, current, className, ...props }, ref) => {
     if (material === undefined) {
       return <></>;
     }
@@ -44,21 +41,7 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
               current && "font-semibold text-primary-hover",
             )}
           >
-            {body ? (
-              <Button
-                variant="plain"
-                size="none"
-                type="button"
-                className="w-full text-left [font-weight:inherit] after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-primary-hover"
-                aria-expanded={open}
-                aria-controls={id}
-                onClick={() => setOpen(!open)}
-              >
-                {material.title}
-              </Button>
-            ) : (
-              material.title
-            )}
+            {material.title}
           </Typography.Body>
         </div>
         {material.is_completed && (
@@ -79,15 +62,6 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
       </div>
     );
 
-    if (body !== undefined)
-      return (
-        <>
-          {content}
-          <div id={id} hidden={!open}>
-            {open && body}
-          </div>
-        </>
-      );
     if (material.is_locked) {
       return content;
     }

@@ -8,18 +8,28 @@ import { ModuleContentProps } from "./props";
 import { Typography } from "@/src/shared/ui/typography";
 
 export const ModuleContent = forwardRef<HTMLDivElement, ModuleContentProps>(
-  ({ module, className, defaultChecked = false, ...props }, ref) => {
+  (
+    {
+      module,
+      version,
+      moduleAction,
+      className,
+      defaultChecked = false,
+      ...props
+    },
+    ref,
+  ) => {
     const id = useId();
     const [open, setOpen] = useState(!defaultChecked);
-    const hasMaterials = !!(
-      "inline" in module ? module.inline : module.materials
-    )?.length;
+    const hasMaterials = !!module.materials?.length;
     const title = (
       <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
         <Typography.Caption bold className="select-none text-dark-gray">
           Модуль {module.position}
         </Typography.Caption>
-        <Typography.Subtitle component="span">{module.title}</Typography.Subtitle>
+        <Typography.Subtitle component="span">
+          {module.title}
+        </Typography.Subtitle>
       </span>
     );
     return (
@@ -55,17 +65,15 @@ export const ModuleContent = forwardRef<HTMLDivElement, ModuleContentProps>(
         </h3>
         {hasMaterials && (
           <div id={id} hidden={!open} className="w-full">
-            {"inline" in module ? (
-              <MaterialList inline={module.inline} />
-            ) : (
-              <MaterialList
-                materials={module.materials ?? undefined}
-                moduleId={module.id}
-                courseId={module.course_id}
-              />
-            )}
+            <MaterialList
+              version={version}
+              materials={module.materials ?? undefined}
+              moduleId={module.id}
+              courseId={module.course_id}
+            />
           </div>
         )}
+        {moduleAction}
       </div>
     );
   },

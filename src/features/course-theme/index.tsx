@@ -12,6 +12,7 @@ import {
 import { isAxiosError } from "axios";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { useNavigationGuard } from "@/src/shared/hooks/navigation-guard";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Typography } from "@/src/shared/ui/typography";
 import { RoleType } from "@/src/shared/api/exports";
@@ -33,6 +34,8 @@ import styles from "./editor.module.css";
 
 export { ThemePreview };
 type Props = { id: number; title: string };
+const savedInDraft =
+  "Оформление сохранено в черновике. Для показа ученикам нужна публикация.";
 const unconfirmedTheme =
   "Не удалось подтвердить изменение оформления. Проверьте текущую тему курса.";
 const actionSize = "h-auto min-h-11 max-w-full whitespace-normal px-[12px]";
@@ -371,9 +374,7 @@ function Editor({
         if (cache.getQueryData(draft.key) === submitted) draft.update(null);
         if (!saveButton.current?.isConnected) return;
         setError("");
-        setNotice(
-          "Оформление сохранено в черновике. Для показа ученикам нужна публикация.",
-        );
+        setNotice(savedInDraft);
         return;
       }
       const result = await save.mutateAsync(
@@ -568,6 +569,14 @@ function Editor({
               className="scroll-mt-24 scroll-mb-4 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
             >
               {notice}
+              {notice === savedInDraft && (
+                <Link
+                  className="block w-fit font-semibold text-primary-hover underline"
+                  href={"/catalog/courses/" + id + "?version=draft"}
+                >
+                  Посмотреть черновик
+                </Link>
+              )}
             </p>
           )}
         </div>

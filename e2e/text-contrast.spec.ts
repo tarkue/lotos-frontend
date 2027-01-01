@@ -38,7 +38,7 @@ test("Архив курса — названия модуля и материа�
   await mockSession(page, 3, "versions-demo");
   await page.goto("/catalog/courses/820?version=15");
   await expectReadable(page.getByText("Античность", { exact: true }), 18);
-  await expectReadable(page.getByRole("button", { name: "Греческий храм" }));
+  await expectReadable(page.getByText("Греческий храм", {exact:true}));
 });
 
 test("Банк — светлый текст активной вкладки и подписи генератора", async ({ page }) => {

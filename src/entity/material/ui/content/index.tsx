@@ -17,6 +17,7 @@ import { MaterialTestViewer } from "./test-viewer";
 export const MaterialContent = ({
   material,
   bodyAction,
+  readOnly,
   media,
   headerAction,
   homework,
@@ -24,6 +25,7 @@ export const MaterialContent = ({
 }: {
   material: Material;
   media?: React.ReactNode;
+  readOnly?: boolean;
   bodyAction?: React.ReactNode;
   headerAction?: React.ReactNode;
   homework?: HomeworkStudentItemResponseDTO;
@@ -67,7 +69,7 @@ export const MaterialContent = ({
         {material.type === MaterialType.TEXT && material.text_content && (
           <MaterialTextViewer
             content={material.text_content}
-            materialId={material.id}
+            materialId={readOnly ? undefined : material.id}
           />
         )}
         {homework && (

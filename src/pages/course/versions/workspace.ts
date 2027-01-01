@@ -1,5 +1,7 @@
 import {
   invalidateVersionHistory,
+  contentSchema,
+  draftSchema,
   versionHistory,
 } from "@/src/entity/course-version";
 import { useRef, useState } from "react";
@@ -77,7 +79,9 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
   }>();
   const compareTrigger = useRef<HTMLButtonElement>(null);
 
-  const read = () => api.request<Draft>({ url: root + "/draft" });
+  const requestDraft = async (options: Parameters<typeof api.request>[0]) =>
+    draftSchema(course).parse(await api.request(options));
+  const read = () => requestDraft({ url: root + "/draft" });
   const initial = useQuery({
     ...options,
     queryKey: draftKey,
@@ -192,7 +196,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     const save = "content" in values;
     return run(async () => {
       accept(
-        await api.request<Draft>({
+        await requestDraft({
           url: root + (save ? "/draft" : "/draft/generate-test"),
           method: save ? "PUT" : "POST",
           data: { ...revision, ...values },
@@ -265,9 +269,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     },
     open: () =>
       run(async () => {
-        accept(
-          await api.request<Draft>({ url: root + "/draft", method: "POST" }),
-        );
+        accept(await requestDraft({ url: root + "/draft", method: "POST" }));
         void invalidateVersionHistory(cache, user, course);
       }),
     refresh: () => run(async () => accept(await read())),
@@ -290,7 +292,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
           const snapshot = await api.request<Content>({
             url: root + "/versions/" + version.id,
           });
-          setPreview({ version, content: snapshot });
+          setPreview({ version, content: contentSchema.parse(snapshot) });
         },
         "Не удалось открыть версию " + version.number + ".",
       ),

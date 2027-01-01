@@ -27,9 +27,14 @@ export function CourseNavigation({
   pathname: string | null;
 }) {
   const root = "/catalog/courses/" + courseId;
+  const params = useSearchParams();
+  const version = pathname === root && params?.get("version");
+  const overview = version
+    ? root + "?version=" + encodeURIComponent(version)
+    : root;
   const settings = root + "/settings/about";
   const shared = [
-    [root, "О курсе"],
+    [overview, "О курсе"],
     [root + "/announcements", "Объявления"],
   ] as const;
   const items = student
@@ -42,7 +47,9 @@ export function CourseNavigation({
       ] as const);
   const current = pathname?.startsWith(root + "/settings/")
     ? settings
-    : pathname;
+    : pathname === root
+      ? overview
+      : pathname;
   const navigation = (
     <SidebarNavigation label="Разделы курса" current={current} items={items} />
   );

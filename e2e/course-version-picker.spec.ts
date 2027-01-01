@@ -1,5 +1,13 @@
 import { test, expect, mockSession } from "./fixtures";
 
+import type { Page } from "@playwright/test";
+async function editLesson(page: Page) {
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Греческий храм" })
+    .click();
+  await page.getByRole("button", { name: "Изменить материал" }).click();
+}
 const course = "/catalog/courses/819";
 test("Переключатель загружает только выбранный снимок и возвращает правки", async ({
   page,
@@ -23,15 +31,17 @@ test("Переключатель загружает только выбранн�
   ).toBeVisible();
   await page.getByText("Греческий храм").click();
   await expect(page.getByText(/Дорический, ионический/)).toBeVisible();
-  expect(reads).toEqual(["15"]);
+  expect(reads).toEqual(["15", "15"]);
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: "Черновик" }).click();
+  await editLesson(page);
   await page.getByLabel("Текст материала").fill("Мой вариант");
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: /Версия 1/ }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: "Черновик" }).click();
+  await editLesson(page);
   await expect(page.getByLabel("Текст материала")).toHaveValue("Мой вариант");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     page.viewportSize()!.width,
@@ -74,7 +84,10 @@ test("Старый адрес открывает черновик внутри �
   await mockSession(page, 2, "versions-demo");
   await page.goto("/catalog/versions/819");
   await expect(page).toHaveURL(course + "?version=draft");
-  await expect(page.getByLabel("Текст материала")).toBeVisible();
+  await expect(page.getByLabel("Текст материала")).toHaveCount(0);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Греческий храм" }),
+  ).toBeVisible();
   await page.getByRole("combobox", { name: "Версия курса" }).press("ArrowDown");
   await expect(page.getByRole("option", { name: /Версия 2/ })).toBeVisible();
   await expect(
@@ -110,6 +123,7 @@ for (const compare of [false, true])
         if (r.url().endsWith("/versions/publish")) publications++;
       });
       await page.goto(course + "?version=draft");
+      await editLesson(page);
       await page.getByLabel("Текст материала").fill("Локальные изменения");
       if (compare) {
         await page.getByText("Сравнить с публикацией").click();
@@ -249,11 +263,13 @@ test("Архив повторяет обзор курса и открывает 
   });
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: /Версия 2/ }).click();
-  const card = main.getByRole("button", { name });
+  const card = main.getByRole("link", { name });
   await expect(card).toBeVisible();
   expect(await capture("archive")).toEqual(live);
-  await expect(main.locator("a,details,summary")).toHaveCount(0);
-  const moduleToggle = main.getByRole("button", { name: /Модуль 2.*Античность/ });
+  await expect(card).toHaveAttribute("href", root + "/42/63?version=15");
+  const moduleToggle = main.getByRole("button", {
+    name: /Модуль 2.*Античность/,
+  });
   await moduleToggle.press("Space");
   await expect(card).toBeHidden();
   await expect(moduleToggle).toHaveAttribute("aria-expanded", "false");
@@ -262,11 +278,14 @@ test("Архив повторяет обзор курса и открывает 
   await expect(moduleToggle).toBeFocused();
   await card.press("Enter");
   await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
-  await expect(page).toHaveURL(root + "?version=15");
-  await card.click();
+  await expect(page).toHaveURL(root + "/42/63?version=15");
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await expect(card).toBeVisible();
   await expect(main.getByText(/Дорический, ионический/)).toHaveCount(0);
   expect(requests).toEqual([
     "GET /api/courses/820/versions",
+    "GET /api/courses/820/versions/15",
+    "GET /api/courses/820/versions/15",
     "GET /api/courses/820/versions/15",
   ]);
 });
@@ -317,7 +336,9 @@ test("Смена снимка сбрасывает материал и пока�
     }),
   );
   await page.goto(course + "?version=15");
-  const card = page.getByRole("button", { name: "Греческий храм" });
+  const card = page
+    .getByRole("main")
+    .getByRole("link", { name: "Греческий храм" });
   await card.click();
   await expect(page.getByText(/Дорический, ионический/)).toBeVisible();
   await page.getByRole("combobox", { name: "Версия курса" }).press("ArrowDown");
@@ -325,7 +346,7 @@ test("Смена снимка сбрасывает материал и пока�
   await expect(
     page.getByRole("main").getByRole("heading", { name: "Ранняя версия" }),
   ).toHaveCSS("color", "rgb(18, 52, 86)");
-  await expect(card).toHaveAttribute("aria-expanded", "false");
+  await expect(card).toHaveAttribute("href", course + "/p2/p3?version=14");
   await card.click();
   await expect(page.getByText(/Дорический, ионический/)).toHaveCount(0);
   await expect(page.getByText("Чертёж проверен")).toBeVisible();
@@ -336,9 +357,10 @@ test("Смена снимка сбрасывает материал и пока�
   await expect(
     page.getByRole("button", { name: "Скачать файл 1" }),
   ).toBeVisible();
-  await page.getByText("Планы", { exact: true }).click();
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await page.getByRole("main").getByText("Планы", { exact: true }).click();
   await expect(card).toBeHidden();
-  await page.getByText("Планы", { exact: true }).click();
+  await page.getByRole("main").getByText("Планы", { exact: true }).click();
   await expect(card).toBeVisible();
   expect(live).toEqual([]);
 });
@@ -371,12 +393,13 @@ test("Преподаватель переходит из снимка в общ�
   });
   await page.goto(course + "?version=draft");
   const field = page.getByLabel("Текст материала");
+  await editLesson(page);
   await field.fill("Моя правка");
   const picker = page.getByRole("combobox", { name: "Версия курса" });
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: /Версия 2/ }).click();
   await expect(
-    page.getByRole("main").getByText("Греческий храм"),
+    page.getByRole("main").getByRole("link", { name: "Греческий храм" }),
   ).toBeVisible();
 
   const prepare = async () => {
@@ -393,14 +416,15 @@ test("Преподаватель переходит из снимка в общ�
   await prepare();
   await dialog.getByRole("button", { name: "Открыть черновик" }).click();
   await expect(page).toHaveURL(course + "?version=draft");
+  await editLesson(page);
   await expect(field).toHaveValue("Моя правка");
   await prepare();
   await dialog.getByRole("button", { name: "Открыть черновик" }).click();
   await expect(page.locator("#draft")).toBeFocused();
   await expect(field).toHaveValue("Моя правка");
-  await expect(
-    page.getByRole("button", { name: "Опубликовать" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Опубликовать" })).toHaveCount(
+    0,
+  );
   expect(writes).toEqual([]);
 });
 

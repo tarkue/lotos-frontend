@@ -41,7 +41,13 @@ function Picker({
   }
   const root = "/catalog/courses/" + course;
   const params = useSearchParams();
-  const selected = usePathname() === root ? params?.get("version") : null;
+  const pathname = usePathname() ?? root;
+  const lesson =
+    pathname.startsWith(root + "/") &&
+    /^(?:p?[1-9]\d*)(?:\/p?[1-9]\d*)?$/.test(pathname.slice(root.length + 1));
+  const selected = pathname === root || lesson ? params?.get("version") : null;
+  // Position-only keys cannot identify the same object in another snapshot.
+  const destination = lesson && !pathname.includes("/p") ? pathname : root;
   const [open, setOpen] = useState(false);
   const archive = !!selected && /^\d+$/.test(selected);
   const history = useQuery({
@@ -124,7 +130,9 @@ function Picker({
             setPreparing(true);
             return;
           }
-          navigate(root + (option.value ? "?version=" + option.value : ""));
+          navigate(
+            destination + (option.value ? "?version=" + option.value : ""),
+          );
         }}
       />
       {!admin && preparing && (
@@ -135,7 +143,7 @@ function Picker({
               document.getElementById("draft")?.focus();
               return;
             }
-            navigate(root + "?version=draft");
+            navigate(destination + "?version=draft");
           }}
         />
       )}

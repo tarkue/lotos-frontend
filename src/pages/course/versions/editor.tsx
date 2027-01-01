@@ -1,5 +1,5 @@
+import { useLayoutEffect } from "react";
 import { Disclosure } from "@/src/shared/ui/disclosure";
-import { useLayoutEffect, useRef } from "react";
 import { SectionLink } from "./section-link";
 import { Plus } from "lucide-react";
 import { Input } from "@/src/shared/ui/input";
@@ -11,6 +11,7 @@ import {
   nextPosition,
   titleSchema,
   panel,
+  type EditTarget,
   type Content,
   type Module,
   type Material,
@@ -91,17 +92,20 @@ export function Tests({
 function titleField(unit?: number, item?: number) {
   if (item !== undefined)
     return {
+      target: { unit, item },
       id: "material-title-" + unit + "-" + item,
       label: "Материал " + unit + "." + item,
       error: "Введите название материала.",
     };
   if (unit !== undefined)
     return {
+      target: { unit },
       id: "module-title-" + unit,
       label: "Модуль " + unit,
       error: "Введите название модуля.",
     };
   return {
+    target: {},
     id: "course-title",
     label: "Название курса",
     error: "Введите название курса.",
@@ -120,7 +124,7 @@ export function firstMissingTitle(content: Content) {
   }
 }
 
-export function focusTitle(id: string) {
+function focusTitle(id: string) {
   const field = document.getElementById(id);
   field?.focus({ preventScroll: true });
   field?.scrollIntoView({ block: "center" });
@@ -160,6 +164,8 @@ function TitleInput({
 
 export function Editor({
   original,
+  target,
+  select,
   content,
   change,
   generate,
@@ -168,6 +174,8 @@ export function Editor({
   revision,
 }: {
   original: Content;
+  target: EditTarget;
+  select: (target: EditTarget) => void;
   content: Content;
   change: (content: Content) => void;
   generate: (m: number, a: number) => void;
@@ -175,17 +183,45 @@ export function Editor({
   revision?: number;
   conflict?: boolean;
 }) {
-  const addedTitle = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (addedTitle.current) focusTitle(addedTitle.current);
-    addedTitle.current = null;
-  }, [content]);
-  function update(index: number, module: Module) {
+    focusTitle(titleField(target.unit, target.item).id);
+  }, [target]);
+  const moduleIndex = content.modules.findIndex(
+    (unit) => unit.position === target.unit,
+  );
+  const unit = content.modules[moduleIndex];
+  const materialIndex =
+    unit?.materials.findIndex((item) => item.position === target.item) ?? -1;
+  const material = unit?.materials[materialIndex];
+  const originalModule = original.modules.find(
+    (unit) => unit.position === target.unit,
+  );
+  const initial = originalModule?.materials.find(
+    (item) => item.position === target.item,
+  );
+  function update(module: Module) {
     change({
       ...content,
-      modules: content.modules.map((m, i) => (i === index ? module : m)),
+      modules: content.modules.map((unit, index) =>
+        index === moduleIndex ? module : unit,
+      ),
     });
   }
+  function patch(values: Partial<Material>) {
+    const updated = { ...material, ...values };
+
+    if (values.text_content === "" && initial && !initial.text_content) {
+      if (initial.text_content === undefined) delete updated.text_content;
+      else updated.text_content = initial.text_content;
+    }
+    update({
+      ...unit,
+      materials: unit.materials.map((v, k) =>
+        k === materialIndex ? updated : v,
+      ),
+    });
+  }
+  const source = material?.text_content || material?.transcript;
   return (
     <>
       <div className={panel}>
@@ -194,185 +230,188 @@ export function Editor({
             Черновик · ревизия {revision}
           </Typography.Subtitle>
         )}
-        <TitleInput
-          field={titleField()}
-          value={content.title}
-          change={(title) => change({ ...content, title })}
-        />
-        <TextArea
-          label="Описание"
-          rows={2}
-          value={content.description ?? ""}
-          onChange={(e) => {
-            const next: Content = { ...content, description: e.target.value };
-            if (!e.target.value && !original.description) {
-              if (original.description === undefined) delete next.description;
-              else next.description = original.description;
-            }
-            change(next);
-          }}
-        />
+        {!target.unit && (
+          <>
+            <TitleInput
+              field={titleField()}
+              value={content.title}
+              change={(title) => change({ ...content, title })}
+            />
+            <TextArea
+              label="Описание"
+              rows={2}
+              value={content.description ?? ""}
+              onChange={(e) => {
+                const next: Content = {
+                  ...content,
+                  description: e.target.value,
+                };
+                if (!e.target.value && !original.description) {
+                  if (original.description === undefined)
+                    delete next.description;
+                  else next.description = original.description;
+                }
+                change(next);
+              }}
+            />
+          </>
+        )}
       </div>
-      {content.modules.map((m, i) => (
-        <section className={panel} key={m.position}>
-          <TitleInput
-            field={titleField(m.position)}
-            value={m.title}
-            change={(title) => update(i, { ...m, title })}
-          />
-          {m.materials.map((a, j) => {
-            function patch(values: Partial<Material>) {
-              const updated = { ...a, ...values };
-              const initial = original.modules[i]?.materials[j];
-              if (
-                values.text_content === "" &&
-                initial &&
-                !initial.text_content
-              ) {
-                if (initial.text_content === undefined)
-                  delete updated.text_content;
-                else updated.text_content = initial.text_content;
-              }
-              update(i, {
-                ...m,
-                materials: m.materials.map((v, k) => (k === j ? updated : v)),
-              });
-            }
-            const source = a.text_content || a.transcript;
-            return (
-              <div
-                key={a.position}
-                className="space-y-3 border-t border-base-border pt-4"
-              >
-                <TitleInput
-                  field={titleField(m.position, a.position)}
-                  value={a.title}
-                  change={(title) => patch({ title })}
+      {unit && (
+        <section className={panel} key={unit.position}>
+          {!target.item && (
+            <TitleInput
+              field={titleField(unit.position)}
+              value={unit.title}
+              change={(title) => update({ ...unit, title })}
+            />
+          )}
+          {material && (
+            <div
+              key={material.position}
+              className="space-y-3 border-t border-base-border pt-4"
+            >
+              <TitleInput
+                field={titleField(unit.position, material.position)}
+                value={material.title}
+                change={(title) => patch({ title })}
+              />
+              {material.type === "text" && (
+                <TextArea
+                  label="Текст материала"
+                  rows={4}
+                  value={material.text_content ?? ""}
+                  onChange={(e) => patch({ text_content: e.target.value })}
                 />
-                {a.type === "text" && (
-                  <TextArea
-                    label="Текст материала"
-                    rows={4}
-                    value={a.text_content ?? ""}
-                    onChange={(e) => patch({ text_content: e.target.value })}
-                  />
-                )}
-                {!original.modules[i]?.materials[j] && (
-                  <Button
-                    variant="secondary"
-                    className={action}
-                    onClick={() =>
-                      update(i, {
-                        ...m,
-                        materials: m.materials.filter((_, k) => k !== j),
-                      })
-                    }
-                  >
-                    Убрать материал
-                  </Button>
-                )}
-                <Tests
-                  material={a}
-                  review={(index) =>
-                    patch({
-                      tests: a.tests?.map((test, k) =>
-                        k === index ? { ...test, status: "published" } : test,
-                      ),
-                    })
-                  }
-                />
-                <div className="text-base text-dark-gray">
-                  {!source?.trim() ? (
-                    "Для теста нужен текст или расшифровка."
-                  ) : locked ? (
-                    <>
-                      <p>
-                        {conflict
-                          ? "Для генерации теста разрешите конфликт ревизий."
-                          : "Для генерации теста сначала сохраните черновик."}
-                      </p>
-                      <SectionLink target={conflict ? "conflict" : "save"}>
-                        {conflict ? "К сравнению" : "К сохранению"}
-                      </SectionLink>
-                    </>
-                  ) : (
-                    "ИИ создаст черновик теста из 5 вопросов."
-                  )}
-                </div>
+              )}
+              {!initial && (
                 <Button
-                  className={action}
                   variant="secondary"
-                  disabled={locked || !source?.trim()}
-                  onClick={() => generate(m.position, a.position)}
+                  className={action}
+                  onClick={() => {
+                    select({ unit: unit.position });
+                    update({
+                      ...unit,
+                      materials: unit.materials.filter(
+                        (_, k) => k !== materialIndex,
+                      ),
+                    });
+                  }}
                 >
-                  Сгенерировать тест
+                  Убрать материал
                 </Button>
+              )}
+              <Tests
+                material={material}
+                review={(index) =>
+                  patch({
+                    tests: material.tests?.map((test, k) =>
+                      k === index ? { ...test, status: "published" } : test,
+                    ),
+                  })
+                }
+              />
+              <div className="text-base text-dark-gray">
+                {!source?.trim() ? (
+                  "Для теста нужен текст или расшифровка."
+                ) : locked ? (
+                  <>
+                    <p>
+                      {conflict
+                        ? "Для генерации теста разрешите конфликт ревизий."
+                        : "Для генерации теста сначала сохраните черновик."}
+                    </p>
+                    <SectionLink target={conflict ? "conflict" : "save"}>
+                      {conflict ? "К сравнению" : "К сохранению"}
+                    </SectionLink>
+                  </>
+                ) : (
+                  "ИИ создаст черновик теста из 5 вопросов."
+                )}
               </div>
-            );
-          })}
-          <Button
-            className={action}
-            disabled={m.materials.length >= 500}
-            variant="muted"
-            onClick={() => {
-              const position = nextPosition(m.materials);
-              addedTitle.current = titleField(m.position, position).id;
-              update(i, {
-                ...m,
-                materials: [
-                  ...m.materials,
-                  {
-                    type: "text",
-                    title: "",
-                    position,
-                    text_content: "",
-                  },
-                ],
-              });
-            }}
-          >
-            <Plus size={18} aria-hidden />
-            Добавить материал
-          </Button>
-          {!original.modules[i] && (
+              <Button
+                className={action}
+                variant="secondary"
+                disabled={locked || !source?.trim()}
+                onClick={() => generate(unit.position, material.position)}
+              >
+                Сгенерировать тест
+              </Button>
+            </div>
+          )}
+          {!target.item && (
+            <Button
+              className={action}
+              disabled={unit.materials.length >= 500}
+              variant="muted"
+              onClick={() => {
+                const position = nextPosition(unit.materials);
+                select({ unit: unit.position, item: position });
+                update({
+                  ...unit,
+                  materials: [
+                    ...unit.materials,
+                    {
+                      type: "text",
+                      title: "",
+                      position,
+                      text_content: "",
+                    },
+                  ],
+                });
+              }}
+            >
+              <Plus size={18} aria-hidden />
+              Добавить материал
+            </Button>
+          )}
+          {!target.item && !originalModule && (
             <Button
               variant="secondary"
               className={action}
-              onClick={() =>
+              onClick={() => {
+                select({});
                 change({
                   ...content,
-                  modules: content.modules.filter((_, k) => k !== i),
-                })
-              }
+                  modules: content.modules.filter((_, k) => k !== moduleIndex),
+                });
+              }}
             >
               Убрать модуль
             </Button>
           )}
         </section>
-      ))}
-      <Button
-        disabled={content.modules.length >= 100}
-        variant="secondary"
-        className={action}
-        onClick={() => {
-          const position = nextPosition(content.modules);
-          addedTitle.current = titleField(position).id;
-          change({
-            ...content,
-            modules: [
-              ...content.modules,
-              {
-                title: "",
-                position,
-                materials: [],
-              },
-            ],
-          });
-        }}
-      >
-        <Plus size={18} aria-hidden />
-        Добавить модуль
-      </Button>
+      )}
+      {locked && !target.item && (
+        <SectionLink target={conflict ? "conflict" : "save"}>
+          {conflict ? "К сравнению" : "К сохранению"}
+        </SectionLink>
+      )}
+      {!target.unit && (
+        <Button
+          disabled={content.modules.length >= 100}
+          variant="secondary"
+          className={action}
+          onClick={() => {
+            const position = nextPosition(content.modules);
+            select({ unit: position });
+            change({
+              ...content,
+              modules: [
+                ...content.modules,
+                {
+                  title: "",
+                  position,
+                  materials: [],
+                },
+              ],
+            });
+          }}
+        >
+          <Plus size={18} aria-hidden />
+          Добавить модуль
+        </Button>
+      )}
     </>
   );
 }

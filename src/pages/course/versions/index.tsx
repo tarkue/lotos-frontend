@@ -1,10 +1,10 @@
 "use client";
 import { Disclosure } from "@/src/shared/ui/disclosure";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { courseLayout } from "../layout";
-import { Snapshot } from "./snapshot";
+import { Snapshot, VersionView } from "./snapshot";
 import { isAxiosError } from "axios";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { getApiErrorMessage } from "@/src/shared/api";
@@ -15,19 +15,27 @@ import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
 import { Alert, History, ReleaseDialog } from "./history";
-import { Editor, Preview, firstMissingTitle, focusTitle } from "./editor";
+import { Editor, Preview, firstMissingTitle } from "./editor";
 import { Changes } from "./compare";
 import { useRestoreSection } from "./section-link";
 import { NewDraft } from "./new-draft";
 import { useWorkspace } from "./workspace";
-import { action, jumpLink, panel, publicationIssue } from "./model";
+import {
+  type EditTarget,
+  action,
+  jumpLink,
+  panel,
+  publicationIssue,
+} from "./model";
 
 export default function Versions({
   course,
   version,
+  path = [],
 }: {
   course?: number;
   version?: string;
+  path?: string[];
 }) {
   const { user, role, isLoading } = useAuth();
   const admin = role === RoleType.ADMIN;
@@ -36,10 +44,9 @@ export default function Versions({
     <Container
       component="main"
       className={
-        archived
+        course
           ? courseLayout
-          : "min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col gap-4 pt-6 pb-10 text-black sm:pt-9 [overflow-wrap:anywhere] " +
-            (course ? "" : "px-5 md:px-5")
+          : "min-h-[calc(100dvh-var(--footer-height-and-padding))] flex-col gap-4 pt-6 pb-10 text-black sm:pt-9 [overflow-wrap:anywhere] px-5 md:px-5"
       }
     >
       {isLoading ? (
@@ -52,6 +59,7 @@ export default function Versions({
           course={course}
           user={user.id}
           id={Number(version)}
+          path={path}
         />
       ) : course ? (
         <Workspace
@@ -59,6 +67,7 @@ export default function Versions({
           user={user.id}
           course={course}
           admin={admin}
+          path={path}
           creating={admin && version === "new"}
         />
       ) : (
@@ -87,13 +96,17 @@ function Workspace({
   user,
   admin,
   creating,
+  path,
 }: {
   course: number;
   user: number;
   admin: boolean;
   creating: boolean;
+  path: string[];
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [target, setTarget] = useState<EditTarget>();
   const w = useWorkspace(user, course, creating);
   const { draft, content, initial, history, preview, conflict, latest, edit } =
     w;
@@ -101,11 +114,11 @@ function Workspace({
   // The create option opens the confirmation once. Reloading must not reopen it.
   useEffect(() => {
     if (creating && draft && !w.confirm) {
-      router.replace("/catalog/courses/" + course + "?version=draft", {
+      router.replace(pathname + "?version=draft", {
         scroll: false,
       });
     }
-  }, [creating, draft, w.confirm, course, router]);
+  }, [creating, draft, w.confirm, pathname, router]);
   const saveSection = useRef<HTMLElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const needsSave = w.needsSave && !!draft && !!edit;
@@ -137,10 +150,9 @@ function Workspace({
   const invalid = content && firstMissingTitle(content);
   return (
     <>
-      <TeacherCourseSidebar courseId={course} title={draft?.content.title} />
-      <Typography.Heading id="draft" tabIndex={-1} className="scroll-mt-24">
-        Черновик курса
-      </Typography.Heading>
+      {(!draft || !content || w.stale) && (
+        <TeacherCourseSidebar courseId={course} title={draft?.content.title} />
+      )}
       {w.error && !w.confirm && <Alert>{w.error}</Alert>}
       {w.busy && !w.confirm && (
         <p role="status" className="sr-only">
@@ -171,8 +183,8 @@ function Workspace({
           ) : unopened ? (
             <section className={panel}>
               <p>
-                Включить версии для курса №{course}? Текущий курс сохранится
-                как версия 1 и останется доступен ученикам. Дальнейшие изменения
+                Включить версии для курса №{course}? Текущий курс сохранится как
+                версия 1 и останется доступен ученикам. Дальнейшие изменения
                 нужно будет публиковать через общий черновик.
               </p>
               <Button className={action} loading={w.busy} onClick={w.open}>
@@ -188,9 +200,19 @@ function Workspace({
         </>
       ) : (
         <>
+          <VersionView
+            course={course}
+            content={content}
+            version="draft"
+            path={path}
+            editing={target}
+            onEdit={setTarget}
+          />
           <fieldset
+            id="draft"
+            tabIndex={-1}
             disabled={w.busy}
-            className="grid min-w-0 items-start gap-4"
+            className="grid w-full min-w-0 items-start gap-4 text-black"
           >
             {conflict && (
               <section
@@ -290,79 +312,85 @@ function Workspace({
               </section>
             )}
             <div className="grid min-w-0 gap-3">
-              <section
-                ref={saveSection}
-                id="save"
-                tabIndex={-1}
-                aria-describedby={needsSave ? "save-before-publish" : undefined}
-                className={panel}
-              >
-                {needsSave && (
-                  <p
-                    id="save-before-publish"
-                    role="status"
-                    className="font-semibold"
-                  >
-                    Чтобы создать версию, сначала сохраните изменения в
-                    черновике.
-                  </p>
-                )}
-                {(!needsSave || conflict) && (
-                  <p className="text-dark-gray">
-                    {conflict
-                      ? "Сначала разрешите конфликт ревизий."
-                      : edit
-                        ? "Есть несохранённые изменения."
-                        : "Изменения видны ученикам только после публикации."}
-                  </p>
-                )}
-                {invalid && edit && (
-                  <div className="space-y-2">
-                    <p role="alert" className="text-red">
-                      {invalid.error}
+              {(admin || target || edit || conflict) && (
+                <section
+                  ref={saveSection}
+                  id="save"
+                  tabIndex={-1}
+                  aria-describedby={
+                    needsSave ? "save-before-publish" : undefined
+                  }
+                  className={panel}
+                >
+                  {needsSave && (
+                    <p
+                      id="save-before-publish"
+                      role="status"
+                      className="font-semibold"
+                    >
+                      Чтобы создать версию, сначала сохраните изменения в
+                      черновике.
                     </p>
-                    <Button
-                      className={action}
-                      variant="secondary"
-                      onClick={() => focusTitle(invalid.id)}
-                    >
-                      К полю «{invalid.label}»
-                    </Button>
-                  </div>
-                )}
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  <Button
-                    ref={saveButton}
-                    aria-describedby={
-                      needsSave ? "save-before-publish" : undefined
-                    }
-                    id="save-draft"
-                    className={action}
-                    disabled={!edit || conflict || !!invalid}
-                    onClick={() => w.write({ content })}
-                  >
-                    Сохранить черновик
-                  </Button>
-                  {admin && (
-                    <Button
-                      className={action}
-                      variant={w.locked || issue ? "secondary" : "primary"}
-                      disabled={w.locked || !!issue}
-                      onClick={() => w.requestConfirmation("publish")}
-                    >
-                      Опубликовать
-                    </Button>
                   )}
-                </div>
-                {admin && issue && (
-                  <p className="text-base text-dark-gray">{issue}</p>
-                )}
-                {!admin && (
-                  <p className="text-base text-dark-gray">
-                    Публикация и восстановление доступны администратору.
-                  </p>
-                )}
-              </section>
+                  {(!needsSave || conflict) && (
+                    <p className="text-dark-gray">
+                      {conflict
+                        ? "Сначала разрешите конфликт ревизий."
+                        : edit
+                          ? "Есть несохранённые изменения."
+                          : "Изменения видны ученикам только после публикации."}
+                    </p>
+                  )}
+                  {invalid && edit && (
+                    <div className="space-y-2">
+                      <p role="alert" className="text-red">
+                        {invalid.error}
+                      </p>
+                      <Button
+                        className={action}
+                        variant="secondary"
+                        onClick={() => setTarget(invalid.target)}
+                      >
+                        К полю «{invalid.label}»
+                      </Button>
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {(edit || target) && (
+                      <Button
+                        ref={saveButton}
+                        aria-describedby={
+                          needsSave ? "save-before-publish" : undefined
+                        }
+                        id="save-draft"
+                        className={action}
+                        disabled={!edit || conflict || !!invalid}
+                        onClick={() => w.write({ content })}
+                      >
+                        Сохранить черновик
+                      </Button>
+                    )}
+                    {admin && (
+                      <Button
+                        className={action}
+                        variant={w.locked || issue ? "secondary" : "primary"}
+                        disabled={w.locked || !!issue}
+                        onClick={() => w.requestConfirmation("publish")}
+                      >
+                        Опубликовать
+                      </Button>
+                    )}
+                  </div>
+                  {admin && issue && (
+                    <p className="text-base text-dark-gray">{issue}</p>
+                  )}
+                  {!admin && (
+                    <p className="text-base text-dark-gray">
+                      Публикация и восстановление доступны администратору.
+                    </p>
+                  )}
+                </section>
+              )}
               <Disclosure
                 label="Сравнить с публикацией"
                 open={w.historyOpen}
@@ -383,21 +411,33 @@ function Workspace({
                 )}
               </Disclosure>
               <div className="grid min-w-0 gap-4">
-                <Editor
-                  original={draft.content}
-                  content={content}
-                  revision={edit?.revision ?? draft.revision}
-                  change={w.change}
-                  locked={w.locked}
-                  conflict={conflict}
-                  generate={(module_position, material_position) =>
-                    w.write({
-                      module_position,
-                      material_position,
-                      num_questions: 5,
-                    })
-                  }
-                />
+                {target && (
+                  <>
+                    <Button
+                      variant="muted"
+                      onClick={() => setTarget(undefined)}
+                    >
+                      Закрыть редактор
+                    </Button>
+                    <Editor
+                      target={target}
+                      select={setTarget}
+                      original={draft.content}
+                      content={content}
+                      revision={edit?.revision ?? draft.revision}
+                      change={w.change}
+                      locked={w.locked}
+                      conflict={conflict}
+                      generate={(module_position, material_position) =>
+                        w.write({
+                          module_position,
+                          material_position,
+                          num_questions: 5,
+                        })
+                      }
+                    />
+                  </>
+                )}
               </div>
             </div>
           </fieldset>

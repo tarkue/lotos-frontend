@@ -5,11 +5,11 @@ export const MaterialTextViewer = ({
   materialId,
 }: {
   content: string;
-  materialId: number;
+  materialId?: number;
 }) => (
   <MarkdownContent
-    allowH5p
+    allowH5p={materialId !== undefined}
     content={content}
-    taskScope={`material:${materialId}`}
+    taskScope={materialId === undefined ? undefined : `material:${materialId}`}
   />
 );

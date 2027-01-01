@@ -97,3 +97,46 @@ export const snapshot = z.object({
     theme: draftTheme.nullable(),
   }),
 });
+
+// The viewer also accepts older snapshots without optional fields. Pick only
+// the required assessment fields from loose objects so PUT keeps all metadata.
+const visibleQuestion = question.pick({ text: true }).extend({
+  options: z.array(
+    question.shape.options.element.pick({ content: true, is_correct: true }),
+  ),
+});
+const visibleTest = test
+  .pick({ title: true, status: true })
+  .extend({ questions: z.array(visibleQuestion) });
+const visibleMaterial = material
+  .partial({
+    id: true,
+    content_url: true,
+    text_content: true,
+    transcript: true,
+    file_ids: true,
+  })
+  .extend({
+    tests: z.array(visibleTest).optional(),
+    homework: z
+      .array(homework.pick({ description: true, deadline: true }))
+      .optional(),
+  });
+function unique(items: { id?: number | null; position: number }[]) {
+  const ids = items.flatMap((item) => (item.id ? [item.id] : []));
+  return (
+    new Set(ids).size === ids.length &&
+    new Set(items.map((item) => item.position)).size === items.length
+  );
+}
+const visibleModule = moduleDraft
+  .partial({ id: true })
+  .extend({ materials: z.array(visibleMaterial).refine(unique) });
+export const contentSchema = snapshot.shape.content
+  .partial({ schema_version: true, description: true, img_url: true })
+  .extend({
+    theme: z.unknown().optional(),
+    modules: z.array(visibleModule).refine(unique),
+  });
+export const draftSchema = (course: number) =>
+  snapshot.extend({ course_id: z.literal(course), content: contentSchema });

@@ -97,7 +97,7 @@ for (const [detail, message] of [
 test("Версионный курс сохраняет тему только после подтверждения, сохраняя модули", async ({
   page,
 }) => {
-  await page.goto("/api/theme-demo");
+  await page.goto("/api/theme-demo?mode=history");
   const color = page.getByLabel("Акцент", { exact: true });
   await color.fill("#123456");
   await page.route("**/api/courses/919/theme", (route) =>
@@ -117,7 +117,9 @@ test("Версионный курс сохраняет тему только п�
   let writes = 0;
   await page.route("**/api/courses/919/draft", (route) => {
     if (route.request().method() === "GET")
-      return route.fulfill({ json: { course_id: 919, revision: 7, content } });
+      return route.fulfill({
+        json: { course_id: 919, revision: writes === 2 ? 8 : 7, content },
+      });
     const body = route.request().postDataJSON();
     expect(body.expected_revision).toBe(7);
     expect(body.content).toEqual({
@@ -131,10 +133,12 @@ test("Версионный курс сохраняет тему только п�
       }),
     });
     writes++;
-    if (writes === 2)
+    if (writes === 2) {
+      Object.assign(content, body.content);
       return route.fulfill({
         json: { course_id: 919, revision: 8, content: body.content },
       });
+    }
     return route.fulfill({
       status: 409,
       json: { detail: "The draft changed; reload before saving or publishing" },
@@ -153,5 +157,103 @@ test("Версионный курс сохраняет тему только п�
   await expect(
     page.getByText(/Оформление сохранено в черновике/),
   ).toBeVisible();
+  expect(writes).toBe(2);
+  await page.route("**/api/files/81/download", (route) =>
+    route.fulfill({ path: "public/logo.svg", contentType: "image/svg+xml" }),
+  );
+  await page.route("**/api/courses/919/theme", (route) =>
+    route.fulfill({
+      json: {
+        course_id: 919,
+        schema_version: 1,
+        palette: {
+          primary: "#5A2034",
+          background: "#FFF1F2",
+          accent: "#BE123C",
+        },
+        logo_file_id: null,
+        logo_url: null,
+        is_default: false,
+        updated_at: null,
+      },
+    }),
+  );
+  await page.getByRole("link", { name: "Посмотреть черновик" }).click();
+  const main = page.getByRole("main");
+  const draft = main.getByRole("heading", { name: content.title });
+  const logo = main.getByRole("img", { name: "Логотип курса" });
+  async function checkDraft() {
+    await expect(draft).toHaveCSS("color", "rgb(34, 51, 68)");
+    await expect(main.locator("[style*='border-left-color']")).toHaveCSS(
+      "border-left-color",
+      "rgb(18, 52, 86)",
+    );
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  async function shot(mode: string) {
+    await page.evaluate(() => document.fonts.ready);
+    if (process.env.EVIDENCE)
+      await page.screenshot({
+        path:
+          process.env.EVIDENCE +
+          "/theme-" +
+          mode +
+          "-" +
+          page.viewportSize()!.width +
+          ".png",
+        fullPage: true,
+        animations: "disabled",
+      });
+  }
+  await checkDraft();
+  await page.reload();
+  await checkDraft();
+  await shot("draft");
+  await main.getByRole("link", { name: "Урок" }).click();
+  await expect(main.getByText("Текст", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await checkDraft();
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Текущий курс" }).click();
+  await expect(
+    main.getByRole("heading", { name: "Основы композиции" }),
+  ).toHaveCSS("color", "rgb(90, 32, 52)");
+  await expect(logo).toHaveCount(0);
+  await shot("current");
+  await page.route("**/api/courses/919/versions/17", (route) =>
+    route.fulfill({
+      json: {
+        ...content,
+        theme: {
+          schema_version: 1,
+          logo_file_id: null,
+          palette: {
+            primary: "#14532D",
+            background: "#F0FDF4",
+            accent: "#15803D",
+          },
+        },
+      },
+    }),
+  );
+  await page.goto("/catalog/courses/919?version=17");
+  await expect(draft).toHaveCSS("color", "rgb(20, 83, 45)");
+  await expect(logo).toHaveCount(0);
+  await shot("archive");
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Черновик" }).click();
+  await checkDraft();
+  await page.goto("/catalog/courses/920");
+  await expect(main.getByText("Рисунок и перспектива")).toBeVisible();
+  await expect(logo).toHaveCount(0);
+  await page.goto("/api/theme-demo?role=student");
+  await page.goto("/catalog/courses/919?version=draft");
+  await expect(main.getByRole("alert")).toBeVisible();
+  await expect(draft).toHaveCount(0);
+  await expect(logo).toHaveCount(0);
   expect(writes).toBe(2);
 });
