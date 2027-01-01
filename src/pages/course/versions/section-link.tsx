@@ -6,8 +6,8 @@ function reveal(section: HTMLElement) {
   section.scrollIntoView({ block: "start" });
 }
 
-// On Back, the draft and its history can arrive after browser scroll restoration.
-export function useRestoreSection(ready: boolean, historyReady: boolean) {
+// On Back, the draft can arrive after browser scroll restoration.
+export function useRestoreSection(ready: boolean) {
   useEffect(() => {
     const marker = window.history.state?.versionsSection;
     if (
@@ -53,12 +53,10 @@ export function useRestoreSection(ready: boolean, historyReady: boolean) {
         if (section) reveal(section);
       });
     }
-    if (marker.target !== "history" || historyReady) {
-      portal.observe(document.body, { childList: true, subtree: true });
-      restore();
-    }
+    portal.observe(document.body, { childList: true, subtree: true });
+    restore();
     return stop;
-  }, [ready, historyReady]);
+  }, [ready]);
 }
 
 // Native hash navigation can leave a catalog entry in the Next router's history.
@@ -67,7 +65,7 @@ export function SectionLink({
   children,
   className = "",
 }: {
-  target: "draft" | "conflict" | "save" | "history";
+  target: "draft" | "conflict" | "save";
   children: ReactNode;
   className?: string;
 }) {

@@ -1,3 +1,4 @@
+import Versions from "./versions";
 import ThemePage from "./theme";
 import { Container } from "@/src/shared/ui/container";
 import { Loader } from "@/src/shared/ui/loader";
@@ -13,6 +14,7 @@ export default async function UniversalPage({
 }: {
   params: Promise<{ slug: string[] }>;
   searchParams: Promise<{
+    version?: string;
     q?: string;
     p?: string;
     teachers_q?: string;
@@ -22,6 +24,24 @@ export default async function UniversalPage({
   const settingsSearchParams = await searchParams;
   const { slug } = await params;
 
+  const version = settingsSearchParams.version;
+  if (slug.length === 1 && version !== undefined) {
+    const validId = (id: string) =>
+      /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
+    if (
+      !validId(slug[0]) ||
+      typeof version !== "string" ||
+      (version !== "draft" && version !== "new" && !validId(version))
+    )
+      notFound();
+    return (
+      <Versions
+        key={slug[0] + ":" + (version === "new" ? "draft" : version)}
+        course={Number(slug[0])}
+        version={version}
+      />
+    );
+  }
   if (slug.length > 4) {
     return notFound();
   }

@@ -4,7 +4,8 @@ import { Button } from "@/src/shared/ui/button";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { Typography } from "@/src/shared/ui/typography";
 import { SectionLink } from "./section-link";
-import { action, panel, type Version } from "./model";
+import { cycleDialogFocus } from "@/src/shared/ui/modal/ui/cycle-focus";
+import { messageSchema, action, panel, type Version } from "./model";
 
 export function Alert({ children }: { children: React.ReactNode }) {
   const target = useRef<HTMLParagraphElement>(null);
@@ -54,43 +55,64 @@ export function ReleaseDialog({
       ref={dialog}
       aria-labelledby="release-title"
       aria-describedby="release-description"
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100dvw-2rem)] max-w-lg space-y-4 rounded-3xl bg-base p-5 text-black backdrop:bg-modal backdrop:backdrop-blur-xs sm:p-6"
+      onKeyDown={cycleDialogFocus}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) cancel();
+      }}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100dvw-2rem)] max-w-md rounded-2xl bg-base text-black backdrop:bg-modal backdrop:backdrop-blur-xs"
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) cancel();
       }}
     >
-      <Typography.Title id="release-title">
-        {publishing
-          ? "Опубликовать ревизию " + revision + "?"
-          : "Восстановить версию " + confirm.number + "?"}
-      </Typography.Title>
-      <p id="release-description">
-        {publishing
-          ? "Ученики увидят содержимое черновика."
-          : "Выбранная версия заменит черновик и сразу станет доступна ученикам. Текущая публикация останется в истории."}
-      </p>
-      <TextArea
-        label="Комментарий"
-        rows={3}
-        maxLength={500}
-        value={message}
-        disabled={busy}
-        onChange={(e) => setMessage(e.target.value)}
-      />
-      {error && <Alert>{error}</Alert>}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-        <Button variant="secondary" onClick={cancel} disabled={busy}>
-          Отмена
-        </Button>
-        <Button
-          className={action}
-          onClick={() => release(message)}
-          loading={busy}
-        >
-          {publishing ? "Опубликовать" : "Восстановить и опубликовать"}
-        </Button>
-      </div>
+      <form
+        className="space-y-3 p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const parsed = messageSchema.safeParse(message);
+          if (!busy && parsed.success) release(parsed.data);
+        }}
+      >
+        <Typography.Title id="release-title">
+          {publishing
+            ? "Создать версию курса?"
+            : "Восстановить версию " + confirm.number + "?"}
+        </Typography.Title>
+        <p id="release-description">
+          {publishing
+            ? "После публикации ученики увидят черновик курса (ревизия " +
+              revision +
+              ")."
+            : "Выбранная версия заменит черновик и сразу станет доступна ученикам. Текущая публикация останется в истории."}
+        </p>
+        <TextArea
+          label="Комментарий"
+          rows={3}
+          maxLength={500}
+          value={message}
+          disabled={busy}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        {error && <Alert>{error}</Alert>}
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={cancel}
+            disabled={busy}
+          >
+            Отмена
+          </Button>
+          <Button
+            className={action}
+            type="submit"
+            variant={publishing ? "primary" : "danger"}
+            loading={busy}
+          >
+            {publishing ? "Опубликовать" : "Восстановить и опубликовать"}
+          </Button>
+        </div>
+      </form>
     </dialog>
   );
 }
@@ -139,7 +161,7 @@ export function History({
           >
             <h3 className="font-semibold">Версия {v.number}</h3>
             <time
-              className="block text-sm text-dark-gray"
+              className="block text-base text-dark-gray"
               dateTime={v.created_at}
             >
               {new Date(v.created_at).toLocaleString("ru-RU", {

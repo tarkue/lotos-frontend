@@ -1,3 +1,7 @@
+import { z } from "zod";
+export type { Version } from "@/src/entity/course-version";
+export const titleSchema = z.string().trim().min(1).max(255);
+export const messageSchema = z.string().max(500);
 export type Test = {
   title: string;
   status: "draft" | "published";
@@ -26,16 +30,10 @@ export type Content = {
   modules: Module[];
 };
 export type Draft = { course_id: number; revision: number; content: Content };
-export type Version = {
-  id: number;
-  number: number;
-  message: string;
-  created_at: string;
-  restored_from: number | null;
-};
 export const panel =
-  "min-w-0 scroll-mt-[calc(var(--header-height)+0.75rem)] rounded-2xl bg-base p-4 sm:p-6 space-y-4 [overflow-wrap:anywhere]";
-export const action = "max-w-full !h-auto min-h-11 !whitespace-normal py-2";
+  "min-w-0 scroll-mt-[calc(var(--header-height)+0.75rem)] rounded-xl bg-base p-3 sm:p-4 space-y-3 [overflow-wrap:anywhere]";
+export const action =
+  "max-w-full !h-auto min-h-10 !whitespace-normal !px-3 py-1.5";
 export const jumpLink =
   "inline-flex min-h-11 items-center gap-2 rounded-lg font-semibold text-primary-hover hover:underline focus-visible:outline-2";
 export function nextPosition(items: { position: number }[]) {

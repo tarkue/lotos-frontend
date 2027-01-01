@@ -1,3 +1,4 @@
+import { versionHistory } from "@/src/entity/course-version";
 import { useRef, useState } from "react";
 import {
   replaceEqualDeep,
@@ -9,7 +10,12 @@ import {
 import { isAxiosError } from "axios";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { useLocalInput, useUnloadWarning } from "./local";
-import type { Content, Draft, Version } from "./model";
+import {
+  publicationIssue,
+  type Content,
+  type Draft,
+  type Version,
+} from "./model";
 
 const options = {
   retry: false,
@@ -23,7 +29,7 @@ function denied(error: unknown) {
   );
 }
 
-export function useWorkspace(user: number, course: number) {
+export function useWorkspace(user: number, course: number, creating: boolean) {
   const root = "/courses/" + course;
   const cache = useQueryClient();
   const draftKey = ["course-draft", user, course];
@@ -48,7 +54,18 @@ export function useWorkspace(user: number, course: number) {
     version: Version;
     content: Content;
   }>();
-  const [confirm, setConfirm] = useState<Version | "publish">();
+  const [requested, setConfirm] = useState<Version | "publish" | undefined>(
+    creating && !edit ? "publish" : undefined,
+  );
+  const [wasCreating, setWasCreating] = useState(creating);
+  if (creating !== wasCreating) {
+    setWasCreating(creating);
+    if (!creating) setConfirm(undefined);
+    else if (!edit) {
+      setConfirm("publish");
+      setError("");
+    }
+  }
   const [pendingComment, setPendingComment] = useState<{
     action: string;
     message: string;
@@ -63,12 +80,12 @@ export function useWorkspace(user: number, course: number) {
   });
   const draft = initial.data;
   const content = edit?.content ?? draft?.content;
-  const historyKey = ["course-versions", user, course];
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyOptions = versionHistory(user, course);
+  const historyKey = historyOptions.queryKey;
   const history = useQuery({
-    ...options,
-    queryKey: historyKey,
-    enabled: !!draft && !revoked,
-    queryFn: () => api.request<Version[]>({ url: root + "/versions" }),
+    ...historyOptions,
+    enabled: historyOpen && !!draft && !revoked,
   });
   async function reloadHistory() {
     // A first request with no data is otherwise reused, even after a publication.
@@ -186,6 +203,10 @@ export function useWorkspace(user: number, course: number) {
     });
   }
 
+  const confirm =
+    draft && !locked && (requested !== "publish" || !publicationIssue(content))
+      ? requested
+      : undefined;
   const path = confirm === "publish" ? "publish" : confirm?.id + "/restore";
   function release(message: string) {
     if (!confirm || locked) return;
@@ -216,6 +237,8 @@ export function useWorkspace(user: number, course: number) {
     draft,
     content,
     history,
+    historyOpen,
+    setHistoryOpen,
     edit,
     locked,
     busy,
@@ -240,11 +263,12 @@ export function useWorkspace(user: number, course: number) {
       setError("");
     },
     open: () =>
-      run(async () =>
+      run(async () => {
+        setConfirm(undefined);
         accept(
           await api.request<Draft>({ url: root + "/draft", method: "POST" }),
-        ),
-      ),
+        );
+      }),
     refresh: () => run(async () => accept(await read())),
     compareServer: () => run(async () => setLatest(await read())),
     replace: () => {

@@ -8,6 +8,7 @@ import { Button } from "@/src/shared/ui/button";
 import {
   action,
   nextPosition,
+  titleSchema,
   panel,
   type Content,
   type Module,
@@ -37,7 +38,7 @@ export function Preview({ content }: { content: Content }) {
     </div>
   );
 }
-function Tests({
+export function Tests({
   material,
   review,
 }: {
@@ -96,10 +97,13 @@ function titleField(unit?: number, item?: number) {
 }
 
 export function firstMissingTitle(content: Content) {
-  if (!content.title.trim()) return titleField();
+  if (!titleSchema.safeParse(content.title).success) return titleField();
   for (const unit of content.modules) {
-    if (!unit.title.trim()) return titleField(unit.position);
-    const item = unit.materials.find((m) => !m.title.trim());
+    if (!titleSchema.safeParse(unit.title).success)
+      return titleField(unit.position);
+    const item = unit.materials.find(
+      (m) => !titleSchema.safeParse(m.title).success,
+    );
     if (item) return titleField(unit.position, item.position);
   }
 }
@@ -119,7 +123,7 @@ function TitleInput({
   value: string;
   change: (title: string) => void;
 }) {
-  const invalid = !value.trim();
+  const invalid = !titleSchema.safeParse(value).success;
   const errorId = field.id + "-error";
   return (
     <div className="grid gap-2">
@@ -134,7 +138,7 @@ function TitleInput({
         aria-describedby={invalid ? errorId : undefined}
       />
       {invalid && (
-        <p id={errorId} className="text-sm text-red">
+        <p id={errorId} className="text-base text-red">
           {field.error}
         </p>
       )}
@@ -265,7 +269,7 @@ export function Editor({
                     })
                   }
                 />
-                <div className="text-sm text-dark-gray">
+                <div className="text-base text-dark-gray">
                   {!source?.trim() ? (
                     "Для теста нужен текст или расшифровка."
                   ) : locked ? (

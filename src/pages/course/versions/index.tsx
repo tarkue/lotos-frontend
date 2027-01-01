@@ -1,7 +1,8 @@
 "use client";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { History as HistoryIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Snapshot } from "./snapshot";
 import { isAxiosError } from "axios";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { getApiErrorMessage } from "@/src/shared/api";
@@ -14,12 +15,18 @@ import { Button } from "@/src/shared/ui/button";
 import { Alert, History, ReleaseDialog } from "./history";
 import { Editor, Preview, firstMissingTitle, focusTitle } from "./editor";
 import { Changes } from "./compare";
-import { SectionLink, useRestoreSection } from "./section-link";
+import { useRestoreSection } from "./section-link";
 import { NewDraft } from "./new-draft";
 import { useWorkspace } from "./workspace";
 import { action, jumpLink, panel, publicationIssue } from "./model";
 
-export default function Versions({ course }: { course?: number }) {
+export default function Versions({
+  course,
+  version,
+}: {
+  course?: number;
+  version?: string;
+}) {
   const { user, role, isLoading } = useAuth();
   const admin = role === RoleType.ADMIN;
   return (
@@ -34,8 +41,21 @@ export default function Versions({ course }: { course?: number }) {
         <p role="status">Проверяем доступ…</p>
       ) : !user || (!admin && role !== RoleType.TEACHER) ? (
         <Denied message="Версии доступны только преподавателям и администраторам." />
+      ) : course && version && /^\d+$/.test(version) ? (
+        <Snapshot
+          key={user.id}
+          course={course}
+          user={user.id}
+          id={Number(version)}
+        />
       ) : course ? (
-        <Workspace key={user.id} user={user.id} course={course} admin={admin} />
+        <Workspace
+          key={user.id}
+          user={user.id}
+          course={course}
+          admin={admin}
+          creating={admin && version === "new"}
+        />
       ) : (
         <>
           <Typography.Heading>Новый черновик</Typography.Heading>
@@ -61,15 +81,26 @@ function Workspace({
   course,
   user,
   admin,
+  creating,
 }: {
   course: number;
   user: number;
   admin: boolean;
+  creating: boolean;
 }) {
-  const w = useWorkspace(user, course);
+  const router = useRouter();
+  const w = useWorkspace(user, course, creating);
   const { draft, content, initial, history, preview, conflict, latest, edit } =
     w;
-  useRestoreSection(!!draft && !w.forbidden, !history.isPending);
+  useRestoreSection(!!draft && !w.forbidden);
+  // The create option opens the confirmation once. Reloading must not reopen it.
+  useEffect(() => {
+    if (creating && !initial.isPending && !w.confirm) {
+      router.replace("/catalog/courses/" + course + "?version=draft", {
+        scroll: false,
+      });
+    }
+  }, [creating, initial.isPending, w.confirm, course, router]);
   const comparison = useRef<HTMLElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -90,20 +121,10 @@ function Workspace({
   const invalid = content && firstMissingTitle(content);
   return (
     <>
-      {draft && (
-        <TeacherCourseSidebar courseId={course} title={draft.content.title} />
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Typography.Heading id="draft" tabIndex={-1} className="scroll-mt-24">
-          Версии курса
-        </Typography.Heading>
-        {draft && !w.stale && (
-          <SectionLink className="min-[1200px]:hidden" target="history">
-            <HistoryIcon size={18} aria-hidden />
-            История публикаций
-          </SectionLink>
-        )}
-      </div>
+      <TeacherCourseSidebar courseId={course} title={draft?.content.title} />
+      <Typography.Heading id="draft" tabIndex={-1} className="scroll-mt-24">
+        Черновик курса
+      </Typography.Heading>
       {w.error && !w.confirm && <Alert>{w.error}</Alert>}
       {w.busy && !w.confirm && (
         <p role="status" className="sr-only">
@@ -129,9 +150,6 @@ function Workspace({
         </div>
       ) : !draft || !content ? (
         <>
-          <Link className={jumpLink} href={Endpoint.COURSES + "/" + course}>
-            К курсу
-          </Link>
           {initial.isPending ? (
             <p role="status">Загрузка черновика…</p>
           ) : unopened ? (
@@ -205,7 +223,7 @@ function Workspace({
                 <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-hover hover:underline">
                   Мои правки до замены
                 </summary>
-                <p className="text-sm text-dark-gray">
+                <p className="text-base text-dark-gray">
                   Копия доступна до ухода со страницы.
                 </p>
                 <Preview content={w.copy} />
@@ -238,6 +256,7 @@ function Workspace({
                     <Button
                       className={action}
                       disabled={w.locked}
+                      variant="danger"
                       onClick={() => w.requestConfirmation(preview.version)}
                     >
                       Восстановить версию {preview.version.number}
@@ -245,7 +264,7 @@ function Workspace({
                   )}
                 </div>
                 {admin && w.locked && (
-                  <p className="text-sm text-dark-gray">
+                  <p className="text-base text-dark-gray">
                     {conflict
                       ? "Сначала разрешите конфликт ревизий."
                       : "Перед восстановлением сохраните свои изменения."}
@@ -253,12 +272,8 @@ function Workspace({
                 )}
               </section>
             )}
-            <div className="grid min-w-0 items-start gap-4 min-[1200px]:grid-flow-row-dense min-[1200px]:grid-cols-[minmax(0,1fr)_320px] min-[1200px]:grid-rows-[auto_1fr]">
-              <section
-                id="save"
-                tabIndex={-1}
-                className={panel + " min-[1200px]:col-start-2"}
-              >
+            <div className="grid min-w-0 gap-3">
+              <section id="save" tabIndex={-1} className={panel}>
                 <p className="text-dark-gray">
                   {conflict
                     ? "Сначала разрешите конфликт ревизий."
@@ -280,7 +295,7 @@ function Workspace({
                     </Button>
                   </div>
                 )}
-                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap min-[1200px]:flex-col">
+                <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <Button
                     id="save-draft"
                     className={action}
@@ -301,15 +316,36 @@ function Workspace({
                   )}
                 </div>
                 {admin && issue && (
-                  <p className="text-sm text-dark-gray">{issue}</p>
+                  <p className="text-base text-dark-gray">{issue}</p>
                 )}
                 {!admin && (
-                  <p className="text-sm text-dark-gray">
+                  <p className="text-base text-dark-gray">
                     Публикация и восстановление доступны администратору.
                   </p>
                 )}
               </section>
-              <div className="grid min-w-0 gap-4 min-[1200px]:col-start-1 min-[1200px]:row-span-2">
+              <details
+                className="min-w-0"
+                onToggle={(event) => w.setHistoryOpen(event.currentTarget.open)}
+              >
+                <summary className="cursor-pointer py-1 font-semibold text-primary-hover">
+                  Сравнить с публикацией
+                </summary>
+                {w.historyOpen && (
+                  <History
+                    versions={history.data}
+                    error={
+                      history.isError
+                        ? getApiErrorMessage(history.error)
+                        : undefined
+                    }
+                    retry={() => history.refetch()}
+                    compare={w.compare}
+                    selected={preview?.version.id}
+                  />
+                )}
+              </details>
+              <div className="grid min-w-0 gap-4">
                 <Editor
                   original={draft.content}
                   content={content}
@@ -326,17 +362,6 @@ function Workspace({
                   }
                 />
               </div>
-              <History
-                versions={history.data}
-                error={
-                  history.isError
-                    ? getApiErrorMessage(history.error)
-                    : undefined
-                }
-                retry={() => history.refetch()}
-                compare={w.compare}
-                selected={preview?.version.id}
-              />
             </div>
           </fieldset>
           {w.confirm && (

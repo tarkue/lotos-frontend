@@ -6,7 +6,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { useLocalInput } from "./local";
-import { action, jumpLink, panel, type Draft } from "./model";
+import { titleSchema, action, jumpLink, panel, type Draft } from "./model";
 
 export function NewDraft({ user }: { user: number }) {
   const [title = "", update] = useLocalInput<string>(user);
@@ -30,13 +30,16 @@ export function NewDraft({ user }: { user: number }) {
     onSuccess: (id) => {
       update();
       if (window.location.pathname === "/catalog/versions/new")
-        router.replace("/catalog/versions/" + id);
+        router.replace("/catalog/courses/" + id + "?version=draft");
     },
   });
 
   if (create.data)
     return (
-      <Link className={jumpLink} href={"/catalog/versions/" + create.data}>
+      <Link
+        className={jumpLink}
+        href={"/catalog/courses/" + create.data + "?version=draft"}
+      >
         Открыть созданный черновик
       </Link>
     );
@@ -85,7 +88,7 @@ export function DraftForm({
       className={panel + " max-w-2xl"}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && title.trim()) create();
+        if (!busy && titleSchema.safeParse(title).success) create();
       }}
     >
       <p className="text-dark-gray">До публикации курс скрыт от учеников.</p>
@@ -107,7 +110,7 @@ export function DraftForm({
         <Button
           type="submit"
           className={action}
-          disabled={!title.trim()}
+          disabled={!titleSchema.safeParse(title).success}
           loading={busy}
         >
           Создать черновик

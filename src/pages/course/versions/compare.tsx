@@ -74,13 +74,13 @@ export function Changes({
           <h3 className="font-semibold">{name}</h3>
           <div className="grid gap-2 sm-2:grid-cols-2">
             <div className="min-w-0 rounded-xl bg-base-raised p-3">
-              <p className="text-sm font-semibold text-dark-gray">
+              <p className="text-base font-semibold text-dark-gray">
                 {localName}
               </p>
               <p className="whitespace-pre-wrap">{left.get(name) || "Нет"}</p>
             </div>
             <div className="min-w-0 rounded-xl bg-primary-subtitle p-3">
-              <p className="text-sm font-semibold text-primary-hover">
+              <p className="text-base font-semibold text-primary-hover">
                 {otherName}
               </p>
               <p className="whitespace-pre-wrap">{right.get(name) || "Нет"}</p>
@@ -88,7 +88,7 @@ export function Changes({
           </div>
         </div>
       ))}
-      <p className="text-sm text-dark-gray">
+      <p className="text-base text-dark-gray">
         Сравниваются тексты и структура курса.{" "}
         {conflict
           ? "Загрузка черновика не изменит опубликованный курс."

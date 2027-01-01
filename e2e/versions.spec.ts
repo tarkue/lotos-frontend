@@ -1,5 +1,5 @@
 import { test, expect, mockSession } from "./fixtures";
-const url = "/catalog/versions/18";
+const url = "/catalog/courses/18?version=draft";
 const content = {
   title: "Античность",
   description: null,
@@ -138,6 +138,7 @@ test("Администратор сохраняет снимок, генерир
     .getByRole("dialog")
     .getByRole("button", { name: "Опубликовать" })
     .click();
+  await page.getByText("Сравнить с публикацией").click();
   await expect(page.getByText(/ревизия 7/)).toBeVisible();
   await button("Сравнить версию 2").click();
   await button("Восстановить версию 2").click();
@@ -184,6 +185,7 @@ test("Преподаватель создаёт курс, при конфлик�
   const title = page.getByLabel("Название курса");
   await title.fill(content.title);
   await page.getByRole("button", { name: "Создать черновик" }).click();
+  await page.getByText("Сравнить с публикацией").click();
   await expect(page).toHaveURL(url);
   await expect(page.getByText("Публикаций пока нет.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Опубликовать" })).toHaveCount(
@@ -530,6 +532,7 @@ test("Старая версия Lumi отвечает 500 — история о�
   await page.goto(url);
   const title = page.getByLabel("Название курса");
   await title.fill("Работа с архивом");
+  await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 1" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: /Не удалось открыть версию 1/ }),
@@ -573,9 +576,12 @@ test("Прямой вход из курса и возврат, без переп
     route.fulfill({ json: content }),
   );
   await page.goto("/catalog/courses/42");
-  const menu = page.getByRole("navigation", { name: "Разделы курса" });
-  await menu.getByRole("link", { name: "Версии курса" }).click();
+
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Черновик" }).click();
   await expect(page.getByLabel("Название курса")).toHaveValue(title);
+  await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 2" }).click();
   await expect(
     page.getByRole("region", { name: /Сравнение с версией 2/ }),
@@ -585,27 +591,21 @@ test("Прямой вход из курса и возврат, без переп
     ? [320, 390, 768, 984]
     : [985, 1024, 1159, 1160, 1199, 1200, 1440]) {
     await page.setViewportSize({ width, height: 720 });
-    const toggle = page.getByRole("button", { name: /Разделы курса,/ });
-    if (width < 985) await toggle.press("Enter");
-    await expect(
-      menu.getByRole("link", { name: "Версии курса" }),
-    ).toHaveAttribute("aria-current", "page");
-    if (width < 985) await toggle.press("Escape");
+    await expect(picker).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBe(width);
     await page.evaluate(() => window.scrollTo(0, 0));
     const heading = page.getByRole("heading", {
-      name: "Версии курса",
+      name: "Черновик курса",
       exact: true,
     });
     await expect
       .poll(async () => (await heading.boundingBox())!.y)
       .toBeGreaterThanOrEqual(73);
   }
-  if (mobile)
-    await page.getByRole("button", { name: /Разделы курса,/ }).click();
-  await menu.getByRole("link", { name: "О курсе" }).click();
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Текущий курс" }).click();
   await expect(page).toHaveURL("/catalog/courses/42");
   await page.goBack();
   await expect(page.getByLabel("Название курса")).toHaveValue(title);
@@ -675,6 +675,7 @@ test("Восстановление с ошибкой сохраняет комм
     return route.fulfill({ status: 500, json: {} });
   });
   await page.goto(url);
+  await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 2" }).click();
   const trigger = page.getByRole("button", { name: "Восстановить версию 2" });
   await trigger.press("Enter");
@@ -695,7 +696,7 @@ test("Длинное название при конфликте, возврат 
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/818");
+  await page.goto("/catalog/courses/818?version=draft");
   const name = page.getByLabel("Название курса");
   const button = page.getByRole("button", { name: "Сохранить черновик" });
   const title = "Я".repeat(255);
@@ -731,6 +732,7 @@ test("Отозванный доступ при чтении версии скр�
     });
   });
   await page.goto(url);
+  await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 2" }).click();
   await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
   await expect(page.getByLabel("Название курса")).toHaveCount(0);
@@ -777,7 +779,8 @@ test("Высокое сравнение показывает заголовок 
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
+  await page.getByText("Сравнить с публикацией").click();
   const button = page.getByRole("button", { name: "Сравнить версию 2" });
   await button.press("Enter");
   const heading = page.getByRole("heading", { name: "Сравнение с версией 2" });
@@ -794,14 +797,14 @@ test("К сохранению → каталог из шапки → Назад 
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
   const title = page.getByLabel("Название курса");
   await title.fill("Вариант с правками");
   await page.getByRole("link", { name: "К сохранению" }).press("Enter");
   const save = page.locator("#save");
   const saveTop = (await save.boundingBox())!.y;
   const heading = page.getByRole("heading", {
-    name: "Версии курса",
+    name: "Черновик курса",
     exact: true,
   });
   await expect
@@ -838,7 +841,7 @@ test("К сохранению → каталог из шапки → Назад 
   try {
     await page.goBack();
     await expect(title).toHaveValue("Вариант с правками");
-    await expect(page).toHaveURL("/catalog/versions/819");
+    await expect(page).toHaveURL("/catalog/courses/819?version=draft");
     await expect(page.getByRole("complementary")).toBeVisible();
     await expect
       .poll(async () => (await save.boundingBox())?.y, { timeout: 3000 })
@@ -847,19 +850,10 @@ test("К сохранению → каталог из шапки → Назад 
     await slow?.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await slow?.detach();
   }
-  if (page.viewportSize()!.width === 320) {
-    await page.getByRole("link", { name: "История публикаций" }).press("Enter");
-    const history = page.locator("#history");
-    const start = (await history.boundingBox())!.y;
-    await menu.click();
-    await header.getByRole("link", { name: "Каталог курсов" }).click();
-    await expect(page).toHaveURL("/catalog/all");
-    await page.goBack();
-    await expect(title).toHaveValue("Вариант с правками");
-    await expect
-      .poll(async () => (await history.boundingBox())?.y, { timeout: 3000 })
-      .toBeCloseTo(start, 0);
-  }
+  await page.getByText("Сравнить с публикацией").press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Сравнить версию 2" }),
+  ).toBeVisible();
 });
 
 test("Название остаётся в сессии при долгом просмотре каталога", async ({
@@ -883,11 +877,11 @@ test("Из версий в настройки курса и назад с сох
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
   const material = page.getByLabel("Текст материала");
   await material.fill("Неотправленное изменение");
   const menu = page.getByRole("button", { name: /Разделы курса,/ });
-  if (page.viewportSize()!.width < 985) await menu.click();
+  if (await menu.isVisible()) await menu.click();
   const quota = page.waitForResponse("**/api/files/storage");
   await page
     .getByRole("link", { name: "Настройки курса", exact: true })
@@ -972,7 +966,8 @@ test("Ошибка сравнения Lumi не попадает в подтве
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
+  await page.getByText("Сравнить с публикацией").click();
   await page.getByRole("button", { name: "Сравнить версию 1" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Не удалось открыть",
@@ -1012,6 +1007,7 @@ for (const late of [false, true])
         await expect(page).toHaveURL("/catalog/all");
         await page.goBack();
         await expect(title).toHaveValue("Сохранить при возврате");
+        await page.getByText("Сравнить с публикацией").click();
         await expect(
           page.getByRole("button", { name: "Сравнить версию 2" }),
         ).toBeVisible();
@@ -1082,6 +1078,7 @@ test("Публикация обновляет историю при задерж
     return route.fulfill({ json: [published, version] });
   });
   await page.goto(url);
+  await page.getByText("Сравнить с публикацией").click();
   await expect.poll(() => requests).toBe(1);
   await page.getByRole("button", { name: "Опубликовать" }).click();
   await page
@@ -1116,6 +1113,7 @@ test("Медленное чтение истории после возврата
     return route.fulfill({ json: draft });
   });
   await page.goto(url);
+  await page.getByText("Сравнить с публикацией").click();
   await expect(
     page.getByRole("button", { name: "Сравнить версию 2" }),
   ).toBeVisible();
@@ -1125,6 +1123,7 @@ test("Медленное чтение истории после возврата
   await page.getByRole("link", { name: "Лотос" }).click();
   await expect(page).toHaveURL("/catalog/all");
   await page.goBack();
+  await page.getByText("Сравнить с публикацией").click();
   await expect.poll(() => reads).toBe(2);
   await title.fill("Продолжаю ввод");
   pending.resolve();
@@ -1145,7 +1144,7 @@ test("Добавление материала и модуля с клавиат�
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
   await page.getByRole("button", { name: "Добавить материал" }).press("Enter");
   const material = page.getByLabel("Материал 2.4", { exact: true });
   await expect(material).toBeFocused({ timeout: 3000 });
@@ -1165,7 +1164,7 @@ test("Ошибка названия ведёт из сохранения в ко
   page,
 }) => {
   await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/versions/819");
+  await page.goto("/catalog/courses/819?version=draft");
   const material = page.getByLabel("Материал 2.3", { exact: true });
   await material.fill(" ");
   await expect(material).toHaveAttribute("aria-invalid", "true", {

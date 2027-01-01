@@ -10,7 +10,7 @@ import {
   ReleaseDialog,
   type Content,
   type Version,
-} from "@/src/pages/versions";
+} from "@/src/pages/course/versions";
 import { Button } from "@/src/shared/ui/button";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";

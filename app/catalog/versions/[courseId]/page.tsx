@@ -1,5 +1,5 @@
-import { notFound } from "next/navigation";
-import Versions from "@/src/pages/versions";
+import { notFound, redirect } from "next/navigation";
+import Versions from "@/src/pages/course/versions";
 export default async function Page({
   params,
 }: {
@@ -11,10 +11,7 @@ export default async function Page({
     (!/^[1-9]\d*$/.test(courseId) || !Number.isSafeInteger(Number(courseId)))
   )
     notFound();
-  return (
-    <Versions
-      key={courseId}
-      course={courseId === "new" ? undefined : Number(courseId)}
-    />
-  );
+  if (courseId !== "new")
+    redirect("/catalog/courses/" + courseId + "?version=draft");
+  return <Versions />;
 }
