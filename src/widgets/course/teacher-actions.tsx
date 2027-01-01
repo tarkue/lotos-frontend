@@ -1,4 +1,5 @@
 "use client";
+import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { ChevronDown } from "lucide-react";
 import { useState, useRef, useId, useEffect } from "react";
 import { usePathname } from "next/navigation";
@@ -28,7 +29,6 @@ export function CourseNavigation({
     [root, "О курсе"],
     ["/catalog/journal/" + courseId, "Журнал курса"],
     ["/catalog/bank/" + courseId, "Банк вопросов"],
-    ["/catalog/versions/" + courseId, "Версии курса"],
     [settings, "Настройки курса"],
   ] as const;
   const current = pathname?.startsWith(root + "/settings/")
@@ -38,17 +38,8 @@ export function CourseNavigation({
     <SidebarNavigation label="Разделы курса" current={current} items={items} />
   );
   const section = items.find(([href]) => href === current);
-  if (
-    !section ||
-    current === root ||
-    (current === settings && pathname !== root + "/settings/theme")
-  )
-    return navigation;
-  return (
-    <SectionMenu key={current} title={section[1]}>
-      {navigation}
-    </SectionMenu>
-  );
+  if (!section) return navigation;
+  return <SectionMenu title={section[1]}>{navigation}</SectionMenu>;
 }
 
 function SectionMenu({
@@ -74,21 +65,24 @@ function SectionMenu({
   }
   return (
     <div
-      className="-my-3 md:my-0"
+      className="min-w-0"
       onFocusCapture={({ target }) => {
         if (target instanceof HTMLAnchorElement) focusedLink.current = target;
       }}
       onBlurCapture={({ target, relatedTarget, currentTarget }) => {
         // Keep the destination while a breakpoint hides the link or trigger.
         if (relatedTarget || target.getClientRects().length) {
-          if (!currentTarget.contains(relatedTarget)) focusedLink.current = null;
+          if (!currentTarget.contains(relatedTarget))
+            focusedLink.current = null;
           return;
         }
         if (trigger.current?.getClientRects().length) trigger.current.focus();
         else
           (
             focusedLink.current ??
-            currentTarget.querySelector<HTMLAnchorElement>('a[aria-current="page"]')
+            currentTarget.querySelector<HTMLAnchorElement>(
+              'a[aria-current="page"]',
+            )
           )?.focus();
       }}
       onKeyDown={(event) => {
@@ -106,7 +100,10 @@ function SectionMenu({
         aria-label={"Разделы курса, " + title}
         onFocus={({ currentTarget }) => {
           if (currentTarget.matches(":focus-visible"))
-            currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+            currentTarget.scrollIntoView({
+              block: "nearest",
+              inline: "nearest",
+            });
         }}
         className="flex w-full min-h-11 scroll-mt-[calc(var(--header-height)+8px)] scroll-mb-[4px] items-center justify-between rounded-lg bg-primary-subtitle px-3 font-semibold text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover md:hidden"
         onClick={() => setExpanded(!expanded)}
@@ -136,26 +133,48 @@ function SectionMenu({
   );
 }
 
-export function TeacherCourseSidebar({
-  courseId,
-  title,
-  ready = true,
-}: {
+type CoursePanelProps = {
   courseId: number;
   title?: string;
   ready?: boolean;
-}) {
-  // The parent unmounts on access denial or a change of account or course.
-  // A new page or filter only reloads the list within the same workspace.
+  children?: React.ReactNode;
+};
+
+function CoursePanel({
+  courseId,
+  title,
+  ready = true,
+  children,
+}: CoursePanelProps) {
+  // The panel lives in the shared layout. Keep the known title and picker
+  // while the destination is fetching its first page for the same account.
+  const [knownTitle, setKnownTitle] = useState(title);
   const [opened, setOpened] = useState(ready);
+  if (title && title !== knownTitle) setKnownTitle(title);
   if (ready && !opened) setOpened(true);
-  if (!ready && !opened) return null;
+  return (
+    <>
+      <Typography.Subtitle className="hidden px-3 text-black md:block">
+        {title || knownTitle || "Курс №" + courseId}
+      </Typography.Subtitle>
+      {opened && <CourseVersionPicker courseId={courseId} />}
+      <TeacherCourseActions course={{ id: courseId }} />
+      {children}
+    </>
+  );
+}
+
+export function TeacherCourseSidebar(props: CoursePanelProps) {
+  const { user, role, isLoading } = useAuth();
+  if (
+    isLoading ||
+    !user ||
+    (role !== RoleType.TEACHER && role !== RoleType.ADMIN)
+  )
+    return null;
   return (
     <SidebarPortal>
-      <Typography.Subtitle className="hidden px-3 text-black md:block">
-        {title || "Курс №" + courseId}
-      </Typography.Subtitle>
-      <TeacherCourseActions course={{ id: courseId }} />
+      <CoursePanel key={`${user.id}:${role}:${props.courseId}`} {...props} />
     </SidebarPortal>
   );
 }

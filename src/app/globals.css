@@ -47,7 +47,8 @@
   --media-primary-color: #ffffff;
   --media-control-hover-background: rgba(100, 100, 100, 0.25);
 
-  --header-height: 73px;
+  --header-height: clamp(61px, calc(1.5rem + 25px), 73px);
+  --sidebar-width: 284px;
   /* Three touch targets share the narrow header with the 105px logo. */
   --header-icon-size: clamp(44px, 2.75rem, 56px);
   --footer-height-and-padding: 151px;

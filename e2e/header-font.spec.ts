@@ -24,12 +24,12 @@ for (const standard of [16, 32]) {
 
     for (const [path, name] of [
       ["/catalog/courses/919/settings/about", "Настройки"],
-      ["/catalog/versions/919", "Версии курса"],
+      ["/catalog/courses/919/settings/theme", "Оформление курса"],
     ]) {
       await test.step(name, async () => {
         await page.goto(path);
         await expect(
-          page.getByRole("heading", { name, exact: true }),
+          page.getByRole("button", { name: "Разделы курса, Настройки курса" }),
         ).toBeVisible();
         await expect(profile).toBeVisible();
         await expect(page.locator("html")).toHaveCSS(
@@ -43,7 +43,9 @@ for (const standard of [16, 32]) {
           expect(box.x).toBeGreaterThanOrEqual(right);
           expect(box.width).toBeGreaterThanOrEqual(44);
           expect(box.height).toBeGreaterThanOrEqual(44);
-          expect(box.y + box.height).toBeLessThanOrEqual(73);
+          expect(box.y + box.height).toBeLessThanOrEqual(
+            standard === 16 ? 61 : 73,
+          );
           right = box.x + box.width;
           expect(right).toBeLessThanOrEqual(320);
         }

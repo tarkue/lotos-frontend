@@ -8,13 +8,13 @@ export const Sidebar = forwardRef<
   return (
     <aside
       className={cn(
-        "w-full min-w-0 [overflow-wrap:anywhere] md:w-[333px] md:shrink-0 md:h-[calc(100dvh-var(--header-height))] block relative",
+        "w-full min-w-0 [overflow-wrap:anywhere] md:w-(--sidebar-width) md:shrink-0 md:h-[calc(100dvh-var(--header-height))] block relative",
         className,
       )}
       {...props}
       ref={ref}
     >
-      <div className="flex flex-col bg-white border-r gap-4 px-4 py-5 md:h-[calc(100dvh-var(--header-height))] border-r-base-border w-full md:w-[333px] md:fixed md:top-(--header-height) overflow-y-auto">
+      <div className="flex flex-col bg-white md:border-r gap-3 px-3 py-3 md:h-[calc(100dvh-var(--header-height))] border-r-base-border w-full md:w-(--sidebar-width) md:fixed md:top-(--header-height) overflow-y-auto">
         {children}
       </div>
     </aside>

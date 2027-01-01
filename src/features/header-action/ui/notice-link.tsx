@@ -29,7 +29,7 @@ export function NoticeLink({ userId }: { userId: number }) {
       aria-label={
         count ? "Уведомления, непрочитанных: " + count : "Уведомления"
       }
-      className="flex size-(--header-icon-size) shrink-0 flex-col-reverse items-center justify-center gap-[2px] aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary rounded-lg hover:bg-base-raised focus-visible:outline-2 focus-visible:outline-primary"
+      className="flex size-(--header-icon-size) shrink-0 flex-col-reverse items-center justify-center gap-[2px] aria-[current=page]:text-primary rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
     >
       <Bell aria-hidden size={22} />
       {!!count && (

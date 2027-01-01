@@ -64,7 +64,13 @@ createServer((req, res) => {
       pathname.slice("/api/document-requests".length),
       send,
     );
-  const teacher = ["Bearer documents-teacher", "Bearer files-demo"].includes(req.headers.authorization);
+  if (req.headers.authorization === "Bearer progress-sidebar") {
+    if (pathname === "/api/teacher/courses")
+      return send(200, { courses: [42, 43].map(id => ({ id, title: "Алгебра" })), total: 2 });
+    if (/^\/api\/teacher\/courses\/4[23]\/progress$/.test(pathname))
+      return send(200, { students: [] });
+  }
+  const teacher = ["Bearer documents-teacher", "Bearer files-demo", "Bearer progress-sidebar"].includes(req.headers.authorization);
   const authorized =
     teacher ||
     admin ||

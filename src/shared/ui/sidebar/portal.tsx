@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import { useSidebar } from "./provider";
 
 export function SidebarPortal({ children }: { children?: ReactNode }) {
   const setContent = useSidebar();
-  useEffect(() => {
+  useLayoutEffect(() => {
     setContent(children);
     return () => setContent(null);
   }, [children, setContent]);

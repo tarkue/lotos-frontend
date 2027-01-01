@@ -464,3 +464,40 @@ test("Tab и Shift+Tab оставляют событие и канал в вид
     }
   }
 });
+
+test("Шапка и подписи каналов не получают фоновую заливку при наведении", async ({
+  page,
+  hasTouch,
+}, info) => {
+  await mockSession(page, 2);
+  await page.route("**/api/notifications**", (route) =>
+    route.fulfill({
+      json: route.request().url().endsWith("/settings")
+        ? Object.fromEntries(
+            Object.keys(events).map((kind) => [
+              kind,
+              { in_app: true, email: false },
+            ]),
+          )
+        : { items: [], unread: 0, next_before_id: null },
+    }),
+  );
+  await page.goto("/notifications");
+  await page.getByRole("button", { name: "Настройки" }).click();
+  const label = page.getByText("В Лотосе", { exact: true }).first();
+  await expect(label).toBeVisible();
+  const header = page.getByRole("banner");
+  for (const target of [
+    header.getByRole("link", { name: /Уведомления/ }),
+    header.getByRole("link", { name: "Мой профиль" }),
+    ...(hasTouch ? [] : [header.getByRole("link", { name: "Каталог курсов" })]),
+    label,
+  ]) {
+    if (!hasTouch) await target.hover();
+    await expect(target).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
+  if (process.env.SHELL_PROOF)
+    await page.screenshot({
+      path: process.env.SHELL_PROOF + "/notices-" + info.project.name + ".png",
+    });
+});

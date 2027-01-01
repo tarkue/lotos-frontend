@@ -52,7 +52,7 @@ function ChannelRow({
     : channels;
   return (
     <fieldset
-      className="min-w-0 scroll-mt-(--header-height) px-4 py-3 sm:px-6"
+      className="min-w-0 scroll-mt-(--header-height) px-4 py-2 sm:px-5"
       onFocus={(event) => {
         if (event.target.matches(":focus-visible"))
           event.currentTarget.scrollIntoView({ block: "nearest" });

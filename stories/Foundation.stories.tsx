@@ -162,7 +162,6 @@ CourseSections.argTypes = {
       "/catalog/courses/42",
       "/catalog/journal/42",
       "/catalog/bank/42",
-      "/catalog/versions/42",
       "/catalog/courses/42/settings/about",
       "/catalog/bank/420",
     ],

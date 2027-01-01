@@ -4,7 +4,6 @@ import type { Page, Route } from "@playwright/test";
 const sections = [
   ["journal", "Журнал курса"],
   ["bank", "Банк вопросов"],
-  ["versions", "Версии курса"],
 ] as const;
 async function setup(page: Page, role: number, denied = false) {
   await mockSession(
@@ -17,19 +16,9 @@ async function setup(page: Page, role: number, denied = false) {
     if (url.pathname.includes("theme")) return route.fallback();
     if (denied)
       return route.fulfill({ status: 403, json: { detail: "Нет доступа" } });
-    const json = url.pathname.endsWith("/draft")
-      ? {
-          course_id: 42,
-          revision: 1,
-          content: {
-            title: "Алгебра",
-            description: "Учебный курс",
-            modules: [],
-          },
-        }
-      : url.pathname.includes("/journal/")
-        ? { items: [], page: 1, total_pages: 0, total: 0 }
-        : [];
+    const json = url.pathname.includes("/journal/")
+      ? { items: [], page: 1, total_pages: 0, total: 0 }
+      : [];
     return route.fulfill({ json });
   });
 }
@@ -94,6 +83,7 @@ for (const role of [2, 3]) {
       await reveal();
       await nav.getByRole("link", { name: "О курсе" }).click();
       await expect(page).toHaveURL(/\/catalog\/courses\/42$/);
+      await reveal();
       await expect(nav.getByRole("link", { name: "О курсе" })).toHaveAttribute(
         "aria-current",
         "page",
@@ -252,3 +242,42 @@ for (const [token, status] of [
     },
   );
 }
+
+test("Переход из курса в журнал сохраняет панель и ссылки во время загрузки", async ({
+  page,
+}, info) => {
+  await setup(page, 2);
+  const pending = Promise.withResolvers<Route>();
+  await page.route("**/api/courses/42/journal/sessions**", pending.resolve);
+  await page.goto("/catalog/courses/42");
+  const sidebar = page.getByRole("complementary");
+  const toggle = sidebar.getByRole("button", { name: /Разделы курса,/ });
+  const journal = sidebar.locator('a[href="/catalog/journal/42"]');
+  await expect(journal).toHaveCount(1);
+  await expect(sidebar.locator('a[href*="/versions/"]')).toHaveCount(0);
+  await expect(
+    sidebar.getByRole("combobox", { name: "Версия курса" }),
+  ).toBeVisible();
+  if (await toggle.isVisible()) await toggle.click();
+  const original = await journal.elementHandle();
+  await journal.click();
+  const request = await pending.promise;
+  try {
+    await expect(page).toHaveURL(/journal\/42$/);
+    await expect(sidebar).toBeVisible();
+    expect(await original!.evaluate((link) => link.isConnected)).toBe(true);
+    await expect(journal).toHaveAttribute("aria-current", "page");
+  } finally {
+    await request.fulfill({
+      json: { items: [], page: 1, total_pages: 0, total: 0 },
+    });
+  }
+  await expect(page.getByText(/Занятий пока нет/)).toBeVisible();
+  expect(await original!.evaluate((link) => link.isConnected)).toBe(true);
+  if (process.env.SHELL_PROOF) {
+    if (await toggle.isVisible()) await toggle.click();
+    await page.screenshot({
+      path: process.env.SHELL_PROOF + "/journal-" + info.project.name + ".png",
+    });
+  }
+});

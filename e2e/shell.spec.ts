@@ -31,7 +31,7 @@ for (const role of [1, 2, 3]) {
       );
       expect(
         await header.evaluate((h) => h.getBoundingClientRect().height),
-      ).toBe(73);
+      ).toBe(61);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
@@ -292,8 +292,10 @@ test("Документы отмечены в навигации профиля �
     "aria-current",
     "page",
   );
+  const originalNav = await nav.elementHandle();
   await nav.getByRole("link", { name: "Редактировать данные" }).press("Enter");
   await expect(page).toHaveURL(/\/profile$/);
+  expect(await originalNav!.evaluate((nav) => nav.isConnected)).toBe(true);
   await page.goBack();
   await expect(nav.getByRole("link", { name: "Документы" })).toHaveAttribute(
     "aria-current",
@@ -439,4 +441,31 @@ test("Возврат в пустой каталог и сброс безрезу
   await expect(
     page.getByRole("link", { name: "Сбросить поиск" }),
   ).toBeVisible();
+});
+
+test("Прогресс различает одноимённые курсы и отмечает текущий адрес", async ({
+  page,
+  hasTouch,
+}) => {
+  await mockSession(page, 2, "progress-sidebar");
+  await page.goto("/progress/42");
+  const sidebar = page.getByRole("complementary");
+  const select = sidebar.getByRole("combobox", { name: "Курс" });
+  if (hasTouch) await select.selectOption("/progress/43");
+  else await sidebar.locator('a[href="/progress/43"]').click();
+  await expect(page).toHaveURL(/\/progress\/43$/);
+  if (hasTouch) await expect(select).toHaveValue("/progress/43");
+  else
+    await expect(sidebar.locator('a[aria-current="page"]')).toHaveAttribute(
+      "href",
+      "/progress/43",
+    );
+  await page.goBack();
+  await expect(page).toHaveURL(/\/progress\/42$/);
+  if (hasTouch) await expect(select).toHaveValue("/progress/42");
+  else
+    await expect(sidebar.locator('a[aria-current="page"]')).toHaveAttribute(
+      "href",
+      "/progress/42",
+    );
 });

@@ -54,7 +54,7 @@ export function HeaderNavigation({
       }
       className={cn(
         buttonVariants({ variant: "ghost", size: "small" }),
-        "min-h-11 justify-start hover:bg-base-raised font-semibold aria-[current]:bg-primary-subtitle aria-[current]:text-primary-hover",
+        "min-h-11 justify-start font-semibold aria-[current]:text-primary-hover",
       )}
     >
       {label}
@@ -103,7 +103,7 @@ export function HeaderNavigation({
       >
         <summary
           aria-label="Меню"
-          className="grid size-(--header-icon-size) cursor-pointer list-none place-items-center rounded-lg hover:bg-base-raised focus-visible:outline-primary-hover"
+          className="grid size-(--header-icon-size) cursor-pointer list-none place-items-center rounded-lg focus-visible:outline-primary-hover"
         >
           <Menu aria-hidden />
         </summary>

@@ -10,8 +10,7 @@ export const LoginRedirect = () => (
     className={buttonVariants({
       variant: "ghost",
       size: "small",
-      className:
-        "min-h-11 aria-[current]:bg-primary-subtitle aria-[current]:text-primary-hover hover:bg-base-raised",
+      className: "min-h-11 aria-[current]:text-primary-hover",
     })}
   >
     Вход

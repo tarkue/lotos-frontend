@@ -21,7 +21,7 @@ export const ProfileRedirect = ({
             : undefined
       }
       aria-label="Мой профиль"
-      className="flex max-sm:size-(--header-icon-size) max-sm:shrink-0 sm:min-h-[44px] sm:min-w-[44px] items-center justify-center rounded-lg sm:px-2 sm:py-[8px] aria-[current]:bg-primary-subtitle aria-[current]:text-primary-hover hover:bg-base-raised focus-visible:outline-2 focus-visible:outline-primary"
+      className="flex max-sm:size-(--header-icon-size) max-sm:shrink-0 sm:min-h-[44px] sm:min-w-[44px] items-center justify-center rounded-lg sm:px-2 sm:py-[8px] aria-[current]:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary"
     >
       <UserRound aria-hidden className="sm:hidden" />
       <span className="hidden sm:inline">Мой профиль</span>
