@@ -1,4 +1,5 @@
 "use client";
+import { NativeDialog } from "./native-dialog";
 import { cycleDialogFocus } from "./cycle-focus";
 
 import { cn } from "@/src/shared/libs/utils";
@@ -20,7 +21,6 @@ export const ModalContainer = ({
 }) => {
   const { close } = useModal(id);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const pressedBackdrop = useRef(false);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -29,19 +29,8 @@ export const ModalContainer = ({
     return () => dialog.close();
   }, []);
 
-  const isBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
-    if (event.target !== event.currentTarget) return false;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    return (
-      event.clientX < bounds.left ||
-      event.clientX >= bounds.right ||
-      event.clientY < bounds.top ||
-      event.clientY >= bounds.bottom
-    );
-  };
-
   return (
-    <dialog
+    <NativeDialog
       ref={dialogRef}
       aria-label={title || "Диалог"}
       onKeyDown={cycleDialogFocus}
@@ -49,15 +38,7 @@ export const ModalContainer = ({
         event.preventDefault();
         close();
       }}
-      onPointerDown={(event) => {
-        pressedBackdrop.current = isBackdrop(event);
-        // Keep the active field as the return target of the confirmation dialog.
-        if (pressedBackdrop.current) event.preventDefault();
-      }}
-      onClick={(event) => {
-        if (pressedBackdrop.current && isBackdrop(event)) close();
-        pressedBackdrop.current = false;
-      }}
+      onBackdrop={close}
       style={fullScreen ? undefined : { maxWidth }}
       className={cn(
         "m-auto min-w-0 rounded-3xl backdrop:bg-modal backdrop:backdrop-blur-xs",
@@ -68,6 +49,6 @@ export const ModalContainer = ({
       )}
     >
       {children}
-    </dialog>
+    </NativeDialog>
   );
 };

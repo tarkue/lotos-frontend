@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { test, expect, mockSession } from "./fixtures";
+async function openCourse(page: import("@playwright/test").Page) {
+  await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(0);
+  const menu = page.getByRole("button", { name: /Разделы курса/ });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "О курсе", exact: true }).click();
+}
 const path = "/catalog/journal/42";
 const lesson = {
   id: 7,
@@ -373,7 +379,7 @@ test("Из курса в журнал и обратно, фильтр и таб�
       .toBe(width);
     await expect(table.getByText("92 из 100")).toBeInViewport();
   }
-  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await openCourse(page);
   await expect(page).toHaveURL(/courses\/814$/);
 });
 test("Выбор тёзки с клавиатуры, защита черновика и оценка за конкретное занятие", async ({
@@ -601,7 +607,7 @@ test("История называет ученика и занятие, возв
   const card = page.getByRole("article").filter({ hasText: "Стало · 92" });
   await expect(card).toContainText("Александр Константинопольский");
   await expect(card).toContainText("Океаны Земли");
-  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await openCourse(page);
   await page.waitForURL("**/catalog/courses/814");
   await page.goBack();
   await expect(page.getByRole("button", { name: "История" })).toHaveAttribute(
@@ -625,3 +631,64 @@ test("После массовой отметки фокус на обновлё�
     .filter({ hasText: /Отмечено.*3 из 3/ });
   await expect(status).toBeFocused();
 });
+
+test("Действия занятия закрываются по фону и сохраняют черновик", async ({
+  page,
+}) => {
+  await page.goto("/api/journal-demo");
+  const trigger = page
+    .getByRole("button", { name: /Действия занятия · Океаны/ })
+    .first();
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Действия занятия" });
+  const remove = dialog.getByRole("button", { name: /Удалить/ });
+  await expect(remove).toHaveClass(/bg-danger/);
+  await dialog.getByRole("heading").click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(3, 3);
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await remove.click();
+  await page.mouse.click(3, 3);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Изменить/ }).click();
+  await page.getByLabel("Тема", { exact: true }).fill("Изменённая тема");
+  await page.mouse.click(3, 3);
+  await expect(page.getByText("Несохранённые изменения")).toBeVisible();
+});
+
+for (const [section, endpoint] of [
+  ["journal", "**/814/journal/sessions?*"],
+  ["bank", "**/811/question-bank?*"],
+]) {
+  test(
+    "Меню курса доступно до загрузки списка " + section,
+    async ({ page }) => {
+      let resume!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      await page.route(endpoint, async (route) => {
+        await pending;
+        await route.continue();
+      });
+      const requested = page.waitForRequest(endpoint);
+      await page.goto("/api/" + section + "-demo");
+      await requested;
+      try {
+        const menu = page.getByRole("button", { name: /Разделы курса/ });
+        if (await menu.isVisible()) await menu.click();
+        await expect(
+          page.getByRole("link", { name: "О курсе", exact: true }),
+        ).toBeVisible();
+        await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(
+          0,
+        );
+      } finally {
+        resume();
+      }
+      await expect(page.getByRole("article").first()).toBeVisible();
+    },
+  );
+}

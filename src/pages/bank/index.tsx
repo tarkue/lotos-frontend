@@ -1,4 +1,5 @@
 "use client";
+import { filterSchema } from "./schema";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { useState, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -98,27 +99,16 @@ function Workspace({ course }: { course: number }) {
   }
   return (
     <>
-      <TeacherCourseSidebar
-        courseId={course}
-        ready={list.isSuccess}
-        title={courseInfo.data?.title}
-      />
-      <Link
-        href={"/catalog/courses/" + course}
-        prefetch={false}
-        className="flex min-h-11 items-center self-start text-primary hover:underline [overflow-wrap:anywhere]"
-      >
-        ← К курсу {courseInfo.data?.title || "№" + course}
-      </Link>
+      <TeacherCourseSidebar courseId={course} title={courseInfo.data?.title} />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto scroll-mt-24 text-3xl font-semibold tracking-tight max-md:[aside+div_&]:sr-only">
+        <h1 className="mr-auto scroll-mt-24 text-2xl font-semibold tracking-tight max-md:[aside+div_&]:sr-only">
           Банк вопросов
         </h1>
         {!analytics && (
           <>
             <Button
               size="none"
-              className="h-11 rounded-lg px-2 text-sm sm:px-3"
+              className="h-10 rounded-lg px-2 sm:px-3"
               variant="secondary"
               onClick={() => open("generate")}
             >
@@ -126,7 +116,7 @@ function Workspace({ course }: { course: number }) {
             </Button>
             <Button
               size="none"
-              className="h-11 rounded-lg px-2 text-sm sm:px-3"
+              className="h-10 rounded-lg px-2 sm:px-3"
               variant={selected.length ? "secondary" : "primary"}
               onClick={() => open("create")}
             >
@@ -139,6 +129,7 @@ function Workspace({ course }: { course: number }) {
         {["Вопросы", "Аналитика"].map((s, i) => (
           <Button
             key={s}
+            size="small"
             aria-pressed={analytics === !!i}
             className={
               analytics === !!i
@@ -214,7 +205,8 @@ function Workspace({ course }: { course: number }) {
               e.preventDefault();
               setNotice("");
               setOffset(0);
-              setFilter({ ...inputs, category: inputs.category.trim() });
+              const result = filterSchema.safeParse(inputs);
+              if (result.success) setFilter(result.data);
             }}
           >
             <Input
@@ -266,7 +258,7 @@ function Workspace({ course }: { course: number }) {
           </form>
         )}
         {!review && !only && (filter.category || filter.difficulty) && (
-          <p className="text-sm text-dark-gray [overflow-wrap:anywhere]">
+          <p className="text-dark-gray [overflow-wrap:anywhere]">
             Фильтры ·{" "}
             {[filter.category, levels[filter.difficulty as keyof typeof levels]]
               .filter(Boolean)
@@ -304,7 +296,9 @@ function Workspace({ course }: { course: number }) {
                     setSelected((current) => {
                       if (current.some((q) => q.id === item.id))
                         return current.filter((q) => q.id !== item.id);
-                      return current.length < 500 ? [...current, item] : current;
+                      return current.length < 500
+                        ? [...current, item]
+                        : current;
                     })
                   }
                   edit={() => {
@@ -355,7 +349,7 @@ function Workspace({ course }: { course: number }) {
           <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-1 rounded-2xl border border-base-border bg-white p-2 shadow-md">
             <Button
               size="none"
-              className="h-11 rounded-lg px-2 text-sm"
+              className="h-10 rounded-lg px-2"
               variant="secondary"
               aria-label={
                 only
@@ -375,7 +369,7 @@ function Workspace({ course }: { course: number }) {
               role="status"
               className={
                 hidden || selected.length === 500
-                  ? "order-last w-full text-center text-sm sm:order-none sm:w-auto"
+                  ? "order-last w-full text-center sm:order-none sm:w-auto"
                   : "sr-only"
               }
             >
@@ -386,7 +380,7 @@ function Workspace({ course }: { course: number }) {
             </span>
             <Button
               size="none"
-              className="h-11 rounded-lg px-2 text-sm"
+              className="h-10 rounded-lg px-2"
               disabled={!selected.length}
               onClick={() => open("build")}
             >
@@ -436,7 +430,7 @@ export default function Bank({ course }: { course: number }) {
   return (
     <Container
       component="main"
-      className="min-h-[70dvh] min-w-0 flex-col gap-3 py-3 text-black md:gap-4 md:py-9"
+      className="min-h-[70dvh] min-w-0 flex-col gap-3 py-3 text-black md:py-4"
     >
       {isLoading ? (
         <p role="status">Проверяем доступ…</p>

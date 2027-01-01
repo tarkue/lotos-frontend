@@ -1,4 +1,5 @@
 "use client";
+import { NativeDialog } from "@/src/shared/ui/modal";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
@@ -71,7 +72,8 @@ function ExportCsv() {
         <Download size={18} aria-hidden />
         <span className="hidden sm:inline">Экспорт CSV</span>
       </Button>
-      <dialog
+      <NativeDialog
+        onBackdrop={() => dialog.current?.close()}
         ref={dialog}
         aria-label="Экспорт CSV"
         className={dialogStyle + " max-w-md space-y-4"}
@@ -99,7 +101,7 @@ function ExportCsv() {
           </Button>
         </div>
         {error && <p role="alert">{error}</p>}
-      </dialog>
+      </NativeDialog>
     </>
   );
 }
@@ -177,14 +179,9 @@ export function Workspace() {
   });
   return (
     <>
-      <CourseLink course={course} title={info.data?.title} />
-      <TeacherCourseSidebar
-        courseId={course}
-        ready={lessons.isSuccess}
-        title={info.data?.title}
-      />
+      <TeacherCourseSidebar courseId={course} title={info.data?.title} />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl md:text-3xl font-semibold">Журнал курса</h1>
+        <h1 className="text-2xl font-semibold">Журнал курса</h1>
         <div
           hidden={
             !lessons.data && !date && page === 1 && section === "sessions"
@@ -196,12 +193,12 @@ export function Workspace() {
       {(lessons.data || date || page > 1 || section !== "sessions") && (
         <nav
           aria-label="Разделы журнала"
-          className="grid grid-cols-3 rounded-xl bg-base p-1"
+          className="grid w-full max-w-lg grid-cols-3 rounded-xl bg-base p-1"
         >
           {Object.entries(sections).map(([k, v]) => (
             <Button
               size="small"
-              className="min-h-11 px-1 text-sm"
+              className="px-1"
               variant={section === k ? "primary" : "ghost"}
               aria-pressed={section === k}
               key={k}
@@ -219,11 +216,11 @@ export function Workspace() {
           {(lessons.data || date) && (
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div className="flex flex-wrap gap-2 items-end">
-                <label className="grid gap-1 text-sm">
+                <label className="grid gap-1 text-black">
                   Дата занятия (местная)
                   <input
                     type="date"
-                    className="text-field h-11 rounded-lg border w-36 px-2"
+                    className="text-field h-11 rounded-lg border w-40 px-2"
                     value={date}
                     onChange={(e) => {
                       select({ section, date: e.target.value });
@@ -270,7 +267,7 @@ export default function Journal({ course }: { course: number }) {
   return (
     <Container
       component="main"
-      className="min-w-0 flex-col gap-3 min-h-[70dvh] py-3 md:py-9 md:gap-4 text-black"
+      className="min-w-0 flex-col gap-3 min-h-[70dvh] py-3 md:py-4 text-black"
     >
       {isLoading ? (
         <p role="status">Проверяем доступ…</p>

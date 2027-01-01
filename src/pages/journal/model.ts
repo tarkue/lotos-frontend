@@ -139,7 +139,7 @@ export function when(value: string, timeZone?: string) {
 export const field =
   "block w-full min-w-0 max-w-full rounded-lg border border-base-border bg-base px-3 py-2 min-h-11 focus:outline-2 focus:outline-primary-hover disabled:text-dark-gray";
 export const panel =
-  "rounded-2xl bg-base p-4 sm:p-5 space-y-3 [overflow-wrap:anywhere]";
+  "rounded-xl bg-base p-3 space-y-3 [overflow-wrap:anywhere]";
 
 function dayRange(date: string) {
   if (!date) return "";
@@ -167,4 +167,4 @@ export function studentLabel(student: Student) {
 }
 
 export const dialogStyle =
-  "m-auto w-[calc(100%-2rem)] rounded-2xl p-5 text-black backdrop:bg-black/35";
+  "m-auto w-[calc(100%-2rem)] rounded-2xl p-4 text-black backdrop:bg-black/35";

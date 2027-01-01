@@ -1,5 +1,6 @@
+import { ZodError } from "zod";
 import { Button } from "@/src/shared/ui/button";
-import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
+import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import {
@@ -53,7 +54,7 @@ export function Results<T>({
       ref={results}
       aria-label={"Страница " + page}
       tabIndex={-1}
-      className="space-y-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-primary-hover"
+      className="space-y-2 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-hover"
     >
       {query.isRefetchError && (
         <p role="alert">
@@ -122,8 +123,8 @@ export function Action({
     <>
       <Button
         aria-label={subject ? (label ?? title) + " · " + subject : undefined}
-        className="max-w-full px-3 h-auto min-h-11 whitespace-normal"
-        variant={primary ? "primary" : danger ? "secondary" : "muted"}
+        className="max-w-full px-3 h-auto min-h-10 whitespace-normal"
+        variant={primary ? "primary" : danger ? "danger" : "muted"}
         onClick={() => {
           setNotice("");
           setDraft({ children, payload });
@@ -145,7 +146,7 @@ export function Action({
         </Editor>
       )}
       {notice && (
-        <span role="status" className="text-sm text-green">
+        <span role="status" className="text-green">
           {notice}
         </span>
       )}
@@ -209,12 +210,17 @@ function Editor({
       await cache.invalidateQueries({ queryKey: [...key, resource] });
       onSaved?.();
     } catch (e) {
-      setError(getApiErrorMessage(e, "Не удалось сохранить изменения"));
+      setError(
+        e instanceof ZodError
+          ? "Проверьте введённые данные."
+          : getApiErrorMessage(e, "Не удалось сохранить изменения"),
+      );
       setBusy(false);
     }
   }
   return (
-    <dialog
+    <NativeDialog
+      onBackdrop={cancel}
       aria-label={title}
       ref={dialog}
       onCancel={(e) => {
@@ -226,7 +232,7 @@ function Editor({
     >
       <form
         ref={form}
-        className="space-y-5"
+        className="space-y-4"
         onChange={() => setDirty(true)}
         onKeyDownCapture={(event) => {
           // react-select consumes Escape even when its menu is closed.
@@ -289,6 +295,6 @@ function Editor({
           }}
         />
       )}
-    </dialog>
+    </NativeDialog>
   );
 }

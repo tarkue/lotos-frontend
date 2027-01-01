@@ -23,7 +23,7 @@ export function Question({
   return (
     <article
       className={
-        "grid min-w-0 scroll-mt-24 scroll-mb-24 grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 first:rounded-t-2xl last:rounded-b-2xl sm-2:grid-cols-[minmax(0,1fr)_auto_auto] [overflow-wrap:anywhere] [&_input]:scroll-my-28 [&_button]:scroll-my-28 " +
+        "grid min-w-0 scroll-mt-24 scroll-mb-24 grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 first:rounded-t-2xl last:rounded-b-2xl sm-2:grid-cols-[minmax(0,1fr)_auto_auto] [overflow-wrap:anywhere] [&_input]:scroll-my-28 [&_button]:scroll-my-28 " +
         (checked ? "bg-primary-subtitle" : "bg-white")
       }
     >
@@ -45,7 +45,7 @@ export function Question({
             </span>
           }
         />
-        <p className="pl-8 text-sm text-dark-gray">
+        <p className="pl-8 text-dark-gray">
           {item.category} · {levels[item.difficulty]} ·{" "}
           {item.type === "single" ? "Один ответ" : "Несколько ответов"}
           {item.generated_by_nn && " · ИИ"}

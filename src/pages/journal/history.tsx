@@ -35,7 +35,7 @@ export function HistoryCard({
   }
   return (
     <article className={panel}>
-      <p className="text-sm text-dark-gray">
+      <p className="text-dark-gray">
         {when(c.changed_at)} ·{" "}
         {c.actor_id ? "Автор №" + c.actor_id : "Автор неизвестен"}
       </p>

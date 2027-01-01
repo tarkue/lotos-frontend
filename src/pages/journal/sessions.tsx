@@ -1,4 +1,6 @@
-import { ChevronDown, Ellipsis } from "lucide-react";
+import { lessonSchema, attendanceSchema } from "./schema";
+import { NativeDialog } from "@/src/shared/ui/modal";
+import { ChevronDown, Ellipsis, X } from "lucide-react";
 import { RadioField } from "@/src/shared/ui/radio";
 import { useRef, useState } from "react";
 import { Button } from "@/src/shared/ui/button";
@@ -43,11 +45,11 @@ export function LessonEditor({
       path={lesson ? `sessions/${lesson.id}` : "sessions"}
       method={lesson ? "PATCH" : "POST"}
       payload={(data) => {
-        const time = String(data.get("date"));
+        const { topic, date: time } = lessonSchema.parse(
+          Object.fromEntries(data),
+        );
         return {
-          ...(lesson?.topic === String(data.get("topic")).trim()
-            ? {}
-            : { topic: String(data.get("topic")).trim() }),
+          ...(lesson?.topic === topic ? {} : { topic }),
           ...(lesson && initial === time
             ? {}
             : { starts_at: new Date(time).toISOString(), timezone: zone }),
@@ -102,7 +104,7 @@ function Roster({ lesson }: { lesson: Lesson }) {
                 aria-atomic="true"
                 tabIndex={-1}
                 ref={summary}
-                className="text-sm rounded focus-visible:outline-2 focus-visible:outline-primary-hover"
+                className="rounded focus-visible:outline-2 focus-visible:outline-primary-hover"
               >
                 Отмечено на странице · {rows.filter((r) => r.status).length} из{" "}
                 {rows.length}
@@ -135,7 +137,7 @@ function Roster({ lesson }: { lesson: Lesson }) {
               >
                 <div className="mr-auto min-w-0 leading-tight">
                   <p className="font-semibold">{studentLabel(r)}</p>
-                  <p className="text-sm text-dark-gray">
+                  <p className="text-dark-gray">
                     {r.status ? marks[r.status] : "Без отметки"}
                     {!r.is_enrolled && " · Выбыл"}
                   </p>
@@ -151,7 +153,10 @@ function Roster({ lesson }: { lesson: Lesson }) {
                     method="PUT"
                     payload={(data) => ({
                       entries: [
-                        { student_id: r.student_id, status: data.get("mark") },
+                        {
+                          student_id: r.student_id,
+                          status: attendanceSchema.parse(data.get("mark")),
+                        },
                       ],
                     })}
                   >
@@ -201,7 +206,7 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
     <article className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-dark-gray">{lessonTime(lesson)}</p>
+          <p className="text-dark-gray">{lessonTime(lesson)}</p>
           <h2 className="text-lg font-semibold">{lesson.topic}</h2>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -228,14 +233,28 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
           >
             <Ellipsis size={18} />
           </Button>
-          <dialog
+          <NativeDialog
+            onBackdrop={() => actions.current?.close()}
             ref={actions}
             aria-label="Действия занятия"
-            className={dialogStyle + " max-w-sm space-y-3"}
+            className={dialogStyle + " max-w-sm space-y-3 wrap-anywhere"}
           >
-            <h3 className="text-lg font-semibold">{lesson.topic}</h3>
-            <p>{lessonTime(lesson)}</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold">{lesson.topic}</h3>
+                <p className="text-dark-gray">{lessonTime(lesson)}</p>
+              </div>
+              <Button
+                size="small"
+                variant="ghost"
+                aria-label="Закрыть"
+                className="shrink-0"
+                onClick={() => actions.current?.close()}
+              >
+                <X size={20} aria-hidden />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
               <LessonEditor lesson={lesson} />
               <Action
                 title="Удалить занятие?"
@@ -247,14 +266,8 @@ export function LessonCard({ lesson }: { lesson: Lesson }) {
               >
                 <p>{lesson.topic} · Отметки останутся в истории.</p>
               </Action>
-              <Button
-                variant="secondary"
-                onClick={() => actions.current?.close()}
-              >
-                Закрыть
-              </Button>
             </div>
-          </dialog>
+          </NativeDialog>
         </div>
       </div>
       <div id={"roster-" + lesson.id} hidden={!show}>

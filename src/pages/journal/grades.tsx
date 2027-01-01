@@ -1,3 +1,4 @@
+import { gradeSchema } from "./schema";
 import { Select } from "@/src/shared/ui/select";
 import {
   Table,
@@ -123,11 +124,17 @@ function GradeEditor(props: Parameters<typeof GradeFields>[0]) {
       method={grade ? "PATCH" : "POST"}
       path={grade ? "grades/" + grade.id : "grades"}
       payload={(data) => {
-        const session_id = Number(data.get("lesson")) || null;
-        const value = Number(data.get("score"));
-        const comment = String(data.get("comment")).trim() || null;
+        const {
+          student,
+          lesson: session_id,
+          score: value,
+          comment,
+        } = gradeSchema.parse({
+          ...Object.fromEntries(data),
+          student: grade?.student_id ?? data.get("student"),
+        });
         return {
-          ...(!grade ? { student_id: Number(data.get("student")) } : {}),
+          ...(!grade ? { student_id: student } : {}),
           ...(session_id === grade?.session_id ? {} : { session_id }),
           ...(value === grade?.value ? {} : { value }),
           ...(comment === grade?.comment ? {} : { comment }),
@@ -222,7 +229,7 @@ export function Grades({
                       </strong>
                     </TableCell>
                     <TableCell>
-                      <p className="text-sm text-dark-gray">
+                      <p className="text-dark-gray">
                         {g.session_id
                           ? (topics.get(g.session_id) ??
                             "Занятие №" + g.session_id)

@@ -1,8 +1,9 @@
+import { buildSchema, generationSchema, questionSchema } from "./schema";
 import { useRef, useState, useLayoutEffect, type FormEvent } from "react";
 import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
-import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
+import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { NativeSelect } from "@/src/shared/ui/native-select";
 import { DraftFields } from "./draft-fields";
 import { Editor } from "./question";
@@ -103,11 +104,9 @@ export function BankForm({
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const str = (key: string) => String(f.get(key) ?? "").trim();
-    const category = str("category"),
-      difficulty = str("difficulty");
+    const fields = Object.fromEntries(f);
     const root = "question-bank";
-    if (!build && !category) return setError("Введите категорию.");
+    const validation = { error: () => "Проверьте введённые данные." };
     if (needsDraft) {
       if (!target || !draft.data || conflict) return;
       const origin = {
@@ -116,18 +115,23 @@ export function BankForm({
         expected_revision: draft.data.revision,
       };
       if (build) {
-        if (!str("title")) return setError("Введите название теста.");
+        const result = buildSchema(selected.length).safeParse(
+          fields,
+          validation,
+        );
+        if (!result.success) return setError(result.error.issues[0].message);
+        const { title, threshold, minutes, sample } = result.data;
         return run(async () => {
           const saved = await request<Draft>(root + "/build-test", "POST", {
             ...origin,
-            title: str("title"),
+            title,
             question_ids: selected.map((q) => q.id),
-            pass_threshold: +str("threshold"),
-            time_limit_seconds: str("minutes") ? +str("minutes") * 60 : null,
+            pass_threshold: threshold,
+            time_limit_seconds: minutes ? minutes * 60 : null,
             rules: {
               shuffle_questions: f.has("shuffle"),
               shuffle_options: f.has("shuffleOptions"),
-              sample_size: +str("sample") || null,
+              sample_size: sample || null,
             },
           });
           close({
@@ -136,13 +140,15 @@ export function BankForm({
           });
         });
       }
-      const type = str("types");
+      const result = generationSchema.safeParse(fields, validation);
+      if (!result.success) return setError(result.error.issues[0].message);
+      const { category, difficulty, types: type, count } = result.data;
       return run(async () => {
         const rows = await request<Item[]>(root + "/generate", "POST", {
           ...origin,
           category,
           difficulty,
-          num_questions: +str("count"),
+          num_questions: count,
           question_types: type === "both" ? ["single", "multiple"] : [type],
         });
         close({
@@ -158,27 +164,13 @@ export function BankForm({
       content: String(v).trim(),
       is_correct: correct.includes(String(i)),
     }));
-    if (!str("text") || options.some((o) => !o.content))
-      return setError("Заполните вопрос и варианты ответов.");
-    if (
-      new Set(options.map((o) => o.content.toLowerCase())).size !==
-      options.length
-    )
-      return setError("Варианты должны быть уникальны.");
-    if (str("type") === "single" ? correct.length !== 1 : correct.length < 2)
-      return setError("Проверьте число правильных ответов.");
+    const result = questionSchema.safeParse({ ...fields, options }, validation);
+    if (!result.success) return setError(result.error.issues[0].message);
     return run(async () => {
       const saved = await request<Item>(
         item ? root + "/" + item.id : root,
         item ? "PUT" : "POST",
-        {
-          category,
-          difficulty,
-          text: str("text"),
-          type: str("type"),
-          hint_text: str("hint_text") || null,
-          options,
-        },
+        result.data,
       );
       const message = "Вопрос сохранён.";
       close(
@@ -189,7 +181,8 @@ export function BankForm({
     });
   }
   return (
-    <dialog
+    <NativeDialog
+      onBackdrop={cancel}
       ref={ref}
       aria-labelledby="bank-title"
       onCancel={(e) => {
@@ -197,7 +190,7 @@ export function BankForm({
         e.preventDefault();
         cancel();
       }}
-      className="m-auto overscroll-contain max-h-[92dvh] w-[calc(100%-1rem)] max-w-xl rounded-2xl bg-white p-4 text-black backdrop:bg-black/40 sm:p-6"
+      className="m-auto overscroll-contain max-h-[92dvh] w-[calc(100%-1rem)] max-w-xl rounded-2xl bg-white p-4 text-black backdrop:bg-black/40 sm:p-5"
     >
       {discard && (
         <UnsavedChangesDialog
@@ -209,7 +202,7 @@ export function BankForm({
       <form onSubmit={submit} onChange={() => (dirty.current = true)}>
         <fieldset
           disabled={busy}
-          className="grid min-w-0 gap-4 [overflow-wrap:anywhere]"
+          className="grid min-w-0 gap-3 [overflow-wrap:anywhere]"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 id="bank-title" className="text-xl font-semibold" tabIndex={-1}>
@@ -340,8 +333,7 @@ export function BankForm({
               <Button
                 ref={removeRef}
                 type="button"
-                variant="secondary"
-                className="text-danger"
+                variant="danger"
                 aria-expanded={deleting}
                 onClick={() => setDeleting(!deleting)}
               >
@@ -381,6 +373,6 @@ export function BankForm({
           )}
         </fieldset>
       </form>
-    </dialog>
+    </NativeDialog>
   );
 }

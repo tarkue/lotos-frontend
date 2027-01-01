@@ -1,4 +1,10 @@
 import { expect, test, mockSession } from "./fixtures";
+async function openCourse(page: import("@playwright/test").Page) {
+  await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(0);
+  const menu = page.getByRole("button", { name: /Разделы курса/ });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "О курсе", exact: true }).click();
+}
 const url = "/catalog/bank/811";
 function bankItem(id: number, text: string, category: string) {
   return {
@@ -500,7 +506,7 @@ test("возврат в курс после аналитики и повторн
   await page.getByRole("combobox", { name: "Тест" }).selectOption("31");
   await expect(page.getByText(/Завершено попыток/)).toBeVisible();
   await page.getByRole("button", { name: "Вопросы", exact: true }).click();
-  await page.getByRole("link", { name: /К курсу География/ }).click();
+  await openCourse(page);
   await page.getByText("Океаны Земли", { exact: true }).click();
   await expect(
     page.getByRole("link", { name: "Вернуться к курсу" }),
@@ -638,7 +644,7 @@ test("возврат с курса восстанавливает выбор т�
   await expect(page.getByRole("checkbox")).toHaveCount(1);
   await question.press("Space");
   const back = page.getByRole("link", { name: /К курсу/ });
-  await back.click();
+  await openCourse(page);
   await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(question).toBeChecked();
@@ -648,7 +654,7 @@ test("возврат с курса восстанавливает выбор т�
   await build.click();
   await expect(page.getByText("Выбрано вопросов · 1")).toBeVisible();
   await page.keyboard.press("Escape");
-  await back.click();
+  await openCourse(page);
   await expect(page.getByText("Океаны Земли", { exact: true })).toBeVisible();
   await page.route(
     "**/811/question-bank?*",
@@ -710,5 +716,25 @@ test("состав черновика, выбор и сравнение с ан�
   await expect(boxes.first()).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Собрать тест" })).toHaveCount(
     0,
+  );
+});
+
+test("Клик по фону закрывает банк только после проверки черновика", async ({
+  page,
+}) => {
+  await page.goto("/api/bank-demo");
+  const create = page.getByRole("button", { name: "Новый вопрос" });
+  await create.click();
+  await page.mouse.click(2, 2);
+  await expect(create).toBeFocused();
+  await create.click();
+  await page.getByRole("dialog").getByLabel("Категория").fill("Климат");
+  await page.mouse.click(2, 2);
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Отмена" })
+    .click();
+  await expect(page.getByRole("dialog").getByLabel("Категория")).toHaveValue(
+    "Климат",
   );
 });

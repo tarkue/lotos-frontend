@@ -67,7 +67,7 @@ function Results({ id }: { id: number }) {
       {data.hardest_questions.map((q) => (
         <article
           key={q.question_id + ":" + q.text}
-          className="min-w-0 space-y-3 rounded-2xl border border-base-border bg-white p-4 [overflow-wrap:anywhere] sm:p-5"
+          className="min-w-0 space-y-3 rounded-2xl border border-base-border bg-white p-3 [overflow-wrap:anywhere] sm:p-4"
         >
           <h3 className="font-semibold">{q.text}</h3>
           <p>
