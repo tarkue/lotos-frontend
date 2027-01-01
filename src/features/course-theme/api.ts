@@ -9,8 +9,6 @@ export type Theme = {
   updated_at: string | null;
 };
 
-type Version = { id: number; number: number; message: string };
-
 export function themeApi(id: number) {
   const root = `/courses/${id}`;
   const url = root + "/theme";
@@ -23,10 +21,8 @@ export function themeApi(id: number) {
         data: { schema_version: 1, palette, logo_file_id },
       }),
     reset: () => api.request<Theme>({ url, method: "DELETE" }),
-    history: async () => {
-      if (!(await api.getOrganization()).features.theme_versions) return null;
-      return api.request<Version[]>({ url: root + "/versions" });
-    },
+    canRestore: async () =>
+      (await api.getOrganization()).features.theme_versions,
     draft: (create: boolean) =>
       api.request<{ revision: number }>({
         url: root + "/draft",

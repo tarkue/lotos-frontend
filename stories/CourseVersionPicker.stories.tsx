@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -113,11 +114,15 @@ function mockVersions(
 
 function Demo({ snapshot = false }: { snapshot?: boolean }) {
   const [client] = useState(() => new QueryClient());
-  const [version, select] = useState<string | null>(snapshot ? "15" : null);
+  // Keep the Next navigation context in sync with the simulated router.
+  const [params, navigateTo] = useState(
+    () => new URLSearchParams(snapshot ? "version=15" : ""),
+  );
+  const version = params.get("version");
   useEffect(() => {
     const router = getRouter();
     const navigate = (href: string) =>
-      select(new URL(href, "https://example.test").searchParams.get("version"));
+      navigateTo(new URL(href, "https://example.test").searchParams);
     router.push.mockImplementation(navigate);
     router.replace.mockImplementation(navigate);
     return () => {
@@ -128,15 +133,17 @@ function Demo({ snapshot = false }: { snapshot?: boolean }) {
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>
-        <SidebarProvider>
-          {version ? (
-            <Versions course={819} version={version} />
-          ) : (
-            <div className="w-full max-w-[284px] bg-base p-3">
-              <CourseVersionPicker courseId={819} />
-            </div>
-          )}
-        </SidebarProvider>
+        <SearchParamsContext.Provider value={params}>
+          <SidebarProvider>
+            {version ? (
+              <Versions course={819} version={version} />
+            ) : (
+              <div className="w-full max-w-[284px] bg-base p-3">
+                <CourseVersionPicker courseId={819} />
+              </div>
+            )}
+          </SidebarProvider>
+        </SearchParamsContext.Provider>
       </AuthProvider>
     </QueryClientProvider>
   );
@@ -163,6 +170,25 @@ export const Administrator: Story = {
   name: "Администратор",
   beforeEach: mockVersions(RoleType.ADMIN),
   play: picker,
+};
+export const SwitchVersion: Story = {
+  name: "Выбор версии из меню",
+  beforeEach: mockVersions(RoleType.ADMIN),
+  play: async (ctx) => {
+    await picker(ctx);
+    const body = within(ctx.canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByRole("option", { name: /Версия 2/ }),
+    );
+    await expect(await body.findByText("Греческий храм")).toBeVisible();
+    const sidebar = within(await body.findByRole("complementary"));
+    await expect(
+      await sidebar.findByText("Версия 2", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      sidebar.queryByText("Текущий курс", { exact: true }),
+    ).toBeNull();
+  },
 };
 export const Teacher: Story = {
   name: "Преподаватель",
@@ -213,14 +239,6 @@ export const Create: Story = {
 };
 const snapshot = {
   render: () => <Demo snapshot />,
-  parameters: {
-    nextjs: {
-      navigation: {
-        pathname: "/catalog/courses/819",
-        query: { version: "15" },
-      },
-    },
-  },
 };
 export const Snapshot: Story = {
   ...snapshot,

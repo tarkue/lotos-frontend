@@ -1,5 +1,5 @@
 import { api } from "@/src/shared/api";
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 
 export type Version = {
   id: number;
@@ -20,4 +20,18 @@ export function versionHistory(user: number, course: number) {
     refetchOnReconnect: false,
     gcTime: 0,
   });
+}
+
+export async function invalidateVersionHistory(
+  cache: QueryClient,
+  user: number,
+  course: number,
+) {
+  const match = {
+    queryKey: versionHistory(user, course).queryKey,
+    exact: true,
+  };
+  // A first request with no data is otherwise reused, even after a publication.
+  await cache.cancelQueries(match);
+  await cache.invalidateQueries(match);
 }

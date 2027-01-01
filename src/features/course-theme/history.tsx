@@ -5,17 +5,28 @@ import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { Typography } from "@/src/shared/ui/typography";
 import { Select } from "@/src/shared/ui/select";
+import {
+  invalidateVersionHistory,
+  versionHistory,
+} from "@/src/entity/course-version";
 import { themeApi } from "./api";
 
 export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
   const client = themeApi(id);
-  const history = useQuery({
-    queryKey: ["theme-history", id, userId],
-    queryFn: client.history,
+  const access = useQuery({
+    queryKey: ["theme-history-access", userId, id],
+    queryFn: client.canRestore,
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
+  const publications = useQuery({
+    ...versionHistory(userId, id),
+    enabled: access.data === true,
+  });
+  // A disabled observer can still receive data from the course picker.
+  const history = access.data ? publications : access;
+  const versions = access.data ? publications.data : undefined;
   // Remember only the selected publication. A draft revision always needs a fresh check.
   const cache = useQueryClient();
   const selectionKey = ["theme-version", id, userId];
@@ -40,8 +51,8 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
     if (document.activeElement === document.body) action.current?.focus();
     feedback.current.scrollIntoView({ block: "nearest" });
   }, [busy, revision, missing, error, message]);
-  const selected = history.data?.find((v) => v.id === version);
-  const options = history.data?.map((v) => ({
+  const selected = versions?.find((v) => v.id === version);
+  const options = versions?.map((v) => ({
     label: "Версия " + v.number + (v.message ? " · " + v.message : ""),
     value: String(v.id),
   }));
@@ -66,6 +77,7 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
         setRevision(undefined);
       } else {
         const draft = await client.draft(missing);
+        if (missing) void invalidateVersionHistory(cache, userId, id);
         setMissing(false);
         setRevision(draft.revision);
       }
@@ -113,9 +125,9 @@ export function ThemeHistory({ id, userId }: { id: number; userId: number }) {
             Повторить
           </Button>
         </>
-      ) : !history.data ? (
+      ) : !access.data ? (
         <p>Восстановление темы недоступно на вашем тарифе.</p>
-      ) : !history.data.length ? (
+      ) : !versions?.length ? (
         <p>Пока нет опубликованных версий.</p>
       ) : (
         <>

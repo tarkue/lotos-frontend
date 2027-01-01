@@ -1,4 +1,7 @@
-import { versionHistory } from "@/src/entity/course-version";
+import {
+  invalidateVersionHistory,
+  versionHistory,
+} from "@/src/entity/course-version";
 import { useRef, useState } from "react";
 import {
   replaceEqualDeep,
@@ -83,17 +86,10 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
   const draft = initial.data;
   const content = edit?.content ?? draft?.content;
   const [historyOpen, setHistoryOpen] = useState(false);
-  const historyOptions = versionHistory(user, course);
-  const historyKey = historyOptions.queryKey;
   const history = useQuery({
-    ...historyOptions,
+    ...versionHistory(user, course),
     enabled: historyOpen && !!draft && !revoked,
   });
-  async function reloadHistory() {
-    // A first request with no data is otherwise reused, even after a publication.
-    await cache.cancelQueries({ queryKey: historyKey, exact: true });
-    await cache.invalidateQueries({ queryKey: historyKey, exact: true });
-  }
   const conflict =
     changed || !!(edit && draft && edit.revision !== draft.revision);
   const locked = !!edit || conflict;
@@ -226,7 +222,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
       setConfirm(undefined);
       setPendingComment(undefined);
       setNotice("Опубликована версия " + version.number + ".");
-      void reloadHistory();
+      void invalidateVersionHistory(cache, user, course);
       try {
         accept(await read());
       } catch (cause) {
@@ -273,6 +269,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
         accept(
           await api.request<Draft>({ url: root + "/draft", method: "POST" }),
         );
+        void invalidateVersionHistory(cache, user, course);
       }),
     refresh: () => run(async () => accept(await read())),
     compareServer: () => run(async () => setLatest(await read())),
@@ -281,7 +278,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
       if (edit) setCopy(edit.content);
       accept(latest);
       setNotice("Загружена ревизия " + latest.revision + ".");
-      void reloadHistory();
+      void invalidateVersionHistory(cache, user, course);
     },
     change,
     write,
