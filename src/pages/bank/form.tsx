@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
+import { CloseModal } from "@/src/shared/ui/modal/ui/close";
 import { NativeSelect } from "@/src/shared/ui/native-select";
 import { DraftFields } from "./draft-fields";
 import { Editor } from "./question";
@@ -75,6 +76,9 @@ export function BankForm({
   useLayoutEffect(() => {
     if (error) alert.current?.focus();
   }, [error]);
+  function markDirty() {
+    dirty.current = true;
+  }
   function cancel() {
     if (busy) return;
     if (deleting) {
@@ -199,7 +203,7 @@ export function BankForm({
           onDiscard={() => close()}
         />
       )}
-      <form onSubmit={submit} onChange={() => (dirty.current = true)}>
+      <form onSubmit={submit} onChange={markDirty}>
         <fieldset
           disabled={busy}
           className="grid min-w-0 gap-3 [overflow-wrap:anywhere]"
@@ -208,25 +212,18 @@ export function BankForm({
             <h2 id="bank-title" className="text-xl font-semibold" tabIndex={-1}>
               {titles[mode]}
             </h2>
-            <Button
-              type="button"
-              variant="muted"
-              onClick={cancel}
-              aria-label="Закрыть"
-            >
-              ×
-            </Button>
+            <CloseModal close={cancel} disabled={busy} />
           </div>
           {!needsDraft ? (
-            <Editor
-              item={item}
-              onOptionsChange={() => {
-                dirty.current = true;
-              }}
-            />
+            <Editor item={item} disabled={busy} onEdit={markDirty} />
           ) : (
             <>
-              <DraftFields build={build} selected={selected} />
+              <DraftFields
+                build={build}
+                selected={selected}
+                disabled={busy}
+                onEdit={markDirty}
+              />
               {missing ? (
                 <>
                   <p>Открытие черновика включит версионирование курса.</p>

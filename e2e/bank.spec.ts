@@ -140,7 +140,8 @@ test("администратор фильтрует, генерирует и с�
     /rgb\(255, 255, 255\) 50%, rgb\(255, 255, 255\) 50%/,
   );
   await form.getByLabel(/Материал черновика/).selectOption("2-3");
-  await form.getByLabel("Типы вопросов").selectOption("multiple");
+  await form.getByText("Оба типа", { exact: true }).click();
+  await form.getByRole("option", { name: "Несколько ответов" }).click();
   const request = page.waitForRequest("**/question-bank/generate");
   await form.getByRole("button", { name: "Сгенерировать" }).click();
   expect((await request).method()).toBe("POST");
@@ -284,7 +285,7 @@ test("клавиатура и возврат к карточке", async ({ page
   await edit.press("Enter");
   const modal = page.getByRole("dialog", { name: "Изменить вопрос" });
   await expect(modal.getByRole("heading")).toBeFocused();
-  await expect(modal.getByRole("combobox").first()).toHaveCSS(
+  await expect(modal.getByText("Лёгкий", { exact: true })).toHaveCSS(
     "color",
     "rgb(42, 42, 42)",
   );
@@ -656,8 +657,9 @@ test("фильтр сохраняет фокус, край зоны правил
   await expect(category).toHaveValue("");
   await page.getByRole("button", { name: "Новый вопрос" }).click();
   const modal = page.getByRole("dialog");
-  for (const type of ["single", "multiple"]) {
-    await modal.getByLabel("Тип вопроса").selectOption(type);
+  for (const type of ["Один ответ", "Несколько ответов"]) {
+    await modal.getByRole("combobox", { name: "Тип вопроса" }).press("ArrowDown");
+    await modal.getByRole("option", { name: type }).click();
     const option = modal.getByLabel("Верный ответ 2");
     const label = option.locator("..");
     await label.scrollIntoViewIfNeeded();
@@ -779,4 +781,73 @@ test("Клик по фону закрывает банк только после
   await expect(page.getByRole("dialog").getByLabel("Категория")).toHaveValue(
     "Климат",
   );
+});
+
+test("общие поля банка, клавиатура и закрытие после смены сложности", async ({
+  page,
+}, info) => {
+  await mockSession(page, 2);
+  await page.goto(url);
+  const modal = page.getByRole("dialog");
+  const category = modal.getByRole("textbox", { name: "Категория" });
+  const difficulty = modal.getByRole("combobox", { name: "Сложность" });
+  const close = modal.getByRole("button", { name: "Закрыть", exact: true });
+  for (const action of ["Изменить", "Создать с ИИ", "Новый вопрос"]) {
+    await page.getByRole("button", { name: action, exact: true }).first().click();
+    const editing = action === "Изменить";
+    await expect(category).toHaveValue(editing ? "География" : "");
+    await expect(category).toHaveCSS("font-size", "16px");
+    const level = modal.getByText(editing ? "Лёгкий" : "Средний", { exact: true });
+    await expect(level).toHaveCSS("font-size", "16px");
+    const boxes = modal.locator(".text-field");
+    const inputBox = boxes.filter({ has: page.locator('[name="category"]') });
+    const selectBox = boxes.filter({
+      has: page.getByRole("combobox", { name: "Сложность" }),
+    });
+    await expect(inputBox).toHaveCSS("height", "48px");
+    await expect(selectBox).toHaveCSS("height", "48px");
+    const inputRect = (await inputBox.boundingBox())!;
+    const selectRect = (await selectBox.boundingBox())!;
+    if (info.project.name === "mobile")
+      expect(selectRect.y).toBeGreaterThan(inputRect.y);
+    else expect(selectRect.y).toBe(inputRect.y);
+    expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await info.attach(action, {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+    if (action === "Новый вопрос") {
+      const save = modal.getByRole("button", { name: "Сохранить", exact: true });
+      await save.click();
+      await expect(category).toBeFocused();
+      await expect(category).toHaveAttribute("aria-invalid", "true");
+      await category.fill("   ");
+      await expect(category).toHaveAttribute("aria-invalid", "true");
+      await category.fill("География");
+      await expect(category).toHaveAttribute("aria-invalid", "false");
+      await expect(inputBox).toHaveCSS("height", "48px");
+    }
+    await modal.getByText("Категория", { exact: true }).click();
+    await expect(category).toBeFocused();
+    await category.press("Tab");
+    await expect(difficulty).toBeFocused();
+    await difficulty.press("ArrowDown");
+    await expect(difficulty).toHaveAttribute("aria-expanded", "true");
+    await difficulty.press("Escape");
+    await expect(difficulty).toBeFocused();
+    await expect(difficulty).toHaveAttribute("aria-expanded", "false");
+    await difficulty.press("ArrowDown");
+    await difficulty.press("End");
+    await difficulty.press("Enter");
+    await expect(modal.getByText("Сложный", { exact: true })).toBeVisible();
+    await expect(modal.locator('input[name="difficulty"]')).toHaveValue("hard");
+    await close.click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(modal.getByText("Сложный", { exact: true })).toBeVisible();
+    await close.click();
+    await confirm.getByRole("button", { name: "Не сохранять" }).click();
+    await expect(modal).toHaveCount(0);
+  }
 });

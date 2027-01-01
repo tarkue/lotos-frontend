@@ -1,12 +1,14 @@
 import { Input } from "@/src/shared/ui/input";
-import { NativeSelect } from "@/src/shared/ui/native-select";
+import { answerTypes, QuestionInput, QuestionSelect } from "./question-fields";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { type Item } from "./model";
-import { Classification } from "./question";
+import { Classification, type QuestionFieldProps } from "./question";
 export function DraftFields({
   build,
   selected,
-}: {
+  disabled,
+  onEdit,
+}: QuestionFieldProps & {
   build: boolean;
   selected: Item[];
 }) {
@@ -65,8 +67,8 @@ export function DraftFields({
     </>
   ) : (
     <>
-      <Classification />
-      <Input
+      <Classification disabled={disabled} onEdit={onEdit} />
+      <QuestionInput
         label="Количество вопросов (3–20)"
         required
         type="number"
@@ -75,14 +77,14 @@ export function DraftFields({
         max={20}
         defaultValue={5}
       />
-      <label>
-        Типы вопросов
-        <NativeSelect name="types">
-          <option value="both">Оба типа</option>
-          <option value="single">Один ответ</option>
-          <option value="multiple">Несколько ответов</option>
-        </NativeSelect>
-      </label>
+      <QuestionSelect
+        label="Типы вопросов"
+        name="types"
+        options={[{ value: "both", label: "Оба типа" }, ...answerTypes]}
+        initial="both"
+        disabled={disabled}
+        onChange={onEdit}
+      />
     </>
   );
 }

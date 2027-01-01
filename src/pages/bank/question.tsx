@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Button } from "@/src/shared/ui/button";
 import { Checkbox, CheckboxField } from "@/src/shared/ui/checkbox";
 import { RadioButton } from "@/src/shared/ui/radio";
-import { Input } from "@/src/shared/ui/input";
 import { TextArea } from "@/src/shared/ui/textarea";
-import { NativeSelect } from "@/src/shared/ui/native-select";
-import { levels, Levels, type Item } from "./model";
+import { answerTypes, QuestionInput, QuestionSelect } from "./question-fields";
+import { levels, type Item } from "./model";
 export function Question({
   item,
   checked,
@@ -76,10 +75,25 @@ export function Question({
     </article>
   );
 }
-export function Classification({ item }: { item?: Item }) {
+
+const difficulties = Object.entries(levels).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+export type QuestionFieldProps = {
+  disabled: boolean;
+  onEdit: () => void;
+};
+
+export function Classification({
+  item,
+  disabled,
+  onEdit,
+}: QuestionFieldProps & { item?: Item }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Input
+    <div className="grid items-start gap-3 sm:grid-cols-2">
+      <QuestionInput
         label="Категория"
         name="category"
         required
@@ -87,25 +101,22 @@ export function Classification({ item }: { item?: Item }) {
         maxLength={100}
         defaultValue={item?.category}
       />
-      <label>
-        Сложность
-        <NativeSelect
-          name="difficulty"
-          defaultValue={item?.difficulty ?? "medium"}
-        >
-          <Levels />
-        </NativeSelect>
-      </label>
+      <QuestionSelect
+        label="Сложность"
+        name="difficulty"
+        options={difficulties}
+        initial={item?.difficulty ?? "medium"}
+        disabled={disabled}
+        onChange={onEdit}
+      />
     </div>
   );
 }
 export function Editor({
   item,
-  onOptionsChange,
-}: {
-  item?: Item;
-  onOptionsChange?: () => void;
-}) {
+  disabled,
+  onEdit,
+}: QuestionFieldProps & { item?: Item }) {
   const [multiple, setMultiple] = useState(item?.type === "multiple");
   const CorrectChoice = multiple ? Checkbox : RadioButton;
   const [options, setOptions] = useState(
@@ -116,7 +127,7 @@ export function Editor({
   );
   return (
     <>
-      <Classification item={item} />
+      <Classification item={item} disabled={disabled} onEdit={onEdit} />
       <TextArea
         label="Вопрос"
         required
@@ -130,26 +141,23 @@ export function Editor({
         maxLength={4000}
         defaultValue={item?.hint_text ?? ""}
       />
-      <label>
-        Тип вопроса
-        <NativeSelect
-          name="type"
-          value={multiple ? "multiple" : "single"}
-          onChange={(e) => {
-            setMultiple(e.target.value === "multiple");
-            if (e.target.value === "single")
-              setOptions(
-                options.map((o, i) => ({
-                  ...o,
-                  is_correct: i === options.findIndex((x) => x.is_correct),
-                })),
-              );
-          }}
-        >
-          <option value="single">Один ответ</option>
-          <option value="multiple">Несколько ответов</option>
-        </NativeSelect>
-      </label>
+      <QuestionSelect
+        label="Тип вопроса"
+        name="type"
+        options={answerTypes}
+        initial={item?.type ?? "single"}
+        disabled={disabled}
+        onChange={(type) => {
+          onEdit();
+          setMultiple(type === "multiple");
+          if (type === "single") {
+            const correct = options.findIndex((option) => option.is_correct);
+            setOptions(
+              options.map((o, i) => ({ ...o, is_correct: i === correct })),
+            );
+          }
+        }}
+      />
       <fieldset className="min-w-0 space-y-2">
         <legend>
           Отметьте{" "}
@@ -203,7 +211,7 @@ export function Editor({
                 variant="muted"
                 aria-label={"Убрать вариант " + (i + 1)}
                 onClick={() => {
-                  onOptionsChange?.();
+                  onEdit();
                   setOptions(options.filter((_, j) => j !== i));
                 }}
               >
@@ -217,7 +225,7 @@ export function Editor({
           variant="secondary"
           disabled={options.length >= 100}
           onClick={() => {
-            onOptionsChange?.();
+            onEdit();
             setOptions([...options, { content: "", is_correct: false }]);
           }}
         >
