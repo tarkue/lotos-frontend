@@ -57,11 +57,11 @@ test("После отклонения ученик может подать за�
   });
   await apply.click();
   await expect(
-    page.getByText("Недостаточно прав для этого действия."),
+    page.getByText("Недостаточно прав для этого действия.", { exact: true }),
   ).toBeVisible();
   await apply.click();
   await expect(
-    page.getByText("Ожидайте подтверждение от учителя"),
+    page.getByText("Ожидайте подтверждение от учителя", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Заявка отправлена" }),
