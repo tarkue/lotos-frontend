@@ -1,24 +1,17 @@
-"use client";
-
-import { useAuth } from "@/src/shared/api/context/auth-context";
-import { RoleType } from "@/src/shared/api/exports";
+import { redirect } from "next/navigation";
+import { api } from "@/src/shared/api";
+import { RoleType } from "@/src/shared/api/enum/role-type.enum";
+import {
+  loadRestrictedPage,
+  sfwr,
+} from "@/src/shared/libs/server-fetch-with-refresh";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 
-export default function AdminPage() {
-  const { role, isLoading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (isLoading) return;
-
-    if (role === RoleType.ADMIN) {
-      router.replace(Endpoint.ADMINISTRATION_TEACHERS);
-    } else {
-      router.replace(Endpoint.ALL_COURSES);
-    }
-  }, [role, isLoading, router]);
-
-  return <div>Загрузка...</div>;
+export default async function AdminPage() {
+  const user = await loadRestrictedPage(() => sfwr(api.users.getMyProfile));
+  redirect(
+    user?.role_id === RoleType.ADMIN
+      ? Endpoint.ADMINISTRATION_TEACHERS
+      : Endpoint.ALL_COURSES,
+  );
 }
