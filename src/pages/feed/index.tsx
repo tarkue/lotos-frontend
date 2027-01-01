@@ -1,4 +1,5 @@
 "use client";
+import { useSectionVersion } from "@/src/entity/course-version";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -182,6 +183,9 @@ export function Feed({
     });
     requestAnimationFrame(() => heading.current?.focus());
   }
+  const version = useSectionVersion(
+    scope?.audience === "course" ? scope.course_id : undefined,
+  );
   return (
     <Container
       component={scope ? "section" : "main"}
@@ -191,6 +195,7 @@ export function Feed({
           : "min-w-0 flex-col gap-3 pt-4 pb-12 md:gap-5 md:pt-9"
       }
     >
+      {version && <p>Объявления общие для всех версий курса.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1
           tabIndex={-1}

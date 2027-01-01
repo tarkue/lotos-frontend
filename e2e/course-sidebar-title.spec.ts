@@ -44,7 +44,10 @@ for (const [version, label, title, section, link] of [
       if (await toggle.isVisible()) await toggle.click();
       await sidebar.getByRole("link", { name: link }).click();
       const request = await pending.promise;
-      const expected = direct ? "Курс №819" : current;
+      const expected = title;
+      await expect(page).toHaveURL(
+        "/catalog/" + section + "/819?version=" + version,
+      );
       try {
         await expect(heading).toHaveText(expected, { timeout: 3000 });
         await expect(heading).toBeInViewport({ ratio: 1 });

@@ -1,5 +1,10 @@
 "use client";
-import { isVersionLesson } from "@/src/entity/course-version";
+import {
+  courseHref,
+  courseVersion,
+  useSectionVersion,
+  isVersionLesson,
+} from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { ChevronDown } from "lucide-react";
@@ -29,30 +34,31 @@ export function CourseNavigation({
 }) {
   const root = "/catalog/courses/" + courseId;
   const params = useSearchParams();
-  const version =
-    (pathname === root || isVersionLesson(pathname, root)) &&
-    params?.get("version");
-  const overview = version
-    ? root + "?version=" + encodeURIComponent(version)
-    : root;
+  const version = student
+    ? undefined
+    : params?.get("version") === "new"
+      ? "draft"
+      : courseVersion(params);
+  const href = (path: string) => courseHref(path, params, version);
+  const overview = href(root);
   const settings = root + "/settings/about";
   const shared = [
     [overview, "О курсе"],
-    [root + "/announcements", "Объявления"],
+    [href(root + "/announcements"), "Объявления"],
   ] as const;
   const items = student
     ? shared
     : ([
         ...shared,
-        ["/catalog/journal/" + courseId, "Журнал курса"],
-        ["/catalog/bank/" + courseId, "Банк вопросов"],
-        [settings, "Настройки курса"],
+        [href("/catalog/journal/" + courseId), "Журнал курса"],
+        [href("/catalog/bank/" + courseId), "Банк вопросов"],
+        [href(settings), "Настройки курса"],
       ] as const);
-  const current = pathname?.startsWith(root + "/settings/")
-    ? settings
-    : pathname === root
-      ? overview
-      : pathname;
+  const current = href(
+    pathname === root + "/settings" || pathname?.startsWith(root + "/settings/")
+      ? settings
+      : (pathname ?? root),
+  );
   const navigation = (
     <SidebarNavigation label="Разделы курса" current={current} items={items} />
   );
@@ -194,6 +200,7 @@ function CoursePanel({
 export function TeacherCourseSidebar({ title, ...props }: CoursePanelProps) {
   const pathname = usePathname();
   const params = useSearchParams();
+  const section = useSectionVersion(props.courseId);
   const root = "/catalog/courses/" + props.courseId;
   const version =
     (pathname === root || isVersionLesson(pathname, root)) &&
@@ -210,8 +217,8 @@ export function TeacherCourseSidebar({ title, ...props }: CoursePanelProps) {
       <CoursePanel
         key={`${user.id}:${role}:${props.courseId}`}
         {...props}
-        title={version ? undefined : title}
-        versionTitle={version ? title : undefined}
+        title={version || section ? undefined : title}
+        versionTitle={section?.content.title ?? (version ? title : undefined)}
       />
     </SidebarPortal>
   );

@@ -1,3 +1,5 @@
+"use client";
+import { useSearchParams } from "next/navigation";
 import { lessonHref } from "../../models/lesson-href";
 import { ScrollArea } from "@/src/shared/ui/scroll-area";
 
@@ -12,6 +14,7 @@ export const MaterialList = ({
   linkToHeading,
   moduleId,
 }: MaterialListProps) => {
+  const params = useSearchParams();
   if (!materials || courseId === undefined || moduleId === undefined)
     return null;
   const cards = [...materials]
@@ -24,7 +27,7 @@ export const MaterialList = ({
           currentId === undefined ? undefined : material.id === currentId
         }
         href={
-          lessonHref(courseId, moduleId, material.id, version) +
+          lessonHref(courseId, moduleId, material.id, version, params) +
           (linkToHeading ? "#lesson-heading" : "")
         }
       />

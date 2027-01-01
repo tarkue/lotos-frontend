@@ -1,3 +1,4 @@
+import { courseHref } from "@/src/shared/libs/course-href";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
 
@@ -7,13 +8,16 @@ export function lessonHref(
   module: number,
   material: number,
   version?: string,
+  params: Pick<URLSearchParams, "toString"> | null = null,
 ) {
   const segment = (key: number) => (version && key < 0 ? "p" + -key : key);
-  return (
+  return courseHref(
     formatEndpoint(Endpoint.MATERIAL, [
       course,
       segment(module),
       segment(material),
-    ]) + (version ? "?version=" + version : "")
+    ]),
+    params,
+    version,
   );
 }

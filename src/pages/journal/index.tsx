@@ -1,7 +1,7 @@
 "use client";
+import { useSectionVersion } from "@/src/entity/course-version";
 import { NativeDialog } from "@/src/shared/ui/modal";
-import { PublishedColors } from "@/src/features/course-theme";
-import { TeacherCourseSidebar } from "@/src/widgets/course";
+import { CourseSection, TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { Download } from "lucide-react";
@@ -154,6 +154,7 @@ function CourseLink({ course, title }: { course: number; title?: string }) {
 export function Workspace() {
   const dateId = useId();
   const { course, key } = useJournal();
+  const version = useSectionVersion(course);
   const [view, setView] = useState(() => {
     const params = new URLSearchParams(
       typeof window === "undefined" ? "" : window.location.search,
@@ -206,8 +207,8 @@ export function Workspace() {
   });
   return (
     <>
-      <PublishedColors id={course} />
       <TeacherCourseSidebar courseId={course} title={info.data?.title} />
+      {version && <p>Журнал общий для всех версий курса.</p>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Журнал курса</h1>
         <div
@@ -311,7 +312,9 @@ export default function Journal({ course }: { course: number }) {
         </>
       ) : (
         <JournalContext.Provider value={{ course, user: user.id, deny }}>
-          <Workspace key={`${user.id}:${role}:${course}`} />
+          <CourseSection course={course}>
+            <Workspace key={`${user.id}:${role}:${course}`} />
+          </CourseSection>
         </JournalContext.Provider>
       )}
     </Container>

@@ -2,11 +2,14 @@ import { CourseVersionPicker } from "@/src/features/course-version-picker";
 import { TeacherAddLesson } from "@/src/features/create-lesson";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
 import { Endpoint } from "@/src/shared/models/endpoint-enum";
-import { ModuleOutline, ModuleSidebarContent } from "./module-outline";
+import {
+  CourseBackLink,
+  ModuleOutline,
+  ModuleSidebarContent,
+} from "./module-outline";
 import { ModuleManagement } from "./module-management";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { Typography } from "@/src/shared/ui/typography";
-import Link from "next/link";
 import { Icon } from "@/src/shared/ui/icon";
 import { MaterialList } from "@/src/entity/material";
 import { ModuleAction } from "@/src/features/module-action";
@@ -37,16 +40,14 @@ export function ModuleSidebar({
     </>
   );
   const back = (
-    <Link
+    <CourseBackLink
       aria-label="Вернуться к курсу"
-      href={
-        formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id]) +
-        (version ? "?version=" + version : "")
-      }
+      href={formatEndpoint(Endpoint.COURSE, [moduleFromCourse.course_id])}
+      version={version}
       className="flex size-11 shrink-0 items-center justify-center hover:bg-base-sunken rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-hover"
     >
       <Icon glyph="arrow-left" color="light-gray" size="20" />
-    </Link>
+    </CourseBackLink>
   );
   const heading = (
     <div className="flex flex-col gap-1 min-w-0 [overflow-wrap:anywhere]">

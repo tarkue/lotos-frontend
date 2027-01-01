@@ -1,3 +1,6 @@
+"use client";
+import { useSearchParams } from "next/navigation";
+import { courseHref, courseVersion } from "@/src/entity/course-version";
 import Link from "next/link";
 import { cn } from "@/src/shared/libs/utils";
 import { TabElementVariant } from "@/src/shared/ui/tab";
@@ -12,6 +15,7 @@ export function CourseSettingsTabBar({
   courseId: number;
   active: keyof typeof sections;
 }) {
+  const params = useSearchParams();
   return (
     <>
       <Typography.Heading className="[overflow-wrap:anywhere] max-sm:text-2xl max-sm:leading-normal sm:text-3xl sm:leading-9">
@@ -24,7 +28,11 @@ export function CourseSettingsTabBar({
         {Object.entries(sections).map(([route, title]) => (
           <Link
             key={route}
-            href={`/catalog/courses/${courseId}/settings/${route}`}
+            href={courseHref(
+              `/catalog/courses/${courseId}/settings/${route}`,
+              params,
+              courseVersion(params),
+            )}
             aria-current={active === route ? "page" : undefined}
             className={cn(
               TabElementVariant({ isActive: active === route }),

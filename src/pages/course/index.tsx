@@ -8,7 +8,7 @@ import { Loader } from "@/src/shared/ui/loader";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import CoursePage, { fetchCourse } from "./course";
-import { CourseSidebar } from "@/src/widgets/course";
+import { CourseSection, CourseSidebar } from "@/src/widgets/course";
 import { Announcements } from "@/src/pages/feed";
 import { SettingsNotFound } from "./settings/not-found";
 import ModulePage from "./module";
@@ -40,9 +40,10 @@ export default async function UniversalPage({
       return <SettingsNotFound />;
     return (
       <Container component="main">
-        <PublishedColors id={course.id} />
-        <CourseSidebar course={course} />
-        <Announcements courseId={course.id} />
+        <CourseSection course={course.id}>
+          <CourseSidebar course={course} />
+          <Announcements courseId={course.id} />
+        </CourseSection>
       </Container>
     );
   }

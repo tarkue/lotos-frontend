@@ -13,7 +13,7 @@ import { isAxiosError } from "axios";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { useNavigationGuard } from "@/src/shared/hooks/navigation-guard";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Typography } from "@/src/shared/ui/typography";
 import { RoleType } from "@/src/shared/api/exports";
 import { RotateCcw } from "lucide-react";
@@ -27,6 +27,8 @@ import { keys, paletteSchema, readablePalette, type Palette } from "./palette";
 import { CourseThemeScope } from "./scope";
 import { ThemePreview } from "./preview";
 import {
+  courseHref,
+  useSectionVersion,
   requiresCourseDraft,
   useSettingsDraft,
 } from "@/src/entity/course-version";
@@ -121,9 +123,56 @@ export function PublishedTheme({ id, title }: Props) {
 
 export function ThemeEditor(props: Props) {
   const { user, role, isLoading } = useAuth();
+  const selected = useSectionVersion(props.id);
   if (isLoading) return <p role="status">Проверяем доступ…</p>;
   if (!user || (role !== RoleType.TEACHER && role !== RoleType.ADMIN))
     return <p role="alert">Недостаточно прав для изменения оформления.</p>;
+  if (selected) {
+    const { title, theme } = selected.content;
+    if (!selected.draft)
+      return (
+        <div className="space-y-3 rounded-xl bg-white p-4">
+          <p>
+            {selected.version === "draft"
+              ? "Неполный черновик"
+              : "Архивная версия"}{" "}
+            · только для чтения
+          </p>
+          <ArchivedTheme title={title} theme={theme} />
+          {!theme && <p>Стандартное оформление</p>}
+        </div>
+      );
+    const saved = savedTheme.safeParse(theme);
+    if (theme != null && !saved.success)
+      return <p role="alert">Не удалось прочитать оформление черновика.</p>;
+    return (
+      <div
+        className={
+          styles.editor +
+          " @container space-y-3 hyphens-auto [overflow-wrap:anywhere]"
+        }
+      >
+        <Editor
+          id={props.id}
+          title={title}
+          userId={user.id}
+          theme={{
+            course_id: props.id,
+            schema_version: 1,
+            palette: saved.data?.palette ?? {
+              primary: "#1D4ED8",
+              background: "#FFFFFF",
+              accent: "#7E22CE",
+            },
+            logo_file_id: saved.data?.logo_file_id ?? null,
+            logo_url: null,
+            updated_at: null,
+            is_default: !saved.success,
+          }}
+        />
+      </div>
+    );
+  }
   return <ThemeWorkspace key={user.id} {...props} userId={user.id} />;
 }
 
@@ -171,7 +220,13 @@ async function uploadLogo(file: File) {
 type ThemeInput = { palette: Palette; file?: File; remove: boolean };
 function useThemeInput(id: number, userId: number, theme: Theme) {
   const cache = useQueryClient();
-  const key = ["theme-input", id, userId];
+  const selected = useSectionVersion(id);
+  const key = [
+    "theme-input",
+    id,
+    userId,
+    selected?.draft?.revision ?? "current",
+  ];
   const { data: restored } = useQuery<ThemeInput | null>({
     queryKey: key,
     queryFn: skipToken,
@@ -201,6 +256,7 @@ function Editor({
   userId,
 }: WorkspaceProps & { theme: Theme }) {
   const router = useRouter();
+  const params = useSearchParams();
   const { addModal, removeModal } = useModals();
   const closeReset = useRef<(() => void) | null>(null);
   useEffect(() => () => closeReset.current?.(), []);
@@ -214,6 +270,7 @@ function Editor({
   } | null>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const cache = useQueryClient();
+  const selected = useSectionVersion(id);
   const version = useSettingsDraft(id, userId);
   const draft = useThemeInput(id, userId, theme);
   const { palette = theme.palette, file, remove = false } = draft.input ?? {};
@@ -248,7 +305,16 @@ function Editor({
     (draft.restored && !busy && !error
       ? "Восстановлены несохранённые изменения."
       : "");
-  const logo = file ? local : remove ? null : logoUrl(theme);
+  const privateLogo = useFileUrl(
+    selected ? (theme.logo_file_id ?? undefined) : undefined,
+  );
+  const logo = file
+    ? local
+    : remove
+      ? null
+      : selected
+        ? privateLogo
+        : logoUrl(theme);
   const dirty = !!draft.input;
   const { leave, cancel, dismiss } = useNavigationGuard(dirty, busy);
   const validColors = paletteSchema.safeParse(palette).success;
@@ -266,7 +332,12 @@ function Editor({
     if (busy || !action || !feedback.current) return;
     // The query can notify the editor one render after the local file clears.
     // Wait for the published logo and its controls to occupy their final space.
-    if (!error && cache.getQueryData(["course-theme", id]) !== theme) return;
+    if (
+      !selected &&
+      !error &&
+      cache.getQueryData(["course-theme", id]) !== theme
+    )
+      return;
     pendingAction.current = null;
     const active = document.activeElement;
     if (
@@ -281,7 +352,7 @@ function Editor({
     if (target !== feedback.current)
       target.scrollIntoView({ block: "nearest" });
     feedback.current.scrollIntoView({ block: "nearest" });
-  }, [busy, error, notice, cache, id, theme]);
+  }, [busy, error, notice, cache, id, theme, selected]);
   function clear() {
     version.clear();
     setError("");
@@ -321,8 +392,9 @@ function Editor({
       maxWidth: "480px",
       className:
         styles.reset + " p-[20px] hyphens-auto [overflow-wrap:anywhere]",
-      description:
-        "Ученики сразу увидят стандартные цвета без логотипа. Несохранённые изменения будут потеряны. Тема черновика останется прежней.",
+      description: selected
+        ? "В черновике останутся стандартные цвета без логотипа. Ученики увидят изменения после публикации."
+        : "Ученики сразу увидят стандартные цвета без логотипа. Несохранённые изменения будут потеряны. Тема черновика останется прежней.",
       buttons: (
         <div className="flex w-full flex-wrap justify-end gap-2">
           <Button
@@ -365,8 +437,9 @@ function Editor({
       // Uploading a file and publishing it are separate operations. Never
       // publish from a view the user left while the file was uploading.
       if (!saveButton.current?.isConnected) return;
-      if (toDraft) {
+      if (selected || toDraft) {
         const failure = await version.save((content) => {
+          if (reset) return { theme: null };
           const existing = content.theme;
           const colors = { ...preview };
           for (const key of keys) {
@@ -395,6 +468,7 @@ function Editor({
         if (!saveButton.current?.isConnected) return;
         setError("");
         setNotice(savedInDraft);
+        if (back && leave) router.push(leave.href);
         return;
       }
       const result = await save.mutateAsync(
@@ -493,7 +567,9 @@ function Editor({
             Логотип курса
           </Typography.Subtitle>
           <p className="text-[length:1rem] text-dark-gray">
-            Опубликованный логотип виден всем.
+            {selected
+              ? "Ученики увидят логотип после публикации."
+              : "Опубликованный логотип виден всем."}
           </p>
           <UploadFile
             ref={picker}
@@ -551,7 +627,7 @@ function Editor({
               disabled={writing || !valid || !dirty || version.ready}
               onClick={() => submit()}
             >
-              Сохранить оформление
+              {selected ? "Сохранить в черновик" : "Сохранить оформление"}
             </Button>
             <Button
               ref={resetButton}
@@ -593,7 +669,7 @@ function Editor({
               {notice === savedInDraft && (
                 <Link
                   className="block w-fit font-semibold text-primary-hover underline"
-                  href={"/catalog/courses/" + id + "?version=draft"}
+                  href={courseHref("/catalog/courses/" + id, params, "draft")}
                 >
                   Посмотреть черновик
                 </Link>

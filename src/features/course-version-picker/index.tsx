@@ -3,7 +3,12 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { GitBranch, Plus } from "lucide-react";
-import { isVersionLesson, versionHistory } from "@/src/entity/course-version";
+import {
+  courseVersion,
+  courseHref,
+  isVersionLesson,
+  versionHistory,
+} from "@/src/entity/course-version";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/enum/role-type.enum";
 import { allowNavigation } from "@/src/shared/hooks/navigation-guard";
@@ -43,9 +48,17 @@ function Picker({
   const params = useSearchParams();
   const pathname = usePathname() ?? root;
   const lesson = isVersionLesson(pathname, root);
-  const selected = pathname === root || lesson ? params?.get("version") : null;
+  const selected =
+    params?.get("version") === "new" ? "draft" : courseVersion(params);
   // Position-only keys cannot identify the same object in another snapshot.
-  const destination = lesson && !pathname.includes("/p") ? pathname : root;
+  const section =
+    pathname === root + "/settings" ||
+    pathname.startsWith(root + "/settings/") ||
+    pathname === root + "/announcements" ||
+    pathname === "/catalog/journal/" + course ||
+    pathname === "/catalog/bank/" + course;
+  const destination =
+    section || (lesson && !pathname.includes("/p")) ? pathname : root;
   const [open, setOpen] = useState(false);
   const archive = !!selected && /^\d+$/.test(selected);
   const history = useQuery({
@@ -129,7 +142,11 @@ function Picker({
             return;
           }
           navigate(
-            destination + (option.value ? "?version=" + option.value : ""),
+            courseHref(
+              option.value === "new" && section ? root : destination,
+              params,
+              option.value,
+            ),
           );
         }}
       />
@@ -137,11 +154,11 @@ function Picker({
         <PreparationDialog
           close={() => setPreparing(false)}
           openDraft={() => {
-            if (selected === "draft") {
+            if (selected === "draft" && !section) {
               document.getElementById("draft")?.focus();
               return;
             }
-            navigate(destination + "?version=draft");
+            navigate(courseHref(destination, params, "draft"));
           }}
         />
       )}

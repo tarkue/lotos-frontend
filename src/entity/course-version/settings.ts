@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import type { z } from "zod";
 import { api, getApiErrorMessage } from "@/src/shared/api";
+import { sectionQuery, useSectionVersion } from "./section";
 import { draftTheme, snapshot } from "./snapshot";
 
 type Draft = z.infer<typeof snapshot>;
@@ -11,7 +12,7 @@ type Content = Draft["content"];
 
 function matchesPatch(content: Content, changes: Record<string, unknown>) {
   return Object.entries(changes).every(([key, expected]) => {
-    if (key !== "theme") return content[key] === expected;
+    if (key !== "theme" || expected === null) return content[key] === expected;
     // CoursePalette uppercases HEX strings on the server.
     const theme = draftTheme.safeParse(expected);
     const actual = content.theme;
@@ -39,7 +40,9 @@ export function requiresCourseDraft(error: unknown) {
 }
 
 export function useSettingsDraft(course: number, user: number) {
-  const [draft, setDraft] = useState<Draft>();
+  const selected = useSectionVersion(course);
+  const [prepared, setDraft] = useState<Draft>();
+  const draft = selected ? selected.draft : prepared;
   const cache = useQueryClient();
   const url = "/courses/" + course + "/draft";
   const local = () => cache.getQueryData(["versions-input", user, course]);
@@ -65,6 +68,8 @@ export function useSettingsDraft(course: number, user: number) {
     }
   }
   async function save(patch: (content: Content) => Record<string, unknown>) {
+    if (selected && !draft)
+      return "Версия доступна только для чтения. Откройте актуальный черновик.";
     if (!draft || local()) return pending;
     try {
       const changes = patch(draft.content);
@@ -85,6 +90,15 @@ export function useSettingsDraft(course: number, user: number) {
         !matchesPatch(saved.data.content, changes)
       )
         return "Не удалось подтвердить сохранение черновика. Проверьте его содержимое перед повторной записью.";
+      if (selected) {
+        cache.setQueryData(
+          sectionQuery(user, course, "draft").queryKey,
+          (current) =>
+            current?.draft?.revision === draft.revision
+              ? { ...current, content: saved.data.content, draft: saved.data }
+              : current,
+        );
+      }
       void cache.invalidateQueries({
         queryKey: ["course-draft", user, course],
       });
@@ -104,5 +118,10 @@ export function useSettingsDraft(course: number, user: number) {
       setDraft(undefined);
     }
   }
-  return { ready: !!draft, prepare, save, clear: () => setDraft(undefined) };
+  return {
+    ready: !!prepared && !selected,
+    prepare,
+    save,
+    clear: () => setDraft(undefined),
+  };
 }

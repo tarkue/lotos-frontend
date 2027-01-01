@@ -85,7 +85,11 @@ for (const tab of ["Основные", "Оформление"]) {
           .click();
         expect((await write).postDataJSON().palette.accent).toBe(value);
       }
-      await expect(page).toHaveURL(/courses\/919\?version=draft$/);
+      await expect(page).toHaveURL(
+        "/catalog/courses/919/settings/" +
+          (about ? "about" : "theme") +
+          "?version=draft",
+      );
     },
   );
 }

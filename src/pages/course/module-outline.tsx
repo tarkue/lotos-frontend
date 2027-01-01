@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { courseHref } from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 
 import { ChevronDown } from "lucide-react";
@@ -11,6 +14,15 @@ import {
   type ReactNode,
 } from "react";
 import { revealLessonFocus } from "./lesson-body";
+
+export function CourseBackLink({
+  href,
+  version,
+  ...props
+}: React.ComponentProps<typeof Link> & { href: string; version?: string }) {
+  const params = useSearchParams();
+  return <Link {...props} href={courseHref(href, params, version)} />;
+}
 
 function lessonLink(event: MouseEvent<HTMLDivElement>) {
   if (

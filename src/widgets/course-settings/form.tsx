@@ -1,7 +1,7 @@
 "use client";
 import { useNavigationGuard } from "@/src/shared/hooks/navigation-guard";
 import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -9,6 +9,8 @@ import { useAuth } from "@/src/shared/api/context/auth-context";
 import { CourseProps } from "@/src/entity/course";
 import { isAxiosError } from "axios";
 import {
+  courseHref,
+  useSectionVersion,
   requiresCourseDraft,
   useSettingsDraft,
 } from "@/src/entity/course-version";
@@ -18,7 +20,10 @@ import { Button } from "@/src/shared/ui/button";
 import { Input } from "@/src/shared/ui/input";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
-import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
+import {
+  CoverUpload,
+  CoverPreview,
+} from "@/src/entity/files/ui/teacher-upload";
 import {
   createFormHook,
   createFormHookContexts,
@@ -43,11 +48,44 @@ type Props = CourseProps & { action?: React.FC<CourseProps> };
 
 export function CourseSettingsForm(props: Props) {
   const { user } = useAuth();
+  const selected = useSectionVersion(props.course.id);
   if (!user) return null;
+  if (selected && !selected.draft)
+    return (
+      <>
+        <p className="text-dark-gray">
+          {selected.version === "draft"
+            ? "Неполный черновик"
+            : "Архивная версия"}{" "}
+          · только для чтения
+        </p>
+        {selected.content.img_url && (
+          <CoverPreview url={selected.content.img_url} />
+        )}
+        <Typography.Title className="wrap-anywhere">
+          {selected.content.title}
+        </Typography.Title>
+        <p className="whitespace-pre-wrap wrap-anywhere">
+          {selected.content.description}
+        </p>
+        <p className="mt-3">Участники и заявки общие для всех версий.</p>
+      </>
+    );
+  const content = selected?.content;
   return (
     <SettingsEditor
-      key={user.id + ":" + props.course.id}
-      {...props}
+      key={[user.id, props.course.id, selected?.version].join(":")}
+      course={
+        content
+          ? {
+              id: props.course.id,
+              title: content.title,
+              description: content.description,
+              img_url: content.img_url,
+            }
+          : props.course
+      }
+      action={selected ? undefined : props.action}
       userId={user.id}
     />
   );
@@ -77,6 +115,7 @@ function SettingsEditor({
 }: Props & { userId: number }) {
   const Act = action;
   const router = useRouter();
+  const params = useSearchParams();
   const [saved, setSaved] = useState({
     title: course.title,
     description: course.description ?? "",
@@ -84,8 +123,14 @@ function SettingsEditor({
   });
   const cache = useQueryClient();
   const version = useSettingsDraft(course.id, userId);
+  const selected = useSectionVersion(course.id);
   const [warning, setWarning] = useState("");
-  const key = ["course-settings-input", userId, course.id];
+  const key = [
+    "course-settings-input",
+    userId,
+    course.id,
+    selected?.draft?.revision ?? "current",
+  ];
   // Browser history can unmount the form without a click. Keep the draft
   // in this login's query cache, never in the URL or persistent storage.
   const { data: draft } = useQuery<typeof saved | null>({
@@ -124,7 +169,7 @@ function SettingsEditor({
           }),
           ...(next.img_url !== saved.img_url && { img_url: next.img_url }),
         };
-        if (meta.toDraft) {
+        if (selected || meta.toDraft) {
           const failure = await version.save(() => changes);
           if (failure) {
             setWarning(failure);
@@ -163,11 +208,21 @@ function SettingsEditor({
         if (cache.getQueryData(key) === submitted)
           cache.setQueryData(key, null);
         if (!element.current?.isConnected) return;
+        if (selected) {
+          setSaved(next);
+          formApi.reset(next);
+          setWarning("");
+          toast({ title: "Черновик сохранён", variant: "success" });
+          if (meta.destination) router.push(meta.destination);
+          return;
+        }
         if (meta.toDraft) {
           formApi.reset(saved);
           setWarning("");
           toast({ title: "Черновик сохранён", variant: "success" });
-          router.push("/catalog/courses/" + course.id + "?version=draft");
+          router.push(
+            courseHref("/catalog/courses/" + course.id, params, "draft"),
+          );
           return;
         }
         setWarning("");
@@ -240,6 +295,12 @@ function SettingsEditor({
           if (!busy) await form.handleSubmit();
         }}
       >
+        {selected && (
+          <p className="text-dark-gray">
+            Изменения сохраняются в черновике. Участники и заявки общие для всех
+            версий.
+          </p>
+        )}
         <fieldset
           disabled={form.state.isSubmitting}
           className="flex min-w-0 flex-col gap-3 w-full"
@@ -298,9 +359,9 @@ function SettingsEditor({
             <form.Button
               disabled={busy || !dirty || !canSave || version.ready}
               type="submit"
-              className="w-fit @max-[8rem]:w-full @max-[8rem]:px-[12px]"
+              className="w-fit max-w-full h-auto min-h-11 whitespace-normal @max-[8rem]:w-full @max-[8rem]:px-[12px]"
             >
-              Изменить
+              {selected ? "Сохранить в черновик" : "Изменить"}
             </form.Button>
           </form.AppForm>
           {Act && <Act course={course} />}

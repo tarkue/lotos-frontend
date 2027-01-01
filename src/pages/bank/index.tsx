@@ -1,7 +1,7 @@
 "use client";
+import { useSectionVersion } from "@/src/entity/course-version";
 import { filterSchema } from "./schema";
-import { PublishedColors } from "@/src/features/course-theme";
-import { TeacherCourseSidebar } from "@/src/widgets/course";
+import { CourseSection, TeacherCourseSidebar } from "@/src/widgets/course";
 import { useState, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -31,6 +31,8 @@ import { Analytics } from "./analytics";
 const sections = { questions: "Вопросы", analytics: "Аналитика" };
 
 function Workspace({ course }: { course: number }) {
+  const version = useSectionVersion(course);
+  const archive = !!version && !version.draft;
   // Mount the report on first use and keep both tabs alive for comparison.
   const [tab, setTab] = useState<keyof typeof sections>();
   const active = tab ?? "questions";
@@ -104,8 +106,13 @@ function Workspace({ course }: { course: number }) {
   }
   return (
     <>
-      <PublishedColors id={course} />
       <TeacherCourseSidebar courseId={course} title={courseInfo.data?.title} />
+      {version && (
+        <p>
+          Банк вопросов общий для всех версий.{" "}
+          {archive && "Для генерации и сборки теста выберите черновик."}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto scroll-mt-24 text-2xl font-semibold tracking-tight max-md:[aside+div_&]:sr-only">
           Банк вопросов
@@ -116,6 +123,7 @@ function Workspace({ course }: { course: number }) {
               size="none"
               className="h-10 rounded-lg px-2 sm:px-3"
               variant="secondary"
+              disabled={archive}
               onClick={() => open("generate")}
             >
               Создать с ИИ
@@ -225,7 +233,10 @@ function Workspace({ course }: { course: number }) {
               hideLabel
               name="difficulty"
               value={inputs.difficulty}
-              options={[{ value: "", label: "Любая сложность" }, ...difficulties]}
+              options={[
+                { value: "", label: "Любая сложность" },
+                ...difficulties,
+              ]}
               onChange={(difficulty) => setInputs({ ...inputs, difficulty })}
             />
             <div className="flex flex-wrap gap-2">
@@ -371,7 +382,7 @@ function Workspace({ course }: { course: number }) {
             <Button
               size="none"
               className="h-10 rounded-lg px-2"
-              disabled={!selected.length}
+              disabled={archive || !selected.length}
               onClick={() => open("build")}
             >
               Собрать тест
@@ -396,7 +407,9 @@ function AuthorizedBank({ course, user }: { course: number; user: number }) {
   if (denied) return <Denied course={course} />;
   return (
     <BankContext.Provider value={{ user, course, deny }}>
-      <Workspace course={course} />
+      <CourseSection course={course}>
+        <Workspace course={course} />
+      </CourseSection>
     </BankContext.Provider>
   );
 }

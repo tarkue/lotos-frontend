@@ -1,8 +1,11 @@
+import { useSearchParams } from "next/navigation";
+import { courseHref, courseVersion } from "@/src/entity/course-version";
 import Link from "next/link";
 import { buttonVariants } from "@/src/shared/ui/button";
 import { panel, useJournal } from "./model";
 
 export function EmptyRoster() {
+  const params = useSearchParams();
   const { course } = useJournal();
   return (
     <div className={panel}>
@@ -13,7 +16,11 @@ export function EmptyRoster() {
         отмечать посещаемость и ставить оценки.
       </p>
       <Link
-        href={`/catalog/courses/${course}/settings/about`}
+        href={courseHref(
+          `/catalog/courses/${course}/settings/about`,
+          params,
+          courseVersion(params),
+        )}
         prefetch={false}
         className={buttonVariants({
           variant: "secondary",

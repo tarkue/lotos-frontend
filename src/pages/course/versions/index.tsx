@@ -2,7 +2,8 @@
 import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { courseHref } from "@/src/entity/course-version";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { courseLayout } from "../layout";
 import { Snapshot, VersionView } from "./snapshot";
 import { isAxiosError } from "axios";
@@ -107,6 +108,7 @@ function Workspace({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   const [target, setTarget] = useState<EditTarget>();
   const w = useWorkspace(user, course, creating);
   const { draft, content, initial, history, preview, conflict, latest, edit } =
@@ -124,11 +126,27 @@ function Workspace({
   useEffect(() => {
     // The create option opens the confirmation once. Reloading must not reopen it.
     if (destination || (creating && draft && !w.confirm)) {
-      router.replace((destination ?? pathname) + "?version=draft", {
-        scroll: false,
-      });
+      router.replace(
+        courseHref(
+          destination ?? pathname ?? "/catalog/courses/" + course,
+          params,
+          "draft",
+        ),
+        {
+          scroll: false,
+        },
+      );
     }
-  }, [creating, draft, w.confirm, pathname, router, destination]);
+  }, [
+    creating,
+    draft,
+    w.confirm,
+    pathname,
+    router,
+    destination,
+    params,
+    course,
+  ]);
   const saveSection = useRef<HTMLElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const needsSave = w.needsSave && !!draft && !!edit;

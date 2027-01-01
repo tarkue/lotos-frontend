@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import Link from "next/link";
 import type { Material } from "@/src/entity/material";
@@ -17,6 +18,7 @@ function LessonLink({
   version?: string;
   back?: boolean;
 }) {
+  const params = useSearchParams();
   const moduleId = target?.module_id ?? target?.module?.id;
   if (!target || target.is_locked || !moduleId) return null;
   return (
@@ -28,7 +30,8 @@ function LessonLink({
           : "hover:bg-primary-hover px-3",
       })}
       href={
-        lessonHref(courseId, moduleId, target.id, version) + "#lesson-heading"
+        lessonHref(courseId, moduleId, target.id, version, params) +
+        "#lesson-heading"
       }
     >
       {back && <Icon glyph="arrow-left" color="black" size="20" />}

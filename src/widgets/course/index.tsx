@@ -131,3 +131,5 @@ export {
   TeacherCourseActions,
   TeacherCourseSidebar,
 } from "./teacher-actions";
+
+export { CourseSection } from "./section";

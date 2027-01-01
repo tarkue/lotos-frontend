@@ -46,3 +46,11 @@ export function isVersionLesson(pathname: string | null, root: string) {
     /^(?:p?[1-9]\d*)(?:\/p?[1-9]\d*)?$/.test(pathname.slice(root.length + 1))
   );
 }
+
+export { courseHref, courseVersion } from "./navigation";
+export {
+  sectionQuery,
+  SectionContext,
+  useSectionVersion,
+  type SectionVersion,
+} from "./section";

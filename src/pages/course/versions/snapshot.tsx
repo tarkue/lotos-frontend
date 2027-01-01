@@ -4,9 +4,9 @@ import { isAxiosError } from "axios";
 import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Course, TeacherCourseSidebar } from "@/src/widgets/course";
 import { isMediaLesson, MaterialVideoViewer } from "@/src/entity/material";
+import { CourseBackLink } from "../module-outline";
 import { ModuleLayout } from "../module-layout";
 import { LessonView } from "../lesson-view";
-import Link from "next/link";
 import { contentSchema } from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
@@ -156,7 +156,9 @@ function key(item: { id?: number | null; position: number }) {
 function routeKey(value: string) {
   return value.startsWith("p") ? -Number(value.slice(1)) : Number(value);
 }
-export function VersionView(props: React.ComponentProps<typeof VersionContent>) {
+export function VersionView(
+  props: React.ComponentProps<typeof VersionContent>,
+) {
   return (
     <>
       <SnapshotColors theme={props.content.theme} />
@@ -239,12 +241,13 @@ function VersionContent({
       <>
         <TeacherCourseSidebar courseId={course} title={content.title} />
         <p role="status">В этой версии нет такого материала.</p>
-        <Link
+        <CourseBackLink
           className="text-primary-hover underline"
-          href={"/catalog/courses/" + course + "?version=" + version}
+          href={"/catalog/courses/" + course}
+          version={version}
         >
           Вернуться к курсу
-        </Link>
+        </CourseBackLink>
       </>
     );
   const mediaLesson = isMediaLesson(current);
