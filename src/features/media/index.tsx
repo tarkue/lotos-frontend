@@ -1,4 +1,5 @@
 "use client";
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Button } from "@/src/shared/ui/button";
@@ -186,12 +187,9 @@ function TaskDetails({
   const done = job?.status === "done";
   const silent = job?.result?.segment_count === 0;
   const fallback = !query.isPending && !state.denied && legacy && !done && (
-    <details className="py-3">
-      <summary className="cursor-pointer rounded-lg py-3 text-primary-hover focus-visible:outline-primary-hover">
-        Текст урока
-      </summary>
+    <Disclosure className="py-3" label="Текст урока">
       <p className="whitespace-pre-wrap">{legacy}</p>
-    </details>
+    </Disclosure>
   );
   const lost =
     !manage && job?.status === "failed" && job.error_code === "cache_missing";

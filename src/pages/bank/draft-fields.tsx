@@ -1,3 +1,4 @@
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { Input } from "@/src/shared/ui/input";
 import { answerTypes, QuestionInput, QuestionSelect } from "./question-fields";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
@@ -14,16 +15,13 @@ export function DraftFields({
 }) {
   return build ? (
     <>
-      <details>
-        <summary className="cursor-pointer py-2">
-          Выбрано вопросов · {selected.length}
-        </summary>
+      <Disclosure label={`Выбрано вопросов · ${selected.length}`}>
         <ol className="list-decimal pl-6">
           {selected.map((q) => (
             <li key={q.id}>{q.text}</li>
           ))}
         </ol>
-      </details>
+      </Disclosure>
       <Input label="Название теста" name="title" maxLength={255} required />
       <Input
         label="Проходной балл, %"

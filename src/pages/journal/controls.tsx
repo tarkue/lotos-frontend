@@ -1,3 +1,4 @@
+import { handleSelectEscape } from "@/src/shared/ui/select/escape";
 import { ZodError } from "zod";
 import { Button } from "@/src/shared/ui/button";
 import { NativeDialog, UnsavedChangesDialog } from "@/src/shared/ui/modal";
@@ -236,18 +237,7 @@ function Editor({
         ref={form}
         className="space-y-4"
         onChange={() => setDirty(true)}
-        onKeyDownCapture={(event) => {
-          // react-select consumes Escape even when its menu is closed.
-          if (
-            event.key === "Escape" &&
-            !event.nativeEvent.isComposing &&
-            event.target instanceof HTMLInputElement &&
-            event.target.matches('[role="combobox"][aria-expanded="false"]')
-          ) {
-            event.preventDefault();
-            cancel();
-          }
-        }}
+        onKeyDownCapture={(event) => handleSelectEscape(event, cancel)}
         onSubmit={(e) => {
           e.preventDefault();
           void save(new FormData(e.currentTarget));

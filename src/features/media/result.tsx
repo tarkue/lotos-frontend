@@ -1,3 +1,4 @@
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getApiErrorMessage } from "@/src/shared/api";
@@ -167,12 +168,9 @@ export function MediaResult({
             typeof result.data !== "string" &&
             "segments" in result.data &&
             legacy.trim() !== result.data.text?.trim() && (
-              <details>
-                <summary className="cursor-pointer rounded-lg py-3 text-primary-hover focus-visible:outline-primary-hover">
-                  Исходный текст урока
-                </summary>
+              <Disclosure label="Исходный текст урока">
                 <p className="whitespace-pre-wrap">{legacy}</p>
-              </details>
+              </Disclosure>
             )}
           <ResultBody data={result.data} playerId={playerId} />
         </div>

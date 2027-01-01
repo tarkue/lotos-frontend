@@ -23,7 +23,7 @@ function restoreLinkFocus(link: HTMLAnchorElement) {
       ?.querySelector<HTMLButtonElement>("button[aria-controls]")
       ?.focus();
   }
-  const menu = header.querySelector("summary");
+  const menu = header.querySelector<HTMLButtonElement>("[data-header-menu]");
   if (menu?.getClientRects().length) return menu.focus();
   Array.from(header.querySelectorAll("nav a"))
     .find(

@@ -1,3 +1,4 @@
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useLayoutEffect, useRef } from "react";
 import { SectionLink } from "./section-link";
 import { Plus } from "lucide-react";
@@ -48,15 +49,19 @@ export function Tests({
   review?: (index: number) => void;
 }) {
   return material.tests?.map((test, i) => (
-    <details key={i}>
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold hover:underline focus-visible:outline-primary-hover">
-        {test.title} ·{" "}
-        {test.status === "draft"
-          ? "Черновик теста"
-          : archived
-            ? "Опубликован"
-            : "Готов к публикации"}
-      </summary>
+    <Disclosure
+      key={i}
+      label={
+        <>
+          {test.title} ·{" "}
+          {test.status === "draft"
+            ? "Черновик теста"
+            : archived
+              ? "Опубликован"
+              : "Готов к публикации"}
+        </>
+      }
+    >
       <ol className="list-decimal pl-5">
         {test.questions.map((q, j) => (
           <li key={j}>
@@ -79,7 +84,7 @@ export function Tests({
           Тест проверен
         </Button>
       )}
-    </details>
+    </Disclosure>
   ));
 }
 function titleField(unit?: number, item?: number) {

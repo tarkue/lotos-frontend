@@ -19,7 +19,7 @@ test("организация, домен и роль для выбранного
   await expect(target).toHaveValue("42");
   await expect(create.getByLabel("Домен без")).toHaveValue("");
   await page.getByText("Добавить домен", { exact: true }).click();
-  const domain = page.locator("details").filter({ hasText: "Добавить домен" });
+  const domain = page.getByRole("form", { name: "Добавить домен" });
   await domain.getByLabel("Домен без").fill("school..test");
   await domain.getByRole("button").click();
   await expect(page.getByText(/Проверьте домен/)).toBeVisible();
@@ -34,7 +34,7 @@ test("организация, домен и роль для выбранного
   await page.getByLabel("ID пользователя").fill("57");
   await page.getByRole("radio", { name: "Преподаватель" }).press("Space");
   const request = page.waitForRequest("**/admin/tenants/42/members/57");
-  await page.getByRole("button", { name: "Назначить роль" }).click();
+  await page.getByRole("button", { name: "Назначить роль", exact: true }).click();
   expect((await request).method()).toBe("PUT");
   expect((await request).postDataJSON()).toEqual({ role: "teacher" });
   await expect(page.getByText(/57 · Преподаватель/)).toBeFocused();
@@ -201,8 +201,9 @@ test("пока идёт запись, цель заблокирована, от�
   await page.getByRole("button", { name: "Привязать домен" }).click();
   try {
     await expect(page.getByLabel("ID организации")).toBeDisabled();
-    const summary = page.getByText("Добавить домен", { exact: true });
-    await summary.click();
+    const summary = page.getByRole("button", { name: "Добавить домен", exact: true });
+    await expect(summary).toHaveAttribute("aria-disabled", "true");
+    await summary.press("Enter");
     await summary.press("Escape");
     await expect(
       page.getByRole("form", { name: "Добавить домен" }),
@@ -242,14 +243,14 @@ test("ID принимается только целиком, без округл
   const user = page.getByLabel("ID пользователя");
   await user.fill("1e2");
   await page.getByRole("radio", { name: "Ученик" }).press("Space");
-  await page.getByRole("button", { name: "Назначить роль" }).click();
+  await page.getByRole("button", { name: "Назначить роль", exact: true }).click();
   await expect(user).toHaveAttribute("aria-invalid", "true");
   await user.fill("404");
-  await page.getByRole("button", { name: "Назначить роль" }).click();
+  await page.getByRole("button", { name: "Назначить роль", exact: true }).click();
   await expect(user).toHaveAccessibleDescription(/Пользователь не найден/);
   await expect(user).toHaveValue("404");
   await user.fill("57");
-  await page.getByRole("button", { name: "Назначить роль" }).click();
+  await page.getByRole("button", { name: "Назначить роль", exact: true }).click();
   await expect(page.getByText(/57 · Ученик.*24/)).toBeVisible();
 });
 
@@ -288,7 +289,7 @@ test("ввод новой цели исключает запись в стару
   page,
 }) => {
   await page.goto("/api/organizations-qa");
-  const summary = page.getByText("Добавить домен", { exact: true });
+  const summary = page.getByRole("button", { name: "Добавить домен", exact: true });
   await summary.press("Enter");
   const form = page.getByRole("form", { name: "Добавить домен" });
   const domain = form.getByLabel("Домен без");
@@ -350,7 +351,7 @@ test("длинное название, период и формы помещаю
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
     const overflow = await page
-      .locator("main button, main input:not([type=hidden], [role=combobox]), main .text-field:has([role=combobox]), main summary")
+      .locator("main button, main input:not([type=hidden], [role=combobox]), main .text-field:has([role=combobox])")
       .evaluateAll((controls) =>
         controls
           .filter((node) => {
@@ -636,7 +637,7 @@ test("при увеличении текста действия админки �
   const issues = await page.locator("main").evaluate((main, width) => {
     return [
       ...main.querySelectorAll(
-        "button, input:not([type=radio], [type=hidden], [role=combobox]), .text-field:has([role=combobox]), summary, label, h1, h2",
+        "button, input:not([type=radio], [type=hidden], [role=combobox]), .text-field:has([role=combobox]), label, h1, h2",
       ),
     ]
       .filter((node) => {
@@ -1141,3 +1142,21 @@ for (const clickHeading of [false, true]) {
     },
   );
 }
+
+test("Escape сначала закрывает список тарифа, затем раздел с черновиком", async ({ page }) => {
+  await page.goto("/api/organizations-qa");
+  const toggle = page.getByRole("button", { name: "Тариф и срок подписки" });
+  await toggle.press("Enter");
+  const field = page.getByRole("combobox", { name: "Тариф" });
+  await chooseOption(field, "Pro");
+  await field.press("ArrowDown");
+  await expect(field).toHaveAttribute("aria-expanded", "true");
+  await field.press("Escape");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("aria-expanded", "false");
+  await field.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.press("Space");
+  await expect(page.locator('input[name="plan"]')).toHaveValue("Pro");
+});

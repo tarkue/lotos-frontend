@@ -113,9 +113,9 @@ export function Create({
 const memberTitle = "Назначить роль участнику";
 type RoleTarget = {
   memberId: string;
-  detailsRef: React.Ref<HTMLDetailsElement>;
+  openRef: React.Ref<() => void>;
 };
-function Member({ id, memberId, detailsRef }: { id: number } & RoleTarget) {
+function Member({ id, memberId, openRef }: { id: number } & RoleTarget) {
   const { client, drafts, record } = useEditing();
   const prefix = useId();
   const [role, setRole] = useState<MemberRole | undefined>(() => {
@@ -124,7 +124,7 @@ function Member({ id, memberId, detailsRef }: { id: number } & RoleTarget) {
   });
   return (
     <Disclosure
-      detailsRef={detailsRef}
+      openRef={openRef}
       operation="member"
       title={memberTitle}
       icon={UserRound}
@@ -222,7 +222,7 @@ function timestamp(value: string, original: string | null) {
 export function Actions({
   planVersion,
   memberId,
-  detailsRef,
+  openRef,
   value: s,
   onSave,
 }: {
@@ -236,7 +236,7 @@ export function Actions({
   const planTitle = "Тариф и срок подписки";
   return (
     <>
-      <Member id={id} memberId={memberId} detailsRef={detailsRef} />
+      <Member id={id} memberId={memberId} openRef={openRef} />
       <Disclosure operation="domain" title={domainTitle} icon={Globe}>
         <Action
           operation="domain"

@@ -61,6 +61,13 @@ test("выбор и сборка с проверкой ревизии", async ({
   await page.goto(url);
   await page.getByRole("checkbox").first().press("Space");
   await page.getByRole("button", { name: /Собрать тест/ }).click();
+  const selected = page.getByRole("button", { name: /Выбрано вопросов · 1/ });
+  await selected.press("Space");
+  await expect(selected).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("dialog").getByRole("list")).toBeVisible();
+  await selected.press("Enter");
+  await expect(selected).toHaveAttribute("aria-expanded", "false");
+  await expect(selected).toBeFocused();
   await page.getByLabel("Название теста").fill("Контрольная");
   const send = page.getByRole("button", { name: "Добавить в черновик" });
   await page.route(
@@ -856,6 +863,9 @@ test("общие поля банка, клавиатура и закрытие �
   const close = modal.getByRole("button", { name: "Закрыть", exact: true });
   for (const action of ["Изменить", "Создать с ИИ", "Новый вопрос"]) {
     await page.getByRole("button", { name: action, exact: true }).first().click();
+    await expect(close).toHaveCSS("width", "44px");
+    await expect(close).toHaveCSS("height", "44px");
+    await expect(close.locator("i")).toHaveCSS("width", "24px");
     const editing = action === "Изменить";
     await expect(category).toHaveValue(editing ? "География" : "");
     await expect(category).toHaveCSS("font-size", "16px");
@@ -893,6 +903,7 @@ test("общие поля банка, клавиатура и закрытие �
     await expect(category).toBeFocused();
     await category.press("Tab");
     await expect(difficulty).toBeFocused();
+    await expect(selectBox).not.toHaveCSS("box-shadow", "none");
     await difficulty.press("ArrowDown");
     await expect(difficulty).toHaveAttribute("aria-expanded", "true");
     await difficulty.press("Escape");

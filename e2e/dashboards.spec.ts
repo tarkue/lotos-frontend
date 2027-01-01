@@ -172,7 +172,7 @@ for (const width of [320, 390, 768, 1024, 1159, 1160, 1440])
         await profile.evaluate((el) => el.getBoundingClientRect().right),
       ).toBeLessThanOrEqual(width);
       if (width < 1160)
-        await page.locator('summary[aria-label="Меню"]').press("Enter");
+        await page.locator('button[aria-label="Меню"]').press("Enter");
       await page.getByRole("link", { name: "Аналитика" }).click();
       await expect(page.getByText("Использование ИИ")).toBeVisible();
       expect(

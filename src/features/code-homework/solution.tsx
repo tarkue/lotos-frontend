@@ -1,5 +1,6 @@
 "use client";
 
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import {
   canAnswerHomework,
   CodeEditor,
@@ -129,10 +130,9 @@ export function CodeSolution({
         </p>
       )}
       {submitted && draft !== undefined && shownSource !== source && (
-        <details>
-          <summary>Ваш неотправленный вариант</summary>
+        <Disclosure label="Ваш неотправленный вариант">
           <pre className="whitespace-pre-wrap break-all">{source}</pre>
-        </details>
+        </Disclosure>
       )}
       {shownResults && (
         <CodeResults examples={config.public} results={shownResults} />

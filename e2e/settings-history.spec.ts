@@ -104,7 +104,7 @@ test("Черновики разных курсов не смешиваются �
   await title(page).fill(draftTitle);
   await page.goBack();
   await expect(color(page)).toBeVisible();
-  if (isMobile) await page.locator("header summary").click();
+  if (isMobile) await page.getByRole("button", { name: "Меню", exact: true }).click();
   await page.getByRole("link", { name: "Мои курсы", exact: true }).click();
   await page.getByRole("link", { name: /Рисунок и перспектива/ }).click();
   await expect(page).toHaveURL(/courses\/920$/);

@@ -1,3 +1,4 @@
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { replaceEqualDeep } from "@tanstack/react-query";
 import type { Content } from "./model";
 import { Preview } from "./editor";
@@ -94,12 +95,9 @@ export function Changes({
           ? "Загрузка черновика не изменит опубликованный курс."
           : "Восстановление также затрагивает файлы, оформление и настройки."}
       </p>
-      <details>
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-hover hover:underline">
-          Посмотреть содержимое
-        </summary>
+      <Disclosure label="Посмотреть содержимое">
         <Preview content={other} />
-      </details>
+      </Disclosure>
     </div>
   );
 }

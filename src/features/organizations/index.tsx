@@ -1,4 +1,5 @@
 "use client";
+import { flushSync } from "react-dom";
 import { useId, useRef, useState } from "react";
 import {
   useConfirmedActions,
@@ -81,7 +82,7 @@ export function OrganizationPanel({
   const [planVersion, setPlanVersion] = useState(0);
   const [updatingPlan, setUpdatingPlan] = useState(false);
   const busy = !!sessionDrafts.pending || updatingPlan;
-  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const openRef = useRef<() => void>(null);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const search = useRef<HTMLFormElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -183,12 +184,10 @@ export function OrganizationPanel({
     node.scrollIntoView({ block: "nearest" });
   }
   function openRole() {
+    flushSync(() => openRef.current?.());
     const field = document.getElementById(memberId);
-    const details = detailsRef.current;
-    if (!details) return;
-    details.open = true;
     field?.focus();
-    details.scrollIntoView({ block: "nearest" });
+    field?.closest("[data-disclosure]")?.scrollIntoView({ block: "nearest" });
   }
   const home = target && (
     <Button
@@ -464,7 +463,7 @@ export function OrganizationPanel({
                 >
                   <Actions
                     planVersion={planVersion}
-                    detailsRef={detailsRef}
+                    openRef={openRef}
                     memberId={memberId}
                     value={value}
                     onSave={(saved) => {

@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -13,7 +14,8 @@ import type {
   useOrganizationSession,
   ConfirmedActions,
 } from "./session";
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import { Disclosure as Panel } from "@/src/shared/ui/disclosure";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "@/src/shared/ui/button";
 import type { organizationApi } from "./api";
 import styles from "./organizations.module.css";
@@ -107,7 +109,7 @@ export function Action({
     const form = formRef.current;
     if (!awaitingResult || !form) return;
     // Клик по тексту вне формы и блокировка кнопки оба оставляют фокус на body.
-    const section = form.closest("details") ?? form;
+    const section = form.closest("[data-disclosure]") ?? form;
     const trackDeparture = (event: Event) => {
       if (event.target instanceof Node && !section.contains(event.target))
         leftSection.current = true;
@@ -229,7 +231,7 @@ export function Action({
 }
 
 export function Disclosure({
-  detailsRef,
+  openRef,
   operation,
   title,
   icon: Icon,
@@ -237,39 +239,28 @@ export function Disclosure({
 }: {
   title: string;
   icon: LucideIcon;
-  detailsRef?: React.Ref<HTMLDetailsElement>;
+  openRef?: React.Ref<() => void>;
   operation: Operation;
   children: ReactNode;
 }) {
   const { busy, drafts } = useEditing();
-  const [restored] = useState(() => !!drafts[operation]);
+  const [open, setOpen] = useState(() => !!drafts[operation]);
+  useImperativeHandle(openRef, () => () => setOpen(true), []);
   return (
-    <details
-      ref={detailsRef}
-      open={restored}
-      className="group min-w-0"
-      onKeyDown={(event) => {
-        if (busy || event.key !== "Escape" || event.defaultPrevented) return;
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }}
+    <Panel
+      open={open}
+      onOpenChange={setOpen}
+      disabled={busy}
+      closeOnEscape
+      triggerClassName="min-h-16 gap-3 py-3 text-black hover:text-primary-hover"
+      label={
+        <>
+          <Icon aria-hidden size={20} className="shrink-0 text-dark-gray" />
+          {title}
+        </>
+      }
     >
-      <summary
-        aria-disabled={busy}
-        onClick={(event) => {
-          if (busy) event.preventDefault();
-        }}
-        className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-lg py-3 font-semibold hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-primary-hover [&::-webkit-details-marker]:hidden"
-      >
-        <Icon aria-hidden size={20} className="shrink-0 text-dark-gray" />
-        {title}
-        <ChevronDown
-          aria-hidden
-          size={20}
-          className="ml-auto shrink-0 group-open:rotate-180"
-        />
-      </summary>
       <div className="pb-5 sm:pl-8">{children}</div>
-    </details>
+    </Panel>
   );
 }

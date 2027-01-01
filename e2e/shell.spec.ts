@@ -16,7 +16,11 @@ for (const role of [1, 2, 3]) {
     for (const width of [320, 390, 768, 984, 985, 1024, 1159, 1160, 1440]) {
       await page.setViewportSize({ width, height: 640 });
       await expect(toggle).toBeVisible({ visible: width < 1160 });
-      if (width < 1160) await toggle.press("Enter");
+      if (width < 1160) {
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await toggle.press("Enter");
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      }
       const nav = header.getByRole("navigation", { name: "Основное меню" });
       await expect(
         nav.getByRole("link", { name: "Каталог курсов" }),

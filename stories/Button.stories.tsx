@@ -41,3 +41,14 @@ export const Muted: Story = {
   name: "Серая подложка",
   args: { children: "Не сохранять", variant: "muted" },
 };
+
+export const Plain: Story = {
+  name: "Встроенная в карточку",
+  args: {
+    type: "button",
+    variant: "plain",
+    size: "none",
+    className: "min-h-11 text-left text-primary-hover",
+    children: "Открыть материал курса",
+  },
+};

@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { RoleType } from "@/src/shared/api/exports";
 import { cn } from "@/src/shared/libs/utils";
-import { buttonVariants } from "@/src/shared/ui/button";
+import { Button, buttonVariants } from "@/src/shared/ui/button";
 import { RoleLinksMap } from "./models";
 
 export function HeaderNavigation({
@@ -15,11 +15,15 @@ export function HeaderNavigation({
   role?: RoleType;
 }) {
   const desktopNav = useRef<HTMLElement>(null);
-  const menu = useRef<HTMLDetailsElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const open = menuPath === pathname;
   useEffect(() => {
     const desktop = new ResizeObserver(() => {
-      if (desktopNav.current?.getClientRects().length && menu.current)
-        menu.current.open = false;
+      if (desktopNav.current?.getClientRects().length)
+        setMenuPath(null);
     });
     const close = (event: Event) => {
       if (
@@ -28,7 +32,7 @@ export function HeaderNavigation({
           event.target instanceof Node ? event.target : null,
         )
       )
-        menu.current.open = false;
+        setMenuPath(null);
     };
     if (desktopNav.current) desktop.observe(desktopNav.current);
     document.addEventListener("pointerdown", close);
@@ -74,7 +78,7 @@ export function HeaderNavigation({
             links.find((link) => link.getAttribute("href") === href) ?? links[0]
           )?.focus();
         } else if (nav?.contains(event.target))
-          menu.current?.querySelector("summary")?.focus();
+          trigger.current?.focus();
       }}
     >
       {/* At 16px, 68rem leaves room at 1160px for two 24px insets and a scrollbar.
@@ -86,40 +90,51 @@ export function HeaderNavigation({
       >
         {links}
       </nav>
-      <details
+      <div
         ref={menu}
         key={pathname}
         className="min-[1160px]:@min-[68rem]/header:hidden"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget))
-            e.currentTarget.open = false;
+            setMenuPath(null);
         }}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.currentTarget.open = false;
-            e.currentTarget.querySelector("summary")?.focus();
+          if (open && e.key === "Escape") {
+            e.preventDefault();
+            setMenuPath(null);
+            trigger.current?.focus();
           }
         }}
       >
-        <summary
+        <Button
+          ref={trigger}
+          type="button"
+          variant="ghost"
+          size="none"
+          data-header-menu=""
           aria-label="Меню"
-          className="grid size-(--header-icon-size) cursor-pointer list-none place-items-center rounded-lg focus-visible:outline-primary-hover"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setMenuPath(open ? null : pathname)}
+          className="size-(--header-icon-size) rounded-lg hover:bg-base-sunken"
         >
           <Menu aria-hidden />
-        </summary>
+        </Button>
         <nav
+          id={id}
+          hidden={!open}
           aria-label="Основное меню"
           onClick={(e) => {
-            if ((e.target as Element).closest("a") && menu.current) {
-              menu.current.open = false;
-              menu.current.querySelector("summary")?.focus();
+            if (e.target instanceof Element && e.target.closest("a")) {
+              setMenuPath(null);
+              trigger.current?.focus();
             }
           }}
-          className="fixed right-[12px] w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2 [&>a]:shrink-0 [&>a]:whitespace-normal [&>a]:wrap-anywhere"
+          className="[&[hidden]]:hidden fixed right-[12px] w-[min(20rem,100vw-24px)] top-(--header-height) rounded-xl shadow-md max-h-[calc(100dvh-var(--header-height)-12px)] overflow-y-auto border border-base-border flex flex-col gap-1 bg-white p-2 [&>a]:shrink-0 [&>a]:whitespace-normal [&>a]:wrap-anywhere"
         >
           {links}
         </nav>
-      </details>
+      </div>
     </div>
   );
 }

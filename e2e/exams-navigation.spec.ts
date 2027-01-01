@@ -358,11 +358,11 @@ test("Семь ширин — шапка, длинные данные, попы�
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.locator("header summary[aria-label=Меню]")).toHaveCount(
+      await expect(page.locator("header button[aria-label=Меню]")).toHaveCount(
         1,
       );
       expect(
-        await page.locator("header summary[aria-label=Меню]").isVisible(),
+        await page.locator("header button[aria-label=Меню]").isVisible(),
       ).toBe(width < 1160);
       if (width <= 390) {
         const controls = await page

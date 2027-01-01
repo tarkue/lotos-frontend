@@ -1,4 +1,5 @@
 "use client";
+import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -234,15 +235,15 @@ function Workspace({
               </section>
             )}
             {w.copy && (
-              <details className={panel + " col-span-full"}>
-                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary-hover hover:underline">
-                  Мои правки до замены
-                </summary>
+              <Disclosure
+                className={panel + " col-span-full"}
+                label="Мои правки до замены"
+              >
                 <p className="text-base text-dark-gray">
                   Копия доступна до ухода со страницы.
                 </p>
                 <Preview content={w.copy} />
-              </details>
+              </Disclosure>
             )}
             {preview && (
               <section
@@ -361,13 +362,11 @@ function Workspace({
                   </p>
                 )}
               </section>
-              <details
-                className="min-w-0"
-                onToggle={(event) => w.setHistoryOpen(event.currentTarget.open)}
+              <Disclosure
+                label="Сравнить с публикацией"
+                open={w.historyOpen}
+                onOpenChange={w.setHistoryOpen}
               >
-                <summary className="cursor-pointer py-1 font-semibold text-primary-hover">
-                  Сравнить с публикацией
-                </summary>
                 {w.historyOpen && (
                   <History
                     versions={history.data}
@@ -381,7 +380,7 @@ function Workspace({
                     selected={preview?.version.id}
                   />
                 )}
-              </details>
+              </Disclosure>
               <div className="grid min-w-0 gap-4">
                 <Editor
                   original={draft.content}
