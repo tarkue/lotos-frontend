@@ -28,7 +28,7 @@ const meta = {
     if (editing)
       return (
         <div className="grid max-w-xl gap-4 rounded-2xl bg-white p-4">
-          <Editor item={args.item} />
+          <Editor item={args.item} disabled={false} onEdit={() => {}} />
           <Button variant="secondary" onClick={() => edit(false)}>
             Отмена
           </Button>

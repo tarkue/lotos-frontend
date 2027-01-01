@@ -18,7 +18,6 @@
   --color-primary-pressed: #1e4391;
   --color-primary-subtitle: #eff6ff;
 
-  --color-base: #ffffff;
   --color-base-raised: #f7f7f7;
   --color-base-sunken: #f0f0f0;
   --color-base-border: #d1d1d1;
@@ -39,7 +38,9 @@
   --color-danger-pressed: #951818;
 }
 
+/* Keep the surface outside @theme so text-base resolves only to font size. */
 :root {
+  --color-base: #ffffff;
   --media-box-border-radius: 16px;
   --media-font-family: var(--ui-font);
   --media-control-background: rgba(0, 0, 0, 0);
@@ -52,6 +53,10 @@
   /* Three touch targets share the narrow header with the 105px logo. */
   --header-icon-size: clamp(44px, 2.75rem, 56px);
   --footer-height-and-padding: 151px;
+}
+
+@utility bg-base {
+  background-color: var(--color-base);
 }
 
 @utility font-ui {

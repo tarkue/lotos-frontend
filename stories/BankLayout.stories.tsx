@@ -48,6 +48,8 @@ function Layout({ mode }: { mode: "rows" | "generate" | "build" }) {
     return (
       <form className="mx-auto grid max-w-xl gap-4 rounded-2xl bg-white p-5 text-black">
         <DraftFields
+          disabled={false}
+          onEdit={() => {}}
           build={mode === "build"}
           selected={rows.filter((item) => picked.includes(item.id))}
         />
@@ -62,7 +64,7 @@ function Layout({ mode }: { mode: "rows" | "generate" | "build" }) {
           const checked = picked.includes(item.id);
           return editing === item.id ? (
             <div key={item.id} className="grid gap-4 bg-white p-4">
-              <Editor item={item} />
+              <Editor item={item} disabled={false} onEdit={() => {}} />
               <Button variant="secondary" onClick={() => setEditing(undefined)}>
                 Отмена
               </Button>
