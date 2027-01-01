@@ -1,7 +1,11 @@
 "use client";
 import { useSectionVersion } from "@/src/entity/course-version";
 import { filterSchema } from "./schema";
-import { CourseSection, TeacherCourseSidebar } from "@/src/widgets/course";
+import {
+  CourseSection,
+  TeacherCourseSidebar,
+  useCourseReturnHref,
+} from "@/src/widgets/course";
 import { useState, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -414,11 +418,12 @@ function AuthorizedBank({ course, user }: { course: number; user: number }) {
   );
 }
 function Denied({ course }: { course: number }) {
+  const href = useCourseReturnHref(course);
   return (
     <>
       <h1 role="alert">Нет доступа к банку вопросов</h1>
       <Link
-        href={"/catalog/courses/" + course}
+        href={href}
         prefetch={false}
         className="flex min-h-11 items-center self-start text-primary hover:underline"
       >

@@ -132,4 +132,4 @@ export {
   TeacherCourseSidebar,
 } from "./teacher-actions";
 
-export { CourseSection } from "./section";
+export { CourseSection, useCourseReturnHref } from "./section";

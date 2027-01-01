@@ -238,3 +238,27 @@ test("Ученик не запрашивает снимок и не перено
   ).toHaveCount(0);
   expect(reads).toEqual([]);
 });
+
+test("При отказе в доступе к общему разделу возврат сохраняет версию преподавателя", async ({
+  page,
+}) => {
+  await mockSession(page, 2, "versions-demo");
+  const query = "?teachers_q=abc&version=15";
+  const back = page.getByRole("link", { name: /К курсу/ });
+  for (const [section, endpoint] of [
+    ["journal", "journal/sessions"],
+    ["bank", "question-bank"],
+  ]) {
+    await page.route("**/api/courses/820/" + endpoint + "**", (route) =>
+      route.fulfill({ status: 403, json: { detail: "Запрещено" } }),
+    );
+    await page.goto("/catalog/" + section + "/820" + query);
+    await expect(back).toHaveAttribute("href", root + query);
+    await back.click();
+    await expect(page).toHaveURL(root + query);
+    await expect(page.getByText("Версия 2", { exact: true })).toBeVisible();
+  }
+  await mockSession(page, 1);
+  await page.goto("/catalog/journal/820" + query);
+  await expect(back).toHaveAttribute("href", root);
+});

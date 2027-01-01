@@ -16,6 +16,16 @@ import { PublishedColors, SnapshotColors } from "@/src/features/course-theme";
 
 type Props = { course: number; children: React.ReactNode; editor?: boolean };
 
+// A section may deny access after the selected snapshot has loaded.
+export function useCourseReturnHref(course: number) {
+  const params = useSearchParams();
+  const { user, role } = useAuth();
+  const root = "/catalog/courses/" + course;
+  if (!user || (role !== RoleType.ADMIN && role !== RoleType.TEACHER))
+    return root;
+  return courseHref(root, params, courseVersion(params));
+}
+
 export function CourseSection({ course, children, editor }: Props) {
   const params = useSearchParams();
   const pathname = usePathname();

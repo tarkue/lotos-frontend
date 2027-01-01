@@ -1,7 +1,11 @@
 "use client";
 import { useSectionVersion } from "@/src/entity/course-version";
 import { NativeDialog } from "@/src/shared/ui/modal";
-import { CourseSection, TeacherCourseSidebar } from "@/src/widgets/course";
+import {
+  CourseSection,
+  TeacherCourseSidebar,
+  useCourseReturnHref,
+} from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { Download } from "lucide-react";
@@ -141,10 +145,11 @@ function History({ page, go }: { page: number; go: (page: number) => void }) {
   );
 }
 function CourseLink({ course, title }: { course: number; title?: string }) {
+  const href = useCourseReturnHref(course);
   return (
     <Link
       className="inline-flex min-h-11 items-center text-primary-hover hover:underline self-start max-w-full [overflow-wrap:anywhere]"
-      href={"/catalog/courses/" + course}
+      href={href}
       prefetch={false}
     >
       ← К курсу {title || "№" + course}
