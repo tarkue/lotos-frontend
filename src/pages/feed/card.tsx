@@ -14,9 +14,9 @@ export function PostCard({
   return (
     <article
       aria-labelledby={"title-" + post.id}
-      className="rounded-2xl bg-white p-4 sm:p-6 [overflow-wrap:anywhere]"
+      className="rounded-2xl bg-white p-4 text-black [overflow-wrap:anywhere]"
     >
-      <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between text-sm/5 text-dark-gray">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between text-base/6 text-dark-gray">
         <span className="rounded-lg bg-base-raised px-2 py-1 font-semibold">
           {post.audience === "global"
             ? "Общее"
@@ -29,13 +29,16 @@ export function PostCard({
           })}
         </time>
       </div>
-      <h2 id={"title-" + post.id} className="mt-4 text-lg/6 font-semibold">
+      <h2
+        id={"title-" + post.id}
+        className="mt-2 text-lg/6 text-black font-semibold"
+      >
         {post.title}
       </h2>
       <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-black leading-6">
         {post.body}
       </p>
-      <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-base-border pt-3 text-sm/5 text-dark-gray">
+      <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-base-border pt-3 text-base/6 text-dark-gray">
         <span>{post.author_name?.trim() || "Автор не указан"}</span>
         {onAction && (
           <div className="flex flex-wrap gap-1">

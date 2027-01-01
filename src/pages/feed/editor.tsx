@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
@@ -6,11 +7,17 @@ import { Input } from "@/src/shared/ui/input";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { UnsavedChangesDialog } from "@/src/shared/ui/modal";
 import { RoleType } from "@/src/shared/api/exports";
-import type { FeedSource, Course, Post } from "./api";
+import type { FeedSource, Course, Post, Target } from "./api";
 import { type Action, canManagePost } from "./model";
 import { CoursePicker } from "./course-picker";
 
+const contentSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+  body: z.string().trim().min(1).max(20000),
+});
+
 export function Editor({
+  scope,
   source,
   action,
   courses,
@@ -19,6 +26,7 @@ export function Editor({
   onClose,
   onSuccess,
 }: {
+  scope?: Target;
   source: FeedSource;
   action: Action;
   courses: Course[];
@@ -31,9 +39,11 @@ export function Editor({
   const errorMessage = useRef<HTMLParagraphElement>(null);
   const post = action.mode === "create" ? undefined : action.post;
   const admin = role === RoleType.ADMIN;
-  const revoked = post
-    ? !canManagePost(role, post, courses)
-    : !admin && !courses.length;
+  const revoked = scope
+    ? false
+    : post
+      ? !canManagePost(role, post, courses)
+      : !admin && !courses.length;
   const removing = action.mode === "delete";
   const [title, setTitle] = useState(post?.title ?? "");
   const [body, setBody] = useState(post?.body ?? "");
@@ -50,7 +60,8 @@ export function Editor({
     target === "global"
       ? admin
       : courses.some((course) => String(course.id) === target);
-  const valid = !!(content.title && content.body && (post || available));
+  const valid =
+    contentSchema.safeParse(content).success && !!(scope || post || available);
   const save = useMutation({
     mutationFn: async () => {
       if (action.mode === "delete") {
@@ -61,6 +72,7 @@ export function Editor({
         await source.edit(action.post.id, content);
         return;
       }
+      if (scope) return source.create({ ...content, ...scope });
       return source.create(
         target === "global"
           ? { ...content, audience: "global" }
@@ -98,7 +110,7 @@ export function Editor({
         ref={dialog}
         closedby="none"
         aria-label={heading}
-        className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-white p-4 shadow-xl backdrop:bg-black/35 sm:p-6"
+        className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-white text-black p-4 shadow-xl backdrop:bg-black/35 sm:p-6"
         onKeyDown={(event) => {
           // Repeated native Escape can force-close a dialog without a cancellable event.
           if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
@@ -124,11 +136,18 @@ export function Editor({
           }}
         >
           <h2 className="mb-5 text-xl font-semibold">{heading}</h2>
+          {scope && !post && (
+            <p className="mb-4 text-dark-gray">
+              {scope.audience === "course"
+                ? "Получатели — участники курса"
+                : "Получатели — все пользователи платформы"}
+            </p>
+          )}
           {post && (
-            <p className="mb-4 text-sm/5 text-dark-gray [overflow-wrap:anywhere]">
+            <p className="mb-4 text-base/6 text-dark-gray [overflow-wrap:anywhere]">
               Кому показано:{" "}
               {post.audience === "global"
-                ? "Всем в организации"
+                ? "Всем пользователям платформы"
                 : (courses.find((course) => course.id === post.course_id)
                     ?.title ?? "Курс №" + post.course_id)}
             </p>
@@ -139,7 +158,7 @@ export function Editor({
             </p>
           ) : (
             <fieldset className="grid min-w-0 gap-4" disabled={save.isPending}>
-              {!post && (
+              {!post && !scope && (
                 <CoursePicker
                   disabled={save.isPending}
                   courses={courses}

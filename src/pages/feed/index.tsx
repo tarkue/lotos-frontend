@@ -9,7 +9,13 @@ import { Button } from "@/src/shared/ui/button";
 import { Container } from "@/src/shared/ui/container";
 import { Input } from "@/src/shared/ui/input";
 import Pagination from "@/src/shared/ui/pagination";
-import { postsClient, type FeedSource, type Post, type Filters } from "./api";
+import {
+  postsClient,
+  type FeedSource,
+  type Post,
+  type Filters,
+  type Target,
+} from "./api";
 import { PostCard } from "./card";
 import { type Action, canManagePost, matchesAudience } from "./model";
 import { Editor } from "./editor";
@@ -35,8 +41,29 @@ export function FeedPage() {
       </main>
     );
   const key = user.id + "-" + role;
-  return <Feed key={key} historyKey={key} userId={user.id} role={role} />;
+  return (
+    <Feed readOnly key={key} historyKey={key} userId={user.id} role={role} />
+  );
 }
+export function Announcements({ courseId }: { courseId?: number }) {
+  const { user, role, isLoading } = useAuth();
+  if (isLoading) return <p role="status">Загрузка…</p>;
+  if (!user || !role || (courseId === undefined && role !== RoleType.ADMIN))
+    return null;
+  const scope: Target =
+    courseId === undefined
+      ? { audience: "global" }
+      : { audience: "course", course_id: courseId };
+  return (
+    <Feed
+      key={user.id + "-" + role + "-" + (courseId ?? "global")}
+      userId={user.id}
+      role={role}
+      scope={scope}
+    />
+  );
+}
+
 const choices = [
   [undefined, "Все"],
   ["global", "Общие"],
@@ -48,18 +75,22 @@ export function Feed({
   role,
   source = postsClient,
   historyKey,
+  scope,
+  readOnly = false,
 }: {
   userId: number;
   role: RoleType;
   source?: FeedSource;
   historyKey?: string;
+  scope?: Target;
+  readOnly?: boolean;
 }) {
   // Store applied filters on this history entry, scoped to the signed-in role.
   const [filters, setFilters] = useState<Filters>(() => {
     const saved = typeof window !== "undefined" && window.history.state?.feed;
     return historyKey && saved?.key === historyKey
       ? saved.filters
-      : { page: 1 };
+      : { page: 1, ...scope };
   });
   const [search, setSearch] = useState(filters.q ?? "");
   useEffect(() => {
@@ -78,6 +109,7 @@ export function Feed({
   const admin = role === RoleType.ADMIN;
   const teacher = role === RoleType.TEACHER;
   const courses = useQuery({
+    enabled: !scope,
     queryKey: ["feed-courses", userId, role],
     queryFn: ({ signal }) => source.courses(role, signal),
     retry: false,
@@ -90,6 +122,7 @@ export function Feed({
   });
   // A refresh can remove the selected course or the last page.
   if (
+    !scope &&
     courses.isSuccess &&
     filters.course_id &&
     !items.some((course) => course.id === filters.course_id)
@@ -99,14 +132,18 @@ export function Feed({
     setFilters({ ...filters, page: Math.max(1, feed.data.total_pages) });
   }
   const query = search.trim() || undefined;
-  const filtered = !!(filters.audience || filters.q);
+  const filtered = !!((!scope && filters.audience) || filters.q);
+  const canPublish =
+    !readOnly &&
+    (admin ||
+      (teacher && (scope ? scope.audience === "course" : items.length > 0)));
   function change(next: Filters) {
     setNotice("");
     setFilters(next);
   }
   function reset() {
     setSearch("");
-    change({ page: 1 });
+    change({ page: 1, ...scope });
     allButton.current?.focus();
   }
   function openEditor(next: Action, button: HTMLButtonElement) {
@@ -119,7 +156,8 @@ export function Feed({
     (target?.isConnected ? target : heading.current)?.focus();
   }
   function saved(created?: Post) {
-    const outsideScope = created && !matchesAudience(created, filters);
+    const outsideScope =
+      !scope && created && !matchesAudience(created, filters);
     if (created) {
       setSearch("");
       setFilters(
@@ -146,20 +184,24 @@ export function Feed({
   }
   return (
     <Container
-      component="main"
-      className="min-w-0 flex-col gap-3 pt-4 pb-12 md:gap-5 md:pt-9"
+      component={scope ? "section" : "main"}
+      className={
+        scope
+          ? "flex-col gap-3 px-0 pt-4 pb-6 text-base/6"
+          : "min-w-0 flex-col gap-3 pt-4 pb-12 md:gap-5 md:pt-9"
+      }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1
           tabIndex={-1}
           ref={heading}
-          className="text-2xl/8 font-semibold sm:text-3xl/9"
+          className="text-black text-2xl/8 font-semibold sm:text-3xl/9"
         >
           Объявления
         </h1>
-        {(admin || (teacher && items.length > 0)) && (
+        {canPublish && (
           <Button
-            className="min-h-11"
+            className="min-h-11 max-sm:px-3"
             onClick={(event) =>
               openEditor({ mode: "create" }, event.currentTarget)
             }
@@ -168,70 +210,93 @@ export function Feed({
           </Button>
         )}
       </div>
-      <div className="grid items-start gap-3 md:grid-cols-[333px_minmax(0,1fr)] md:gap-5">
+      <div
+        className={
+          scope
+            ? "grid gap-3"
+            : "grid items-start gap-3 md:grid-cols-[333px_minmax(0,1fr)] md:gap-5"
+        }
+      >
         <section
           aria-label="Фильтры"
-          className="grid min-w-0 gap-2 rounded-2xl bg-white p-3 md:gap-3 md:p-4"
+          className={
+            scope
+              ? "min-w-0"
+              : "grid min-w-0 gap-2 rounded-2xl bg-white p-3 md:gap-3 md:p-4"
+          }
         >
-          <div
-            role="group"
-            aria-label="Аудитория"
-            className="flex flex-wrap gap-1"
-          >
-            {choices.map(([audience, label]) => (
-              <Button
-                key={label}
-                ref={audience === undefined ? allButton : undefined}
-                className={wrap}
-                variant={filters.audience === audience ? "primary" : "muted"}
-                aria-pressed={filters.audience === audience}
-                onClick={() => {
-                  if (filters.audience !== audience)
-                    change({ page: 1, q: query, audience });
-                }}
+          {!scope && (
+            <>
+              {" "}
+              <div
+                role="group"
+                aria-label="Аудитория"
+                className="flex flex-wrap gap-1"
               >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {courses.isError ? (
-            <div role="alert">
-              Не удалось загрузить курсы
-              <Button variant="secondary" onClick={() => courses.refetch()}>
-                Загрузить курсы
-              </Button>
-            </div>
-          ) : (
-            filters.audience === "course" && (
-              <CoursePicker
-                filter
-                courses={items}
-                value={String(filters.course_id ?? "")}
-                onChange={(value) =>
-                  change({
-                    ...filters,
-                    page: 1,
-                    q: query,
-                    course_id: value ? Number(value) : undefined,
-                  })
-                }
-              />
-            )
-          )}
-          {teacher && courses.isSuccess && !items.length && (
-            <p>Для публикации нужен курс, который вы ведёте.</p>
+                {choices.map(([audience, label]) => (
+                  <Button
+                    key={label}
+                    ref={audience === undefined ? allButton : undefined}
+                    className={wrap}
+                    variant={
+                      filters.audience === audience ? "primary" : "muted"
+                    }
+                    aria-pressed={filters.audience === audience}
+                    onClick={() => {
+                      if (filters.audience !== audience)
+                        change({ page: 1, q: query, audience });
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+              {courses.isError ? (
+                <div role="alert">
+                  Не удалось загрузить курсы
+                  <Button variant="secondary" onClick={() => courses.refetch()}>
+                    Загрузить курсы
+                  </Button>
+                </div>
+              ) : (
+                filters.audience === "course" && (
+                  <CoursePicker
+                    filter
+                    courses={items}
+                    value={String(filters.course_id ?? "")}
+                    onChange={(value) =>
+                      change({
+                        ...filters,
+                        page: 1,
+                        q: query,
+                        course_id: value ? Number(value) : undefined,
+                      })
+                    }
+                  />
+                )
+              )}
+              {!readOnly && teacher && courses.isSuccess && !items.length && (
+                <p>Для публикации нужен курс, который вы ведёте.</p>
+              )}
+            </>
           )}
           <form
-            className="grid min-w-0 gap-3"
+            className={
+              scope ? "flex flex-wrap items-center gap-2" : "grid min-w-0 gap-3"
+            }
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
               change({ ...filters, page: 1, q: query });
             }}
           >
-            <div className="min-w-0 flex-1">
+            <div
+              className={scope ? "min-w-0 flex-[1_1_170px]" : "min-w-0 flex-1"}
+            >
               <label
-                className="mb-1 block text-sm/5 font-semibold"
+                className={
+                  scope ? "sr-only" : "mb-1 block text-base/6 font-semibold"
+                }
                 htmlFor="post-search"
               >
                 Поиск по объявлениям
@@ -240,7 +305,7 @@ export function Feed({
                 id="post-search"
                 type="search"
                 value={search}
-                placeholder="Заголовок или текст"
+                placeholder={scope ? "Поиск" : "Заголовок или текст"}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   if (!e.target.value.trim() && filters.q)
@@ -266,7 +331,7 @@ export function Feed({
           </form>
         </section>
         <div className="grid min-w-0 gap-4 [&>*]:min-w-0 [overflow-wrap:anywhere]">
-          <div role="status" className="text-sm/5 text-dark-gray">
+          <div role="status" className="text-base/6 text-dark-gray">
             {notice && <span className="block font-semibold">{notice}</span>}
             {feed.isPending
               ? "Загрузка объявлений…"
@@ -281,7 +346,7 @@ export function Feed({
           {feed.isError ? (
             <div
               role="alert"
-              className="grid justify-items-start gap-3 rounded-2xl bg-white p-5"
+              className="text-black grid justify-items-start gap-3 rounded-2xl bg-white p-5"
             >
               {getApiErrorMessage(
                 feed.error,
@@ -292,18 +357,24 @@ export function Feed({
               </Button>
             </div>
           ) : (
-            feed.data?.posts.map((post) => {
-              const course = items.find((c) => c.id === post.course_id);
-              const canManage = canManagePost(role, post, items);
-              return (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  course={course?.title}
-                  onAction={canManage ? openEditor : undefined}
-                />
-              );
-            })
+            feed.data?.posts
+              .filter((post) => !scope || matchesAudience(post, filters))
+              .map((post) => {
+                const course = items.find((c) => c.id === post.course_id);
+                const canManage =
+                  canPublish &&
+                  (scope
+                    ? post.author_id === userId
+                    : canManagePost(role, post, items));
+                return (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    course={course?.title}
+                    onAction={canManage ? openEditor : undefined}
+                  />
+                );
+              })
           )}
           <Pagination
             total={feed.data?.total_pages ?? 0}
@@ -317,6 +388,7 @@ export function Feed({
       </div>
       {action && (
         <Editor
+          scope={scope}
           source={source}
           action={action}
           courses={items}

@@ -1,11 +1,15 @@
 import { courseLayout } from "./layout";
+import type { Course } from "@/src/entity/course";
 import Versions from "./versions";
 import ThemePage from "./theme";
 import { Container } from "@/src/shared/ui/container";
 import { Loader } from "@/src/shared/ui/loader";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import CoursePage from "./course";
+import CoursePage, { fetchCourse } from "./course";
+import { CourseSidebar } from "@/src/widgets/course";
+import { Announcements } from "@/src/pages/feed";
+import { SettingsNotFound } from "./settings/not-found";
 import ModulePage from "./module";
 import CourseSettingsPage from "./settings";
 
@@ -26,9 +30,21 @@ export default async function UniversalPage({
   const { slug } = await params;
 
   const version = settingsSearchParams.version;
+  const validId = (id: string) =>
+    /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
+  if (slug[1] === "announcements") {
+    if (slug.length !== 2 || !validId(slug[0])) return <SettingsNotFound />;
+    const course: Course | null = await fetchCourse(slug[0]);
+    if (!course || (!course.is_enrolled && !course.managementRole))
+      return <SettingsNotFound />;
+    return (
+      <Container component="main">
+        <CourseSidebar course={course} />
+        <Announcements courseId={course.id} />
+      </Container>
+    );
+  }
   if (slug.length === 1 && version !== undefined) {
-    const validId = (id: string) =>
-      /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
     if (
       !validId(slug[0]) ||
       typeof version !== "string" ||

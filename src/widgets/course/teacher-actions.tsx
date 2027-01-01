@@ -19,18 +19,26 @@ export function TeacherCourseActions({ course }: { course: { id: number } }) {
 export function CourseNavigation({
   courseId,
   pathname,
+  student = false,
 }: {
+  student?: boolean;
   courseId: number;
   pathname: string | null;
 }) {
   const root = "/catalog/courses/" + courseId;
   const settings = root + "/settings/about";
-  const items = [
+  const shared = [
     [root, "О курсе"],
-    ["/catalog/journal/" + courseId, "Журнал курса"],
-    ["/catalog/bank/" + courseId, "Банк вопросов"],
-    [settings, "Настройки курса"],
+    [root + "/announcements", "Объявления"],
   ] as const;
+  const items = student
+    ? shared
+    : ([
+        ...shared,
+        ["/catalog/journal/" + courseId, "Журнал курса"],
+        ["/catalog/bank/" + courseId, "Банк вопросов"],
+        [settings, "Настройки курса"],
+      ] as const);
   const current = pathname?.startsWith(root + "/settings/")
     ? settings
     : pathname;

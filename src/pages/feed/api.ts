@@ -6,7 +6,7 @@ export interface Course {
   title: string;
 }
 export type Audience = "global" | "course";
-type Target =
+export type Target =
   { audience: "global" } | { audience: "course"; course_id: number };
 type Content = { title: string; body: string };
 export interface Post extends Content {

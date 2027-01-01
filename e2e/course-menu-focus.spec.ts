@@ -69,7 +69,14 @@ for (const height of [900, 640]) {
         expect(before).toBe(start.y);
       await page.keyboard.press("Enter");
       const settings = page.getByRole("link", { name: "Настройки курса" });
-      for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+      const links = page
+        .getByRole("navigation", { name: "Разделы курса" })
+        .getByRole("link");
+      await expect(links).toHaveCount(5);
+      for (const link of await links.all()) {
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+      }
       await expect(settings).toBeFocused();
       await page.keyboard.press("Escape");
       expect(await checkTrigger("escape")).toBe(before);

@@ -4,7 +4,10 @@ import { CourseDescription, CourseProps } from "@/src/entity/course";
 import { CourseAction } from "@/src/features/course-action";
 import type { InlineModule } from "@/src/entity/module";
 import { CourseContent } from "./content";
-import { TeacherCourseSidebar } from "./teacher-actions";
+import { useMemo } from "react";
+import { usePathname } from "next/navigation";
+import { RoleType } from "@/src/shared/api/exports";
+import { CourseNavigation, TeacherCourseSidebar } from "./teacher-actions";
 import { Typography } from "@/src/shared/ui/typography";
 import { SidebarPortal } from "@/src/shared/ui/sidebar";
 import { useAuth } from "@/src/shared/api/context/auth-context";
@@ -53,13 +56,15 @@ export function Course(props: CourseProps | ArchiveProps) {
     );
   return <LiveCourse course={props.course} />;
 }
-function LiveCourse({ course }: CourseProps) {
+export function CourseSidebar({ course }: CourseProps) {
+  const pathname = usePathname();
   const { role, isLoading } = useAuth();
   const canManage =
     !isLoading && role !== undefined && course.managementRole === role;
-  const Action = course.is_enrolled
-    ? CourseAction.ProgressBar
-    : CourseAction.Enroll;
+  const Action = useMemo(
+    () => (course.is_enrolled ? CourseAction.ProgressBar : CourseAction.Enroll),
+    [course.is_enrolled],
+  );
   return (
     <>
       {canManage ? (
@@ -76,9 +81,33 @@ function LiveCourse({ course }: CourseProps) {
               {course.title}
             </Typography.Subtitle>
           </div>
-          <Action course={course} />
+          {!isLoading && role === RoleType.STUDENT && course.is_enrolled && (
+            <CourseNavigation
+              courseId={course.id}
+              pathname={pathname}
+              student
+            />
+          )}
+          {course.is_enrolled ? (
+            <div className="whitespace-nowrap [&_[role=progressbar]+*]:shrink-0">
+              <Action course={course} />
+            </div>
+          ) : (
+            <Action course={course} />
+          )}
         </SidebarPortal>
       )}
+    </>
+  );
+}
+
+function LiveCourse({ course }: CourseProps) {
+  const { role, isLoading } = useAuth();
+  const canManage =
+    !isLoading && role !== undefined && course.managementRole === role;
+  return (
+    <>
+      <CourseSidebar course={course} />
       <CourseOverview
         course={course}
         modules={course.modules}
