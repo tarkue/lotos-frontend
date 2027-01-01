@@ -111,6 +111,9 @@ for (const status of [201, 400]) {
         gate.resolve();
       }
       await expect(apply).toBeEnabled();
+      await expect(
+        page.getByText("Можно подать заявку повторно", { exact: true }),
+      ).toBeVisible();
       expect(
         await apply.evaluate((node, previous) => node === previous, original),
       ).toBe(true);

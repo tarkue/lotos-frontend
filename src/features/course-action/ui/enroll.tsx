@@ -62,7 +62,7 @@ function Enrollment({ course, userId }: CourseProps & { userId?: number }) {
       if (current === ApplicationStatus.APPROVED) router.refresh();
       if (current === ApplicationStatus.REJECTED)
         toast({
-          title: "Заявка отклонена. Можно подать новую.",
+          title: "Можно подать заявку повторно",
           variant: "warning",
         });
       return current;
