@@ -1,5 +1,5 @@
 import { type Page } from "@playwright/test";
-import { test, expect, mockSession } from "./fixtures";
+import { test, expect, mockSession, openCourseSections } from "./fixtures";
 import { openLessonCreator } from "./exams-helpers";
 
 const lesson = "/catalog/courses/71/72/73";
@@ -677,6 +677,7 @@ for (const [role, session, path, other] of [
       .filter({ hasText: "Солнечная система" });
     await expect(material).toBeVisible();
     await expect(material).toHaveAttribute("href", lesson);
+    if (session === "exam-teacher") await openCourseSections(page);
     await expect(
       page.getByRole("link", { name: "Настройки курса" }),
     ).toHaveCount(session === "exam-teacher" ? 1 : 0);

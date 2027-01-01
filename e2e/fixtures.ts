@@ -42,3 +42,12 @@ export async function mockSession(
     }),
   );
 }
+
+export async function openCourseSections(page: Page) {
+  const viewport = page.viewportSize();
+  if (!viewport || viewport.width >= 985) return;
+  const toggle = page.getByRole("button", { name: /^Разделы курса,/ });
+  await toggle.waitFor({ state: "visible" });
+  if ((await toggle.getAttribute("aria-expanded")) === "false")
+    await toggle.click();
+}

@@ -1,4 +1,4 @@
-import { expect, mockSession, test } from "./fixtures";
+import { expect, mockSession, test, openCourseSections } from "./fixtures";
 
 for (const role of [0, 1, 2, 3]) {
   test("Доступ к добавлению модуля, роль " + role, async ({ page }, info) => {
@@ -118,6 +118,7 @@ test("Escape возвращает фокус на добавление моду�
   await page.goto("/catalog/courses/42");
   const add = page.getByRole("button", { name: "Добавить модуль" });
   await expect(add).toBeVisible();
+  await openCourseSections(page);
   await page.getByRole("link", { name: "Настройки курса" }).focus();
   await page.keyboard.press("Tab");
   await expect(add).toBeFocused();

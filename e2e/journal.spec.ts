@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { test, expect, mockSession } from "./fixtures";
+import { test, expect, mockSession, openCourseSections } from "./fixtures";
 async function openCourse(page: import("@playwright/test").Page) {
   await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(0);
   const menu = page.getByRole("button", { name: /Разделы курса/ });
@@ -367,6 +367,7 @@ test("Из курса в журнал и обратно, фильтр и таб�
   page,
 }) => {
   await page.goto("/api/journal-demo?course");
+  await openCourseSections(page);
   await page.getByRole("link", { name: "Журнал курса" }).first().click();
   await expect(page).toHaveURL(/journal\/814$/);
   await page.getByRole("button", { name: "Оценки", exact: true }).click();

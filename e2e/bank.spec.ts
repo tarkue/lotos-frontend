@@ -1,4 +1,4 @@
-import { expect, test, mockSession } from "./fixtures";
+import { expect, test, mockSession, openCourseSections } from "./fixtures";
 async function openCourse(page: import("@playwright/test").Page) {
   await expect(page.getByRole("link", { name: /К курсу/ })).toHaveCount(0);
   const menu = page.getByRole("button", { name: /Разделы курса/ });
@@ -328,6 +328,7 @@ test("переход преподавателя из курса в банк", as
   test.setTimeout(180000);
   await mockSession(page, 2);
   await page.goto("/catalog/courses/811");
+  await openCourseSections(page);
   await page.getByRole("link", { name: "Банк вопросов" }).click();
   await expect(page).toHaveURL(/\/catalog\/bank\/811$/);
   await expect(
@@ -530,6 +531,7 @@ test("возврат в курс после аналитики и повторн
     page.getByText(/Тихий океан — крупнейший на планете/),
   ).toBeVisible();
   await page.getByRole("link", { name: "Вернуться к курсу" }).click();
+  await openCourseSections(page);
   await page.getByRole("link", { name: "Банк вопросов" }).click();
   await expect(page.getByRole("checkbox").first()).toBeVisible();
 });
