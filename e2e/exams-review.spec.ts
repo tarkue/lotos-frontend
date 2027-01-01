@@ -410,6 +410,9 @@ test("У преподавателя правка теста видна сраз�
   await expect(edit).toBeFocused();
   const preview = page.getByRole("main").getByText("Марс", { exact: true });
   await expect(preview).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(/Не удалось загрузить задания/),
+  ).toHaveCount(0);
   await page.getByRole("link", { name: "Вернуться к курсу" }).click();
   await page
     .getByRole("main")

@@ -1,11 +1,16 @@
 "use client";
 
 import {
+  canAnswerHomework,
   CodeEditor,
+  useHomeworkDraft,
   sourceError,
   CodeResults,
   codeError,
 } from "@/src/entity/homework";
+import { WrapText } from "lucide-react";
+import { Toggle } from "@/src/shared/ui/toggle";
+import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CodeResult } from "@/src/shared/api/dto/code-homework.dto";
@@ -23,7 +28,8 @@ export function CodeSolution({
   const router = useRouter();
   const revision = homework.submission?.updated_at;
   const config = homework.code_config!;
-  const [draft, setDraft] = useState<string>();
+  const { text: draft, setText, clearDraft } = useHomeworkDraft(homework);
+  const [wrap, setWrap] = useState(true);
   const source = draft ?? homework.submission?.text_answer ?? config.starter;
   const [receipt, setReceipt] = useState<{
     revision?: string;
@@ -32,8 +38,7 @@ export function CodeSolution({
     action: "run" | "submit";
   }>();
   const local = receipt?.revision === revision ? receipt : undefined;
-  const saved =
-    homework.submission && !homework.can_resubmit ? homework.submission : null;
+  const saved = canAnswerHomework(homework) ? null : homework.submission;
   const submitted = !!saved || local?.action === "submit";
   const shownSource = saved
     ? (saved.text_answer ?? "")
@@ -52,7 +57,7 @@ export function CodeSolution({
       const rows = await api.student.checkCode(homework, action, source);
       setReceipt({ revision, source, rows, action });
       if (action === "submit") {
-        setDraft(undefined);
+        clearDraft();
         router.refresh();
       }
     } catch (error) {
@@ -62,14 +67,26 @@ export function CodeSolution({
     }
   }
   return (
-    <section className="my-4 min-w-0 space-y-3">
-      <h3 className="font-medium">Решение</h3>
+    <section className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <Typography.Subtitle>Решение</Typography.Subtitle>
+        <Toggle
+          className="size-11"
+          aria-label="Перенос строк"
+          title="Перенос строк"
+          pressed={wrap}
+          onPressedChange={setWrap}
+        >
+          <WrapText size={20} />
+        </Toggle>
+      </div>
       <CodeEditor
         label="Код решения"
+        wrap={wrap}
         value={shownSource}
         readOnly={!executionEnabled || !!busy || submitted}
         onChange={(code) => {
-          setDraft(code);
+          setText(code);
           setReceipt(undefined);
           setError("");
         }}
@@ -80,11 +97,11 @@ export function CodeSolution({
         <p role="status">Запуск и отправка кода отключены.</p>
       ) : (
         <>
-          <p className="text-sm">
+          <p className="text-sm text-dark-gray">
             Запуск проверяет открытые примеры. При отправке проверяются и
             скрытые.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 @lg:flex-row @lg:flex-wrap">
             {(["run", "submit"] as const).map((action) => (
               <Button
                 type="button"
@@ -106,7 +123,11 @@ export function CodeSolution({
         </>
       )}
 
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-red [overflow-wrap:anywhere]">
+          {error}
+        </p>
+      )}
       {submitted && draft !== undefined && shownSource !== source && (
         <details>
           <summary>Ваш неотправленный вариант</summary>

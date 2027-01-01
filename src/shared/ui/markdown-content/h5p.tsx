@@ -65,23 +65,27 @@ export function H5pActivity({
   const canOpen = activity.type !== "lumi" || Boolean(context);
   const { src, loading, failed, retry } = useH5pFrameSource({
     enabled: opened && canOpen,
-    key: JSON.stringify([h5pSource(activity), context?.courseId, context?.homeworkId]),
+    key: JSON.stringify([
+      h5pSource(activity),
+      context?.courseId,
+      context?.homeworkId,
+    ]),
     async resolveSource() {
       if (activity.type !== "lumi") return playerUrl(activity);
-      if (!context) return;
+      if (!context || !lumiFrameUrl()) return;
       const { ticket } = await api.h5p.playerSession(
         context.courseId,
         context.homeworkId,
         activity.id,
       );
-      return lumiFrameUrl(ticket)?.href;
+      return ticket ? lumiFrameUrl(ticket)?.href : undefined;
     },
   });
   const { frame, height } = useH5pFrameHeight(src, 200);
 
   return (
-    <section className="my-3 overflow-hidden rounded-xl border border-base-border">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-base-raised p-3">
+    <section className="my-3 min-w-0 rounded-xl [overflow-wrap:anywhere] border border-base-border">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl bg-base-raised p-3">
         <div>
           <strong>Упражнение H5P</strong>
           <div className="text-sm text-dark-gray">{label}</div>
@@ -90,7 +94,8 @@ export function H5pActivity({
         {canOpen && !loading && !src && (
           <Button
             type="button"
-            variant="ghost"
+            variant="secondary"
+            className="max-w-full whitespace-normal h-auto min-h-11 px-3 py-2"
             onClick={() => {
               setOpened(true);
               retry();

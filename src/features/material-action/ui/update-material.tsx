@@ -8,7 +8,7 @@ import { EditLectureForm } from "./edit-lecture-form";
 import { EditPresentationForm } from "./edit-presentation-form";
 import { EditVideoLessonForm } from "./edit-video-lesson-form";
 import type { HomeworkResponseDTO } from "@/src/shared/api/exports";
-import { EditHomeworkDescription } from "./edit-homework-description";
+import { useEditAssignment } from "./edit-homework-description";
 import { EditTestForm } from "./edit-test-form";
 import { Icon } from "@/src/shared/ui/icon";
 
@@ -18,13 +18,7 @@ export const UpdateMaterial: React.FC<
   const editButton = useRef<HTMLButtonElement>(null);
   const { addModal } = useModals();
 
-  function editDescription(assignment: HomeworkResponseDTO) {
-    addModal({
-      title: "Изменить описание ДЗ",
-      maxWidth: "700px",
-      fields: <EditHomeworkDescription homework={assignment} />,
-    });
-  }
+  const editDescription = useEditAssignment();
 
   const editTest = !!material.tests?.length && !material.text_content;
   const handleEdit = () => {
@@ -91,9 +85,6 @@ export const UpdateMaterial: React.FC<
     }
   };
 
-  const media = [MaterialType.VIDEO, MaterialType.PRESENTATION].some(
-    (type) => type === material.type,
-  );
   return (
     <>
       {homework && (material.text_content || material.has_tests) && (
@@ -105,12 +96,11 @@ export const UpdateMaterial: React.FC<
         ref={editButton}
         aria-label={editTest ? undefined : "Редактировать материал"}
         className={material.has_tests ? "min-h-11 min-w-11" : undefined}
-        variant={editTest || media ? "secondary" : "ghost"}
-        size={editTest || media ? "default" : "small"}
+        variant="secondary"
         onClick={handleEdit}
       >
         <Icon glyph="change" color="dark-gray" size="20" />
-        {editTest ? "Редактировать тест" : media && "Редактировать"}
+        {editTest ? "Редактировать тест" : "Редактировать"}
       </Button>
     </>
   );

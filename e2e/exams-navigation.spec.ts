@@ -657,6 +657,9 @@ for (const [role, session, path, other] of [
   }) => {
     await page.goto("/api/" + session);
     await expect(page).toHaveURL(lesson);
+    const main = page.getByRole("main");
+    await expect(main.locator("#lesson-heading")).toBeVisible();
+    await expect(main.getByText(/Не удалось загрузить задания/)).toHaveCount(0);
     const theme = page.waitForResponse("**/api/courses/71/theme");
     await page.getByRole("link", { name: "Вернуться к курсу" }).click();
     await expect(page).toHaveURL("/catalog/courses/71");
@@ -683,7 +686,12 @@ for (const [role, session, path, other] of [
   test(`${role} видит только доступный курс своего профиля`, async ({
     request,
   }) => {
-    for (const suffix of ["", "/modules/72", "/modules/72/materials/73"]) {
+    for (const suffix of [
+      "",
+      "/modules/72",
+      "/modules/72/materials/73",
+      "/modules/72/materials/73/homework",
+    ]) {
       const url = "/api/" + path + "/71" + suffix;
       expect((await request.get(url)).status()).toBe(401);
       const denied = await request.get(url, {

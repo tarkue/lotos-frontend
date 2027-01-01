@@ -17,7 +17,8 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
       <div
         className={cn(
           "relative flex p-3 gap-2.5 w-full justify-between items-center bg-base-100 transition-colors duration-300 rounded-md",
-          !material.is_locked && "hover:bg-base-raised active:bg-base-sunken",
+          !material.is_locked &&
+            "hover:bg-base-raised active:bg-base-sunken group-focus-visible/lesson:outline-2 group-focus-visible/lesson:-outline-offset-2 group-focus-visible/lesson:outline-primary-hover",
           current && "bg-primary-subtitle hover:bg-primary-subtitle",
           className,
         )}
@@ -68,7 +69,7 @@ export const MaterialCard = forwardRef<HTMLDivElement, MaterialCardProps>(
       <Link
         href={href}
         aria-current={current ? "page" : undefined}
-        className="block w-full rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-hover"
+        className="group/lesson block w-full rounded-lg focus-visible:outline-none"
       >
         {content}
       </Link>

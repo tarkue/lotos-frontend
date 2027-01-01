@@ -481,17 +481,18 @@ export class TeacherClient extends BaseClient {
     assignmentId: number,
     options?: {
       accessToken?: string;
+      search?: string;
+      page?: number;
     },
   ): Promise<PaginatedHomeworkSubmissionsResponseDTO> {
     return await this.get(
       `/teacher/courses/${courseId}/modules/${moduleId}/materials/${materialId}/homework/${assignmentId}/submissions`,
-      options
-        ? {
-            headers: {
-              Authorization: `Bearer ${options.accessToken}`,
-            },
-          }
-        : undefined,
+      {
+        params: { search: options?.search, page: options?.page },
+        headers: options?.accessToken
+          ? { Authorization: `Bearer ${options.accessToken}` }
+          : undefined,
+      },
     );
   }
   async reviewHomework(

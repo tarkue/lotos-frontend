@@ -14,11 +14,13 @@ export function CodeEditor({
   value,
   onChange,
   readOnly,
+  wrap = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   readOnly?: boolean;
+  wrap?: boolean;
 }) {
   const id = useId();
   const error = sourceError(value);
@@ -28,6 +30,7 @@ export function CodeEditor({
         aria-describedby={error ? id : undefined}
         aria-label={label}
         aria-invalid={!!error}
+        wrap={wrap ? "soft" : "off"}
         rows={8}
         spellCheck={false}
         autoCapitalize="off"

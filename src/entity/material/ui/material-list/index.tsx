@@ -9,6 +9,7 @@ export const MaterialList = ({
   materials,
   courseId,
   currentId,
+  linkToHeading,
   moduleId,
 }: MaterialListProps) => {
   if (
@@ -20,7 +21,8 @@ export const MaterialList = ({
   }
 
   const generateHref = (material: Material) =>
-    formatEndpoint(Endpoint.MATERIAL, [courseId, moduleId, material.id]);
+    formatEndpoint(Endpoint.MATERIAL, [courseId, moduleId, material.id]) +
+    (linkToHeading ? "#lesson-heading" : "");
 
   return (
     <ScrollArea className="h-full overflow-y-hidden w-full pr-3">

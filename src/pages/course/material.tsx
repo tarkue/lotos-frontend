@@ -1,5 +1,5 @@
-import { HomeworkSubmissionFormat } from "@/src/shared/api/enum/homework-submission-format.enum";
-import { CodeSolution } from "@/src/features/code-homework";
+import { isAxiosError } from "axios";
+import { EditAssignmentButton } from "@/src/features/material-action/homework";
 import { LessonMedia } from "@/src/features/media";
 import { isMediaLesson, type Material } from "@/src/entity/material";
 import { MaterialContent } from "@/src/entity/material/content";
@@ -8,9 +8,9 @@ import {
   MaterialAction,
   NavigationMaterialAction,
 } from "@/src/features/material-action";
-import { api } from "@/src/shared/api";
+import { api, getApiErrorMessage } from "@/src/shared/api";
 import {
-  HomeworkStudentItemResponseDTO,
+  type HomeworkStudentItemResponseDTO,
   RoleType,
 } from "@/src/shared/api/exports";
 import { formatEndpoint } from "@/src/shared/libs/endpoint";
@@ -21,8 +21,16 @@ import { CommentList } from "@/src/widgets/comment-list";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { HomeworkActionsBlock } from "@/src/widgets/homework-actions-block";
-import { HomeworkTable } from "@/src/widgets/homework-table";
+import {
+  LessonAssignments,
+  HomeworkActionsBlock,
+  HomeworkLoadError,
+} from "@/src/widgets/homework-actions-block";
+import {
+  HomeworkTable,
+  type SubmissionPage,
+} from "@/src/widgets/homework-table";
+import { LessonBody } from "./lesson-body";
 
 export async function fetchMaterial(slug: [string, string, string]) {
   const cookieStore = await cookies();
@@ -50,63 +58,58 @@ export async function fetchMaterial(slug: [string, string, string]) {
 }
 
 async function fetchHomework(
+  role: number,
   courseId: number,
   moduleId: number,
   materialId: number,
-) {
-  const cookieStore = await cookies();
-  const role = cookieStore.get("role")?.value;
-
+): Promise<{
+  items: HomeworkStudentItemResponseDTO[];
+  error?: string;
+  readOnly?: boolean;
+  initialSubmissions?: SubmissionPage;
+}> {
+  let items: HomeworkStudentItemResponseDTO[] = [];
   try {
-    const homeworks = await roleSwitcher(role, {
-      student: async () =>
-        await sfwr(
+    if (role === RoleType.STUDENT)
+      return {
+        items: await sfwr(
           api.student.getHomeworkForMaterial,
           courseId,
           moduleId,
           materialId,
         ),
-      teacher: async () =>
-        await sfwr(
-          api.teacher.getHomeworkForMaterial,
-          courseId,
-          moduleId,
-          materialId,
-        ),
-      admin: async () =>
-        await sfwr(
-          api.teacher.getHomeworkForMaterial,
-          courseId,
-          moduleId,
-          materialId,
-        ),
-      unauthorized: async () => [],
-    });
-    return homeworks[0] as HomeworkStudentItemResponseDTO | undefined;
-  } catch {
-    return undefined;
+      };
+    if (role !== RoleType.TEACHER && role !== RoleType.ADMIN)
+      return { items: [] };
+    const assignments = await sfwr(
+      api.teacher.getHomeworkForMaterial,
+      courseId,
+      moduleId,
+      materialId,
+    );
+    items = assignments.map((item) => ({ ...item, can_resubmit: false }));
+    // A successful request for submissions also confirms the admin can edit this course.
+    const initialSubmissions =
+      role === RoleType.ADMIN && items.length
+        ? await sfwr(
+            api.teacher.getHomeworkSubmissions,
+            courseId,
+            moduleId,
+            materialId,
+            items[0].id,
+          )
+        : undefined;
+    return { items, initialSubmissions };
+  } catch (error) {
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    if (status === 401) redirect(Endpoint.LOGIN + "?reason=session");
+    if (items.length && status === 403) return { items, readOnly: true };
+    return {
+      items,
+      readOnly: items.length > 0,
+      error: getApiErrorMessage(error),
+    };
   }
-}
-
-async function fetchSubmissions(
-  courseId: number,
-  moduleId: number,
-  materialId: number,
-  assignmentId?: number,
-) {
-  const cookieStore = await cookies();
-  const role = cookieStore.get("role")?.value;
-
-  if (!role || Number.parseInt(role) == RoleType.STUDENT || !assignmentId)
-    return undefined;
-
-  return await sfwr(
-    api.teacher.getHomeworkSubmissions,
-    courseId,
-    moduleId,
-    materialId,
-    assignmentId,
-  );
 }
 
 async function fetchTest(
@@ -148,14 +151,22 @@ export async function MaterialPage({
 
   const role = Number((await cookies()).get("role")?.value);
   const manage = role === RoleType.TEACHER || role === RoleType.ADMIN;
-  const [material, homework] = await Promise.all([
+  const [material, assignments] = await Promise.all([
     fetchMaterial(slug),
-    fetchHomework(courseId, moduleId, materialId),
+    fetchHomework(role, courseId, moduleId, materialId),
   ]);
 
+  const [homework] = assignments.items;
+  const multiple = assignments.items.length > 1;
+
   const mediaLesson = isMediaLesson(material);
+  const actionsBelow = mediaLesson || manage;
   const editInHeader =
-    manage && material.has_tests && !material.text_content && !homework;
+    !mediaLesson &&
+    manage &&
+    material.has_tests &&
+    !material.text_content &&
+    !homework;
   const media = <LessonMedia material={material} manage={manage} />;
   const actions = (
     <MaterialAction
@@ -164,82 +175,93 @@ export async function MaterialPage({
       courseId={slug[0]}
     />
   );
-  const footer = (
-    <FooterContentMaterialAction
-      homework={homework}
-      material={material}
-      courseId={slug[0]}
-    />
-  );
-
-  const submissions = await fetchSubmissions(
-    courseId,
-    moduleId,
-    materialId,
-    homework?.h5p_activity ? undefined : homework?.id,
-  );
-
+  const footer = !assignments.readOnly &&
+    (!manage ||
+      (!multiple && !assignments.error) ||
+      material.text_content ||
+      material.has_tests ||
+      material.type !== "text") && (
+      <FooterContentMaterialAction
+        homework={multiple ? undefined : homework}
+        material={material}
+        courseId={slug[0]}
+      />
+    );
   const test =
     material.tests && material.tests.length > 0
       ? await fetchTest(courseId, moduleId, materialId, material.tests[0].id)
       : undefined;
 
   return (
-    <div className="w-full min-h-full flex flex-col mt-9 gap-6">
+    <LessonBody>
       <MaterialContent
         media={mediaLesson ? media : undefined}
         material={material}
-        homework={homework}
         test={test}
-        headerAction={!mediaLesson && (editInHeader ? footer : actions)}
+        headerAction={editInHeader && footer}
         bodyAction={
           <>
             {!mediaLesson && media}
-            {homework?.code_config && role === RoleType.STUDENT && (
-              <CodeSolution
-                key={homework.id}
-                homework={homework}
-                executionEnabled={
-                  process.env.NODE_ENV === "development" &&
-                  process.env.LOTOS_E2E === "1"
-                }
+            {assignments.error ? (
+              <HomeworkLoadError
+                message={assignments.error}
+                submissions={Boolean(homework)}
               />
+            ) : !homework && material.has_homework ? (
+              <p role="status" className="mb-5">
+                Заданий пока нет.
+              </p>
+            ) : null}
+            {assignments.readOnly && !assignments.error && (
+              <p role="status" className="mb-4 text-dark-gray">
+                Задания доступны только для чтения.
+              </p>
             )}
-            {homework &&
-              !homework.allowed_formats.includes(
-                HomeworkSubmissionFormat.CODE,
-              ) &&
-              !homework.code_config &&
-              !homework.h5p_activity && (
-                <Suspense fallback={<div>Загрузка...</div>}>
+            {homework && (
+              <LessonAssignments>
+                {assignments.items.map((item, index) => (
                   <HomeworkActionsBlock
-                    homework={homework}
-                    courseId={courseId}
-                    moduleId={moduleId}
-                    materialId={materialId}
-                  />
-                </Suspense>
-              )}
-            {!mediaLesson && (editInHeader ? actions : footer)}
+                    key={item.id}
+                    homework={item}
+                    title={
+                      multiple
+                        ? `Домашнее задание ${index + 1}\u00a0из\u00a0${assignments.items.length}`
+                        : undefined
+                    }
+                    student={role === RoleType.STUDENT}
+                    executionEnabled={
+                      process.env.NODE_ENV === "development" &&
+                      process.env.LOTOS_E2E === "1"
+                    }
+                  >
+                    {manage && !assignments.readOnly && multiple && (
+                      <EditAssignmentButton homework={item} />
+                    )}
+                    {manage && !assignments.readOnly && !item.h5p_activity && (
+                      <HomeworkTable
+                        homework={item}
+                        number={multiple ? index + 1 : undefined}
+                        initialSubmissions={
+                          index === 0
+                            ? assignments.initialSubmissions
+                            : undefined
+                        }
+                      />
+                    )}
+                  </HomeworkActionsBlock>
+                ))}
+              </LessonAssignments>
+            )}
+            {!actionsBelow && footer}
           </>
         }
       />
-      {mediaLesson && (
+      {actionsBelow && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end sm:[&>div]:w-auto">
           {actions}
-          {footer}
+          {!editInHeader && footer}
         </div>
       )}
-      <Suspense>
-        {homework && submissions && (
-          <HomeworkTable
-            submissions={submissions?.submissions}
-            courseId={courseId}
-            moduleId={moduleId}
-            materialId={materialId}
-          />
-        )}
-      </Suspense>
       <Suspense>
         <NavigationMaterialAction
           material={material}
@@ -257,6 +279,6 @@ export async function MaterialPage({
           />
         </section>
       </Suspense>
-    </div>
+    </LessonBody>
   );
 }

@@ -1,1 +1,1 @@
-export { CodeExamples } from "../code-examples";
+export { HomeworkDescription } from "../description";
