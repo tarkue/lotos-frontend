@@ -1,3 +1,4 @@
+import { SnapshotColors } from "@/src/features/course-theme";
 import { useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api, getApiErrorMessage } from "@/src/shared/api";
@@ -155,7 +156,16 @@ function key(item: { id?: number | null; position: number }) {
 function routeKey(value: string) {
   return value.startsWith("p") ? -Number(value.slice(1)) : Number(value);
 }
-export function VersionView({
+export function VersionView(props: React.ComponentProps<typeof VersionContent>) {
+  return (
+    <>
+      <SnapshotColors theme={props.content.theme} />
+      <VersionContent {...props} />
+    </>
+  );
+}
+
+function VersionContent({
   course,
   content,
   version,

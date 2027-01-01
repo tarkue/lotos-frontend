@@ -183,6 +183,10 @@ test("Версионный курс сохраняет тему только п�
   const draft = main.getByRole("heading", { name: content.title });
   const logo = main.getByRole("img", { name: "Логотип курса" });
   async function checkDraft() {
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)",
+    );
     await expect(draft).toHaveCSS("color", "rgb(34, 51, 68)");
     await expect(main.locator("[style*='border-left-color']")).toHaveCSS(
       "border-left-color",
@@ -223,6 +227,10 @@ test("Версионный курс сохраняет тему только п�
     main.getByRole("heading", { name: "Основы композиции" }),
   ).toHaveCSS("color", "rgb(90, 32, 52)");
   await expect(logo).toHaveCount(0);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(255, 241, 242)",
+  );
   await shot("current");
   await page.route("**/api/courses/919/versions/17", (route) =>
     route.fulfill({
@@ -243,17 +251,29 @@ test("Версионный курс сохраняет тему только п�
   await page.goto("/catalog/courses/919?version=17");
   await expect(draft).toHaveCSS("color", "rgb(20, 83, 45)");
   await expect(logo).toHaveCount(0);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(240, 253, 244)",
+  );
   await shot("archive");
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: "Черновик" }).click();
   await checkDraft();
   await page.goto("/catalog/courses/920");
   await expect(main.getByText("Рисунок и перспектива")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(240, 242, 245)",
+  );
   await expect(logo).toHaveCount(0);
   await page.goto("/api/theme-demo?role=student");
   await page.goto("/catalog/courses/919?version=draft");
   await expect(main.getByRole("alert")).toBeVisible();
   await expect(draft).toHaveCount(0);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(240, 242, 245)",
+  );
   await expect(logo).toHaveCount(0);
   expect(writes).toBe(2);
 });

@@ -1,3 +1,4 @@
+import { PublishedColors } from "@/src/features/course-theme";
 import { courseLayout } from "./layout";
 import type { Course } from "@/src/entity/course";
 import Versions from "./versions";
@@ -39,6 +40,7 @@ export default async function UniversalPage({
       return <SettingsNotFound />;
     return (
       <Container component="main">
+        <PublishedColors id={course.id} />
         <CourseSidebar course={course} />
         <Announcements courseId={course.id} />
       </Container>
@@ -82,6 +84,7 @@ export default async function UniversalPage({
       )}
       {slug.length >= 2 && slug[1] !== "settings" && (
         <Suspense fallback={<Loader />}>
+          {validId(slug[0]) && <PublishedColors id={Number(slug[0])} />}
           <ModulePage slug={slug as [string, string]} />
         </Suspense>
       )}

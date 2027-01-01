@@ -24,6 +24,7 @@ import { Button } from "@/src/shared/ui/button";
 import { UnsavedChangesDialog, useModals } from "@/src/shared/ui/modal";
 import { themeApi, logoUrl, type Theme } from "./api";
 import { keys, paletteSchema, readablePalette, type Palette } from "./palette";
+import { CourseThemeScope } from "./scope";
 import { ThemePreview } from "./preview";
 import {
   requiresCourseDraft,
@@ -61,9 +62,25 @@ function DefaultTitle({ title }: { title: string }) {
 }
 
 const savedTheme = z.object({
+  schema_version: z.literal(1).optional(),
+  is_default: z.literal(false).optional(),
   palette: paletteSchema,
   logo_file_id: z.number().int().positive().nullish(),
 });
+
+export function SnapshotColors({ theme }: { theme: unknown }) {
+  const saved = savedTheme.safeParse(theme);
+  return saved.success ? (
+    <CourseThemeScope palette={saved.data.palette} />
+  ) : null;
+}
+
+export function PublishedColors({ id }: { id: number }) {
+  const { data, isError } = useTheme(id);
+  return data && !isError && !data.is_default ? (
+    <CourseThemeScope palette={data.palette} />
+  ) : null;
+}
 
 export function ArchivedTheme({
   title,
@@ -79,23 +96,26 @@ export function ArchivedTheme({
     <ThemePreview
       caption="Обзор"
       title={title}
-      palette={saved.data.palette}
+      palette={readablePalette(saved.data.palette, saved.data.palette)}
       logo={logo}
     />
   );
 }
 
 export function PublishedTheme({ id, title }: Props) {
-  const { data } = useTheme(id);
-  if (!data || data.course_id !== id || data.is_default)
+  const { data, isError } = useTheme(id);
+  if (isError || !data || data.course_id !== id || data.is_default)
     return <DefaultTitle title={title} />;
   return (
-    <ThemePreview
-      caption="Обзор"
-      title={title}
-      palette={data.palette}
-      logo={logoUrl(data)}
-    />
+    <>
+      <CourseThemeScope palette={data.palette} />
+      <ThemePreview
+        caption="Обзор"
+        title={title}
+        palette={readablePalette(data.palette, data.palette)}
+        logo={logoUrl(data)}
+      />
+    </>
   );
 }
 
@@ -440,6 +460,7 @@ function Editor({
   }
   return (
     <>
+      {(dirty || !theme.is_default) && <CourseThemeScope palette={preview} />}
       {leave && (
         <UnsavedChangesDialog
           canSave={valid && !writing}

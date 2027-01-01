@@ -1,5 +1,6 @@
 "use client";
 import { NativeDialog } from "@/src/shared/ui/modal";
+import { PublishedColors } from "@/src/features/course-theme";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { isAxiosError } from "axios";
 import Link from "next/link";
@@ -205,6 +206,7 @@ export function Workspace() {
   });
   return (
     <>
+      <PublishedColors id={course} />
       <TeacherCourseSidebar courseId={course} title={info.data?.title} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Журнал курса</h1>

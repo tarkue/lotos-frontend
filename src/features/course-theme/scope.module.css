@@ -1,0 +1,79 @@
+.course {
+  color-scheme: var(--color-course-scheme);
+  accent-color: var(--color-primary);
+  --field-label-scale: 1;
+}
+
+.course :is(main, aside, dialog) :is(h1, h2, h3) {
+  color: var(--color-primary);
+}
+
+.course aside > div {
+  background-color: var(--color-base-raised);
+  --field-surface: var(--color-base-raised);
+}
+
+.course aside nav a:hover {
+  background-color: var(--color-base-sunken);
+}
+
+.course :is(aside, main) a[aria-current="page"],
+.course aside a[aria-current="page"] > div {
+  box-shadow: inset 4px 0 var(--color-course-accent);
+}
+
+.course [data-course-module] {
+  border-inline-start: 4px solid var(--color-course-accent);
+}
+
+.course [data-course-module] h3 button {
+  color: var(--color-primary);
+}
+
+.course [data-course-module] h3 button:hover {
+  background-color: var(--color-base-raised);
+}
+
+.course
+  :is(button, a):global(.bg-white):global(.border-base-border):not(:disabled) {
+  border-color: var(--color-course-accent);
+  color: var(--color-course-accent);
+}
+
+.course
+  :global(.text-field):where(
+    :not(
+        :has(:disabled),
+        :focus-within,
+        [data-invalid],
+        :global(.select-disabled),
+        :global(.select-invalid)
+      )
+  ) {
+  border-color: var(--color-dark-gray);
+}
+
+.course :global(.text-white):not(:disabled),
+.course :global(.aria-\[current\]\:text-white)[aria-current] {
+  color: var(--color-course-on-fill);
+}
+
+.course :global(.text-white) i:global(.bg-white) {
+  background-color: currentColor;
+}
+
+.course footer > div,
+.course
+  :is(main, aside, dialog, footer)
+  :is(:global(.text-sm), :global(.text-xs), :global(.text-\[14px\])) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.course dialog {
+  color: var(--color-black);
+}
+
+.course dialog:not(:global(.bg-transparent)) {
+  background-color: var(--color-base);
+}

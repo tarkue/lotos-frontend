@@ -1,0 +1,28 @@
+"use client";
+
+import { useLayoutEffect } from "react";
+import type { Palette } from "./palette";
+import { courseTokens } from "./tokens";
+import styles from "./scope.module.css";
+
+// Sidebar, selects and dialogs render in separate portals. Bind the tokens
+// to the active page's lifetime, including when Next hides it for history.
+export function CourseThemeScope({ palette }: { palette: Palette }) {
+  const { primary, background, accent } = palette;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const tokens = courseTokens({ primary, background, accent });
+    const previous = Object.entries(tokens).map(([name, color]) => {
+      const key = "--color-" + name;
+      const old = root.style.getPropertyValue(key);
+      root.style.setProperty(key, color);
+      return { key, old };
+    });
+    root.classList.add(styles.course);
+    return () => {
+      root.classList.remove(styles.course);
+      for (const { key, old } of previous) root.style.setProperty(key, old);
+    };
+  }, [primary, background, accent]);
+  return null;
+}

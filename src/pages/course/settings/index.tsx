@@ -7,6 +7,7 @@ import {
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { cookies } from "next/headers";
 import { SettingsNotFound } from "./not-found";
+import { PublishedColors } from "@/src/features/course-theme";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { CourseAction } from "@/src/features/course-action";
 import { CourseTeacherList } from "@/src/widgets/course-editor-list";
@@ -111,6 +112,7 @@ export default async function CourseSettingsPage({
     ));
   return (
     <>
+      <PublishedColors id={course.id} />
       <TeacherCourseSidebar courseId={course.id} title={course.title} />
       <div className="@container w-full min-w-0 space-y-3 pt-4 text-black">
         <CourseSettings.TabBar courseId={course.id} active="about" />

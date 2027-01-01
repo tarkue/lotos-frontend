@@ -1,5 +1,6 @@
 "use client";
 import { filterSchema } from "./schema";
+import { PublishedColors } from "@/src/features/course-theme";
 import { TeacherCourseSidebar } from "@/src/widgets/course";
 import { useState, useRef, useLayoutEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -103,6 +104,7 @@ function Workspace({ course }: { course: number }) {
   }
   return (
     <>
+      <PublishedColors id={course} />
       <TeacherCourseSidebar courseId={course} title={courseInfo.data?.title} />
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto scroll-mt-24 text-2xl font-semibold tracking-tight max-md:[aside+div_&]:sr-only">

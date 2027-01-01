@@ -34,6 +34,7 @@ export const ModuleContent = forwardRef<HTMLDivElement, ModuleContentProps>(
     );
     return (
       <div
+        data-course-module=""
         ref={ref}
         className={cn(
           "bg-white border-b border-base-border px-6 py-4 gap-3 flex flex-col items-center md:h-min w-full",

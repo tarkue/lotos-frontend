@@ -41,7 +41,7 @@ export const paletteSchema = z.object({
 });
 export type Palette = z.infer<typeof paletteSchema>;
 
-function readableColor(color: string, background: string) {
+export function readableColor(color: string, background: string) {
   if (contrast(color, background) >= 4.5) return color;
   // Find the smallest blend toward black or white that passes after RGB rounding.
   const target = ink(background) === "#000000" ? 0 : 255;
