@@ -284,9 +284,7 @@ test("После восстановления текущий курс сразу
     "rgb(224, 245, 238)",
   );
   await picker.press("ArrowDown");
-  await page.getByRole("option", { name: "Черновик" }).click();
-  await page.getByText("Сравнить с публикацией").click();
-  await button("Сравнить версию 2").click();
+  await page.getByRole("option", { name: /Версия 2/ }).click();
   await button("Восстановить версию 2").click();
   await button("Восстановить и опубликовать").click();
   await expect(page.getByText("Опубликована версия 3.")).toBeVisible();

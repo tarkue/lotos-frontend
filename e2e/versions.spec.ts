@@ -151,9 +151,9 @@ test("Администратор сохраняет снимок, генерир
     .getByRole("dialog")
     .getByRole("button", { name: "Опубликовать" })
     .click();
-  await page.getByText("Сравнить с публикацией").click();
   await expect(page.getByText(/ревизия 7/)).toBeVisible();
-  await button("Сравнить версию 2").click();
+  await page.getByRole("combobox", { name: "Версия курса" }).press("ArrowDown");
+  await page.getByRole("option", { name: /Версия 2/ }).click();
   await button("Восстановить версию 2").click();
   await page.getByLabel("Комментарий").fill("Не сохранять");
   await page.keyboard.press("Escape");
@@ -161,7 +161,7 @@ test("Администратор сохраняет снимок, генерир
   await button("Восстановить версию 2").click();
   await expect(page.getByLabel("Комментарий")).toHaveValue("");
   await button("Восстановить и опубликовать").click();
-  await expect(page.getByText(/ревизия 8/)).toBeVisible();
+  await expect(page.getByText("Опубликована версия 8.")).toBeVisible();
   expect(writes).toEqual([
     "PUT draft",
     "POST draft/generate-test",
@@ -191,16 +191,11 @@ test("Преподаватель создаёт курс, при конфлик�
     }
     return route.fulfill({ json: { ...draft, revision: conflict ? 4 : 3 } });
   });
-  await page.route("**/api/courses/18/versions", (route) =>
-    route.fulfill({ json: conflict ? [version] : [] }),
-  );
   await page.goto("/catalog/versions/new");
   const title = page.getByLabel("Название курса");
   await title.fill(content.title);
   await page.getByRole("button", { name: "Создать черновик" }).click();
-  await page.getByText("Сравнить с публикацией").click();
   await expect(page).toHaveURL(url);
-  await expect(page.getByText("Публикаций пока нет.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Опубликовать" })).toHaveCount(
     0,
   );
@@ -211,7 +206,7 @@ test("Преподаватель создаёт курс, при конфлик�
   await expect(title).toHaveValue("Локальные правки");
   await page.getByText("Заменить ввод ревизией 4").click();
   await expect(title).toHaveValue(content.title);
-  await expect(page.getByText("Версия 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("Загружена ревизия 4.")).toBeVisible();
 });
 test("Ученик не читает версии", async ({ page }) => {
   await mockSession(page, 1);
@@ -529,58 +524,6 @@ test("500 старого Lumi при сохранении и публикаци�
   expect([attempts, publishes]).toEqual([2, 1]);
 });
 
-test("Старая версия Lumi отвечает 500 — история остаётся доступна, правки сохраняются без POST", async ({
-  page,
-}) => {
-  await mockSession(page, 3);
-  const writes: string[] = [];
-  await page.route("**/api/courses/18/**", (route) => {
-    const req = route.request();
-    if (req.method() !== "GET") writes.push(req.method());
-    if (req.url().endsWith("/versions/10"))
-      return route.fulfill({ status: 500, body: "Internal Server Error" });
-    if (req.url().endsWith("/versions/25"))
-      return route.fulfill({ json: content });
-    if (req.url().endsWith("/versions"))
-      return route.fulfill({
-        json: [
-          version,
-          { ...version, id: 10, number: 1, message: "Задание Lumi" },
-        ],
-      });
-    return route.fulfill({ json: draft });
-  });
-  await page.goto(url);
-  await page.getByRole("button", { name: "Изменить курс" }).click();
-  const title = page.getByLabel("Название курса");
-  await title.fill("Работа с архивом");
-  await page.getByText("Сравнить с публикацией").click();
-  await page.getByRole("button", { name: "Сравнить версию 1" }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: /Не удалось открыть версию 1/ }),
-  ).toBeFocused();
-  await expect(title).toHaveValue("Работа с архивом");
-  await expect(page.getByRole("button", { name: /Восстановить/ })).toHaveCount(
-    0,
-  );
-  await page.getByRole("button", { name: "Сравнить версию 2" }).click();
-  const comparison = page.getByRole("region", {
-    name: /Сравнение с версией 2/,
-  });
-  await expect(
-    comparison.getByText("Работа с архивом", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    comparison
-      .getByText("Античность", { exact: true })
-      .filter({ visible: true }),
-  ).toBeVisible();
-  await expect(
-    comparison.getByRole("button", { name: /Восстановить/ }),
-  ).toBeDisabled();
-  expect(writes).toEqual([]);
-});
-
 test("Прямой вход из курса и возврат, без переполнения во всех режимах меню", async ({
   page,
 }, info) => {
@@ -594,9 +537,6 @@ test("Прямой вход из курса и возврат, без переп
   await page.route("**/api/courses/42/versions", (route) =>
     route.fulfill({ json: [{ ...version, message: "А".repeat(500) }] }),
   );
-  await page.route("**/api/courses/42/versions/25", (route) =>
-    route.fulfill({ json: content }),
-  );
   await page.goto("/catalog/courses/42");
 
   const picker = page.getByRole("combobox", { name: "Версия курса" });
@@ -604,11 +544,6 @@ test("Прямой вход из курса и возврат, без переп
   await page.getByRole("option", { name: "Черновик" }).click();
   await page.getByRole("button", { name: "Изменить курс" }).click();
   await expect(page.getByLabel("Название курса")).toHaveValue(title);
-  await page.getByText("Сравнить с публикацией").click();
-  await page.getByRole("button", { name: "Сравнить версию 2" }).click();
-  await expect(
-    page.getByRole("region", { name: /Сравнение с версией 2/ }),
-  ).toBeVisible();
   const mobile = info.project.name === "mobile";
   for (const width of mobile
     ? [320, 390, 768, 984]
@@ -704,9 +639,7 @@ test("Восстановление с ошибкой сохраняет комм
     restores++;
     return route.fulfill({ status: 500, json: {} });
   });
-  await page.goto(url);
-  await page.getByText("Сравнить с публикацией").click();
-  await page.getByRole("button", { name: "Сравнить версию 2" }).click();
+  await page.goto("/catalog/courses/18?version=25");
   const trigger = page.getByRole("button", { name: "Восстановить версию 2" });
   await trigger.press("Enter");
   const modal = page.getByRole("dialog");
@@ -720,6 +653,43 @@ test("Восстановление с ошибкой сохраняет комм
   await expect(trigger).toBeFocused();
   await expect(page.getByText(/Опубликована версия/)).toHaveCount(0);
   expect(restores).toBe(1);
+});
+
+test("После конфликта восстановление требует подтверждения новой ревизии", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  let attempts = 0;
+  await page.route("**/api/courses/819/draft", (route) =>
+    route.fulfill({
+      json: { ...draft, course_id: 819, revision: 3 + attempts },
+    }),
+  );
+  await page.route("**/api/courses/819/versions/15/restore", (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      expected_revision: 3,
+      message: "Вернуть урок",
+    });
+    attempts++;
+    return route.fulfill({ status: 409, json: {} });
+  });
+  await page.goto("/catalog/courses/819?version=15");
+  const trigger = page.getByRole("button", { name: "Восстановить версию 2" });
+  await trigger.click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toHaveAccessibleDescription(/ревизия 3/);
+  await expect(modal).toBeInViewport({ ratio: 1 });
+  await modal.getByLabel("Комментарий").fill("Вернуть урок");
+  await modal
+    .getByRole("button", { name: "Восстановить и опубликовать" })
+    .click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Черновик изменился",
+  );
+  await trigger.click();
+  await expect(modal).toHaveAccessibleDescription(/ревизия 4/);
+  await expect(modal.getByLabel("Комментарий")).toHaveValue("Вернуть урок");
+  expect(attempts).toBe(1);
 });
 
 test("Длинное название при конфликте, возврат к сохранению после замены и правок", async ({
@@ -762,10 +732,8 @@ test("Отозванный доступ при чтении версии скр�
       json: path.endsWith("/versions") ? [version] : draft,
     });
   });
-  await page.goto(url);
-  await page.getByText("Сравнить с публикацией").click();
-  await page.getByRole("button", { name: "Сравнить версию 2" }).click();
-  await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
+  await page.goto("/catalog/courses/18?version=25");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
   await expect(page.getByLabel("Название курса")).toHaveCount(0);
   await expect(page.getByRole("complementary")).toHaveCount(0);
 });
@@ -804,24 +772,6 @@ test("Начатое создание не дублируется после п�
   }
   await expect(page).toHaveURL(url);
   expect(requests).toBe(1);
-});
-
-test("Высокое сравнение показывает заголовок ниже шапки и возвращает фокус", async ({
-  page,
-}) => {
-  await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/courses/819?version=draft");
-  await page.getByText("Сравнить с публикацией").click();
-  const button = page.getByRole("button", { name: "Сравнить версию 2" });
-  await button.press("Enter");
-  const heading = page.getByRole("heading", { name: "Сравнение с версией 2" });
-  await expect(heading).toBeVisible();
-  await expect
-    .poll(async () => (await heading.boundingBox())!.y, { timeout: 2000 })
-    .toBeGreaterThanOrEqual(73);
-  await page.getByRole("button", { name: "Закрыть сравнение" }).press("Enter");
-  await expect(button).toBeFocused();
-  await expect(button).toBeInViewport({ ratio: 1 });
 });
 
 test("К сохранению → каталог из шапки → Назад за один шаг, ввод на месте", async ({
@@ -887,10 +837,6 @@ test("К сохранению → каталог из шапки → Назад 
     await slow?.send("Emulation.setCPUThrottlingRate", { rate: 1 });
     await slow?.detach();
   }
-  await page.getByText("Сравнить с публикацией").press("Enter");
-  await expect(
-    page.getByRole("button", { name: "Сравнить версию 2" }),
-  ).toBeVisible();
 });
 
 test("Название остаётся в сессии при долгом просмотре каталога", async ({
@@ -1016,22 +962,6 @@ for (const update of ["Более новая правка", content.title, null]
     },
   );
 
-test("Ошибка сравнения Lumi не попадает в подтверждение публикации", async ({
-  page,
-}) => {
-  await mockSession(page, 3, "versions-demo");
-  await page.goto("/catalog/courses/819?version=draft");
-  await page.getByText("Сравнить с публикацией").click();
-  await page.getByRole("button", { name: "Сравнить версию 1" }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText(
-    "Не удалось открыть",
-  );
-  await page.getByRole("button", { name: "Опубликовать" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("alert")).toHaveCount(0, { timeout: 2000 });
-});
-
 for (const late of [false, true])
   test(
     "После 403 на сохранение закрытый курс скрывается, при восстановлении доступа ввод остаётся" +
@@ -1063,10 +993,6 @@ for (const late of [false, true])
         await page.goBack();
         await page.getByRole("button", { name: "Изменить курс" }).click();
         await expect(title).toHaveValue("Сохранить при возврате");
-        await page.getByText("Сравнить с публикацией").click();
-        await expect(
-          page.getByRole("button", { name: "Сравнить версию 2" }),
-        ).toBeVisible();
       }
       pending.resolve();
       await expect(page.getByText(/Недостаточно прав/)).toBeVisible({
@@ -1136,8 +1062,10 @@ test("Публикация обновляет историю при задерж
     return route.fulfill({ json: [published, version] });
   });
   await page.goto(url);
-  await page.getByText("Сравнить с публикацией").click();
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  await picker.press("ArrowDown");
   await expect.poll(() => requests).toBe(1);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Опубликовать" }).click();
   await page
     .getByRole("dialog")
@@ -1145,59 +1073,15 @@ test("Публикация обновляет историю при задерж
     .click();
   try {
     await expect(page.getByText("Опубликована версия 3.")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Сравнить версию 3" }),
-    ).toBeVisible({ timeout: 2500 });
+    await picker.press("ArrowDown");
+    await expect(page.getByRole("option", { name: /Версия 3/ })).toBeVisible({
+      timeout: 2500,
+    });
   } finally {
     pending.resolve();
   }
-  await expect(
-    page.getByRole("button", { name: "Сравнить версию 3" }),
-  ).toBeVisible();
+  await expect(page.getByRole("option", { name: /Версия 3/ })).toBeVisible();
   expect(requests).toBe(2);
-});
-
-test("Медленное чтение истории после возврата не уводит фокус из редактора", async ({
-  page,
-}) => {
-  await mockSession(page, 2);
-  const pending = Promise.withResolvers<void>();
-  let reads = 0;
-  await page.route("**/api/courses/18/**", async (route) => {
-    if (route.request().url().endsWith("/versions")) {
-      if (++reads > 1) await pending.promise;
-      return route.fulfill({ json: [version] });
-    }
-    return route.fulfill({ json: draft });
-  });
-  await page.goto(url);
-  await page.getByText("Сравнить с публикацией").click();
-  await expect(
-    page.getByRole("button", { name: "Сравнить версию 2" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Изменить курс" }).click();
-  const title = page.getByLabel("Название курса");
-  await title.fill("Вариант");
-  await page.getByRole("link", { name: "К сохранению" }).press("Enter");
-  await page.getByRole("link", { name: "Лотос" }).click();
-  await expect(page).toHaveURL("/catalog/all");
-  await page.goBack();
-  await page.getByText("Сравнить с публикацией").click();
-  await expect.poll(() => reads).toBe(2);
-  await page.getByRole("button", { name: "Изменить курс" }).click();
-  await title.fill("Продолжаю ввод");
-  pending.resolve();
-  await expect(
-    page.getByRole("button", { name: "Сравнить версию 2" }),
-  ).toBeVisible();
-  await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
-  );
-  await expect(title).toBeFocused({ timeout: 2000 });
-  await expect(title).toHaveValue("Продолжаю ввод");
 });
 
 test("Добавление материала и модуля с клавиатуры переводит фокус в новые названия", async ({

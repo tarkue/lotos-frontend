@@ -1,11 +1,9 @@
 import {
   invalidateVersionHistory,
-  contentSchema,
   draftSchema,
-  versionHistory,
 } from "@/src/entity/course-version";
 import { themeKey } from "@/src/features/course-theme";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   replaceEqualDeep,
   useIsMutating,
@@ -35,7 +33,13 @@ function denied(error: unknown) {
   );
 }
 
-export function useWorkspace(user: number, course: number, creating: boolean) {
+export function useWorkspace(
+  user: number,
+  course: number,
+  mode: "draft" | "new" | "archive",
+) {
+  const creating = mode === "new";
+  const archive = mode === "archive";
   const root = "/courses/" + course;
   const cache = useQueryClient();
   const draftKey = ["course-draft", user, course];
@@ -57,10 +61,6 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
   const [changed, setChanged] = useState(false);
   const [latest, setLatest] = useState<Draft>();
   const [copy, setCopy] = useState<Content>();
-  const [preview, setPreview] = useState<{
-    version: Version;
-    content: Content;
-  }>();
   const [requested, setConfirm] = useState<Version | "publish" | undefined>(
     creating && !edit ? "publish" : undefined,
   );
@@ -75,11 +75,7 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
       setError("");
     }
   }
-  const [pendingComment, setPendingComment] = useState<{
-    action: string;
-    message: string;
-  }>();
-  const compareTrigger = useRef<HTMLButtonElement>(null);
+  const [pendingComment, setPendingComment] = useState<string>();
 
   const requestDraft = async (options: Parameters<typeof api.request>[0]) =>
     draftSchema(course).parse(await api.request(options));
@@ -88,14 +84,10 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     ...options,
     queryKey: draftKey,
     queryFn: read,
+    enabled: !archive,
   });
   const draft = initial.data;
   const content = edit?.content ?? draft?.content;
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const history = useQuery({
-    ...versionHistory(user, course),
-    enabled: historyOpen && !!draft && !revoked,
-  });
   const conflict =
     changed || !!(edit && draft && edit.revision !== draft.revision);
   const locked = !!edit || conflict;
@@ -115,9 +107,8 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     setLatest(undefined);
     setChanged(false);
     setStale(false);
-    setPreview(undefined);
   }
-  function run(job: () => Promise<void>, failure?: string) {
+  function run(job: () => Promise<void>) {
     if (cache.isMutating({ mutationKey })) return;
     const trigger = document.activeElement;
     operation.mutate(async () => {
@@ -127,9 +118,12 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
         await job();
       } catch (cause) {
         if (draft && isAxiosError(cause) && cause.response?.status === 409) {
-          setChanged(true);
+          if (archive)
+            setError(
+              "Черновик изменился. Проверьте новую ревизию перед восстановлением.",
+            );
+          else setChanged(true);
           setLatest(undefined);
-          setPreview(undefined);
           setConfirm(undefined);
         } else {
           if (denied(cause) && isAxiosError(cause)) {
@@ -149,11 +143,10 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
             }
           }
           setError(
-            (failure ? failure + " " : "") +
-              getApiErrorMessage(
-                cause,
-                "Не удалось выполнить действие. Попробуйте снова.",
-              ),
+            getApiErrorMessage(
+              cause,
+              "Не удалось выполнить действие. Попробуйте снова.",
+            ),
           );
         }
       } finally {
@@ -213,11 +206,11 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     draft && !locked && (requested !== "publish" || !publicationIssue(content))
       ? requested
       : undefined;
-  const path = confirm === "publish" ? "publish" : confirm?.id + "/restore";
   function release(message: string) {
-    if (!confirm || locked) return;
+    if (!confirm || !draft || locked) return;
     return run(async () => {
-      setPendingComment({ action: path, message });
+      const path = confirm === "publish" ? "publish" : confirm.id + "/restore";
+      setPendingComment(message);
       const version = await api.request<Version>({
         url: root + "/versions/" + path,
         method: "POST",
@@ -228,10 +221,13 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
       setConfirm(undefined);
       setPendingComment(undefined);
       cache.removeQueries({ queryKey: themeKey(course, user), exact: true });
-      if (confirm === "publish" && draft)
-        setPublishedRevision(draft.revision + 1);
       setNotice("Опубликована версия " + version.number + ".");
       void invalidateVersionHistory(cache, user, course);
+      if (archive) {
+        void cache.invalidateQueries({ queryKey: draftKey, exact: true });
+        return;
+      }
+      setPublishedRevision(draft.revision + 1);
       try {
         accept(await read());
       } catch (cause) {
@@ -247,9 +243,6 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     needsSave,
     draft,
     content,
-    history,
-    historyOpen,
-    setHistoryOpen,
     edit,
     locked,
     busy,
@@ -259,20 +252,32 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     conflict,
     latest,
     copy,
-    forbidden: revoked || denied(initial.error) || denied(history.error),
-    confirm,
-    requestConfirmation: (target: Version | "publish") => {
+    forbidden: revoked || denied(initial.error),
+    dialog:
+      confirm && draft
+        ? {
+            confirm,
+            revision: draft.revision,
+            busy,
+            error,
+            release,
+            initialMessage: pendingComment,
+            cancel: () => {
+              setConfirm(undefined);
+              setPendingComment(undefined);
+              setError("");
+            },
+          }
+        : undefined,
+    requestPublication: () => {
       setError("");
-      setConfirm(target);
+      setConfirm("publish");
     },
-    release,
-    initialMessage:
-      pendingComment?.action === path ? pendingComment.message : undefined,
-    cancel: () => {
-      setConfirm(undefined);
-      setPendingComment(undefined);
-      setError("");
-    },
+    requestRestore: (version: Version) =>
+      run(async () => {
+        await initial.refetch({ throwOnError: true });
+        setConfirm(version);
+      }),
     open: () =>
       run(async () => {
         accept(await requestDraft({ url: root + "/draft", method: "POST" }));
@@ -289,22 +294,5 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
     },
     change,
     write,
-    preview,
-    compare: (version: Version, button: HTMLButtonElement) =>
-      run(
-        async () => {
-          setPreview(undefined);
-          compareTrigger.current = button;
-          const snapshot = await api.request<Content>({
-            url: root + "/versions/" + version.id,
-          });
-          setPreview({ version, content: contentSchema.parse(snapshot) });
-        },
-        "Не удалось открыть версию " + version.number + ".",
-      ),
-    closePreview: () => {
-      setPreview(undefined);
-      requestAnimationFrame(() => compareTrigger.current?.focus());
-    },
   };
 }

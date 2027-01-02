@@ -63,16 +63,14 @@ export function useRestoreSection(ready: boolean) {
 export function SectionLink({
   target,
   children,
-  className = "",
 }: {
-  target: "draft" | "conflict" | "save";
+  target: "conflict" | "save";
   children: ReactNode;
-  className?: string;
 }) {
   return (
     <a
       href={"#" + target}
-      className={jumpLink + " " + className}
+      className={jumpLink}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
           return;

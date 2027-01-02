@@ -47,14 +47,12 @@ export function Changes({
   local,
   other,
   otherName,
-  localName = "Мой черновик",
-  conflict = false,
+  localName,
 }: {
   local: Content;
   other: Content;
   otherName: string;
-  localName?: string;
-  conflict?: boolean;
+  localName: string;
 }) {
   const left = fields(local),
     right = fields(other);
@@ -90,10 +88,8 @@ export function Changes({
         </div>
       ))}
       <p className="text-base text-dark-gray">
-        Сравниваются тексты и структура курса.{" "}
-        {conflict
-          ? "Загрузка черновика не изменит опубликованный курс."
-          : "Восстановление также затрагивает файлы, оформление и настройки."}
+        Сравниваются тексты и структура курса. Загрузка черновика не изменит
+        опубликованный курс.
       </p>
       <Disclosure searchable label="Посмотреть содержимое">
         <Preview content={other} />

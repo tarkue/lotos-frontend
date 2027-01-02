@@ -90,7 +90,8 @@ function mockVersions(
         if (url === "/courses/819/draft")
           return { course_id: 819, revision, content: archive };
         if (
-          url === "/courses/819/versions/publish" &&
+          (url === "/courses/819/versions/publish" ||
+            url === "/courses/819/versions/15/restore") &&
           role === RoleType.ADMIN
         ) {
           const next = { ...edition, id: 16, number: 3, message: data.message };
@@ -187,7 +188,7 @@ export const Administrator: Story = {
   play: picker,
 };
 export const SwitchVersion: Story = {
-  name: "Выбор версии из меню",
+  name: "Выбор версии из меню и подтверждение восстановления",
   beforeEach: mockVersions(RoleType.ADMIN),
   play: async (ctx) => {
     await picker(ctx);
@@ -203,6 +204,12 @@ export const SwitchVersion: Story = {
     await expect(
       sidebar.queryByText("Текущий курс", { exact: true }),
     ).toBeNull();
+    await userEvent.click(
+      await body.findByRole("button", { name: "Восстановить версию 2" }),
+    );
+    await expect(await body.findByRole("dialog")).toHaveAccessibleDescription(
+      /ревизия 4/,
+    );
   },
 };
 export const Teacher: Story = {

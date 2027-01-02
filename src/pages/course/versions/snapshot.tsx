@@ -7,7 +7,9 @@ import { isMediaLesson, MaterialVideoViewer } from "@/src/entity/material";
 import { CourseBackLink } from "../module-outline";
 import { ModuleLayout } from "../module-layout";
 import { LessonView } from "../lesson-view";
-import { contentSchema } from "@/src/entity/course-version";
+import { useWorkspace } from "./workspace";
+import { Alert, ReleaseDialog } from "./history";
+import { contentSchema, versionHistory } from "@/src/entity/course-version";
 import { Button } from "@/src/shared/ui/button";
 import { MarkdownContent } from "@/src/shared/ui/markdown-content";
 import { downloadFile } from "@/src/shared/ui/private-file";
@@ -20,15 +22,46 @@ import {
   type Material,
 } from "./model";
 
+type Archive = { user: number; course: number; id: number };
+
+function Restore({ user, course, id }: Archive) {
+  const w = useWorkspace(user, course, "archive");
+  // The course picker loads the list for the selected archive.
+  const history = useQuery({ ...versionHistory(user, course), enabled: false });
+  const version = history.data?.find((v) => v.id === id);
+  if (w.notice)
+    return (
+      <p role="status" className={panel}>
+        {w.notice}
+      </p>
+    );
+  if (!version || history.isError) return null;
+  return (
+    <section className={panel}>
+      {w.error && !w.dialog && <Alert>{w.error}</Alert>}
+      {w.edit && <p>Перед восстановлением сохраните изменения в черновике.</p>}
+      <Button
+        className={action}
+        variant="danger"
+        disabled={w.locked}
+        loading={w.busy}
+        onClick={() => w.requestRestore(version)}
+      >
+        Восстановить версию {version.number}
+      </Button>
+      {w.dialog && <ReleaseDialog {...w.dialog} />}
+    </section>
+  );
+}
+
 export function Snapshot({
+  admin,
   user,
   course,
   id,
   path,
-}: {
-  user: number;
-  course: number;
-  id: number;
+}: Archive & {
+  admin: boolean;
   path: string[];
 }) {
   const snapshot = useQuery({
@@ -45,12 +78,15 @@ export function Snapshot({
     isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0);
   if (data && !error)
     return (
-      <VersionView
-        course={course}
-        content={data}
-        version={String(id)}
-        path={path}
-      />
+      <>
+        <VersionView
+          course={course}
+          content={data}
+          version={String(id)}
+          path={path}
+        />
+        {admin && <Restore user={user} course={course} id={id} />}
+      </>
     );
   return (
     <>

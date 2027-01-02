@@ -29,6 +29,9 @@ test("Переключатель загружает только выбранн�
       .getByRole("main")
       .getByRole("heading", { name: "Архитектура античности" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Восстановить версию 2" }),
+  ).toBeEnabled();
   await page.getByText("Греческий храм").click();
   await expect(page.getByText(/Дорический, ионический/)).toBeVisible();
   expect(reads).toEqual(["15", "15"]);
@@ -36,6 +39,11 @@ test("Переключатель загружает только выбранн�
   await page.getByRole("option", { name: "Черновик" }).click();
   await editLesson(page);
   await page.getByLabel("Текст материала").fill("Мой вариант");
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: /Версия 2/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Восстановить версию 2" }),
+  ).toBeDisabled();
   await picker.press("ArrowDown");
   await page.getByRole("option", { name: /Версия 1/ }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
@@ -93,6 +101,15 @@ test("Старый адрес открывает черновик внутри �
   await expect(
     page.getByRole("option", { name: /Создать версию/ }),
   ).toHaveCount(0);
+  await page.getByRole("option", { name: /Версия 2/ }).click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: "Архитектура античности" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Восстановить/ })).toHaveCount(
+    0,
+  );
 });
 
 test("Выделение комментария с отпусканием вне диалога сохраняет ввод", async ({
@@ -112,74 +129,32 @@ test("Выделение комментария с отпусканием вне
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-for (const compare of [false, true])
-  test(
-    "Создание с правками фокусирует сохранение" +
-      (compare ? " из сравнения" : " из черновика"),
-    async ({ page }) => {
-      await mockSession(page, 3, "versions-demo");
-      let publications = 0;
-      page.on("request", (r) => {
-        if (r.url().endsWith("/versions/publish")) publications++;
-      });
-      await page.goto(course + "?version=draft");
-      await editLesson(page);
-      await page.getByLabel("Текст материала").fill("Локальные изменения");
-      if (compare) {
-        await page.getByText("Сравнить с публикацией").click();
-        await page.getByRole("button", { name: "Сравнить версию 2" }).click();
-        await expect(
-          page.getByRole("region", { name: "Сравнение с версией 2" }),
-        ).toBeVisible();
-      }
-      await page
-        .getByRole("combobox", { name: "Версия курса" })
-        .press("ArrowDown");
-      await page.getByRole("option", { name: /Создать версию/ }).click();
-      const save = page.getByRole("button", { name: "Сохранить черновик" });
-      await expect(save).toBeFocused();
-      await expect(page).toHaveURL(course + "?version=draft");
-      await expect(save).toHaveAccessibleDescription(
-        /Чтобы создать версию, сначала сохраните изменения/,
-      );
-      await expect(save).toBeInViewport({ ratio: 1 });
-      await expect(save).toBeFocused();
-      await save.click();
-      await expect(page.getByText("Черновик сохранён.")).toBeVisible();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(
-        page.getByRole("button", { name: "Опубликовать" }),
-      ).toBeEnabled();
-      expect(publications).toBe(0);
-    },
-  );
-
-test("Сравнение использует свежий список переключателя до публикации", async ({
-  page,
-}) => {
+test("Создание с правками фокусирует сохранение", async ({ page }) => {
   await mockSession(page, 3, "versions-demo");
-  let reads = 0;
+  let publications = 0;
   page.on("request", (r) => {
-    if (r.url().endsWith("/courses/819/versions")) reads++;
+    if (r.url().endsWith("/versions/publish")) publications++;
   });
   await page.goto(course + "?version=draft");
+  await editLesson(page);
+  await page.getByLabel("Текст материала").fill("Локальные изменения");
   await page.getByRole("combobox", { name: "Версия курса" }).press("ArrowDown");
-  await expect(page.getByRole("option", { name: /Версия 2/ })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.getByText("Сравнить с публикацией").click();
+  await page.getByRole("option", { name: /Создать версию/ }).click();
+  const save = page.getByRole("button", { name: "Сохранить черновик" });
+  await expect(save).toBeFocused();
+  await expect(page).toHaveURL(course + "?version=draft");
+  await expect(save).toHaveAccessibleDescription(
+    /Чтобы создать версию, сначала сохраните изменения/,
+  );
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(save).toBeFocused();
+  await save.click();
+  await expect(page.getByText("Черновик сохранён.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Сравнить версию 2" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Опубликовать" }).click();
-  expect(reads).toBe(1);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Опубликовать" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Сравнить версию 3" }),
-  ).toBeVisible();
-  expect(reads).toBe(2);
+    page.getByRole("button", { name: "Опубликовать" }),
+  ).toBeEnabled();
+  expect(publications).toBe(0);
 });
 
 test("Снимок показывает срок задания и опубликованный тест", async ({

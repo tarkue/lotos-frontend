@@ -1,12 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
 import { Button } from "@/src/shared/ui/button";
 import { TextArea } from "@/src/shared/ui/textarea";
 import { Typography } from "@/src/shared/ui/typography";
-import { SectionLink } from "./section-link";
 import { NativeDialog } from "@/src/shared/ui/modal";
 import { cycleDialogFocus } from "@/src/shared/ui/modal/ui/cycle-focus";
-import { messageSchema, action, panel, type Version } from "./model";
+import { messageSchema, action, type Version } from "./model";
 
 export function Alert({ children }: { children: React.ReactNode }) {
   const target = useRef<HTMLParagraphElement>(null);
@@ -84,7 +82,9 @@ export function ReleaseDialog({
             ? "Новая версия сохранится в истории и сразу станет доступна ученикам. Источник — общий черновик (ревизия " +
               revision +
               ")."
-            : "Выбранная версия заменит черновик и сразу станет доступна ученикам. Текущая публикация останется в истории."}
+            : "Выбранная версия заменит черновик (ревизия " +
+              revision +
+              ") и сразу станет доступна ученикам. Текущая публикация останется в истории."}
         </p>
         <TextArea
           label="Комментарий"
@@ -115,86 +115,5 @@ export function ReleaseDialog({
         </div>
       </form>
     </NativeDialog>
-  );
-}
-
-export function History({
-  versions,
-  error,
-  retry,
-  compare,
-  selected,
-}: {
-  versions?: Version[];
-  error?: string;
-  retry: () => void;
-  compare: (v: Version, button: HTMLButtonElement) => void;
-  selected?: number;
-}) {
-  return (
-    <section
-      id="history"
-      tabIndex={-1}
-      aria-labelledby="history-heading"
-      className={panel + " min-[1200px]:col-start-2"}
-    >
-      <Typography.Subtitle component="h2" id="history-heading">
-        История публикаций
-      </Typography.Subtitle>
-      {error ? (
-        <>
-          <p role="alert" className="text-red">
-            {error}
-          </p>
-          <Button variant="secondary" onClick={retry}>
-            Повторить
-          </Button>
-        </>
-      ) : !versions ? (
-        <p role="status">Загрузка истории…</p>
-      ) : !versions.length ? (
-        <p className="text-dark-gray">Публикаций пока нет.</p>
-      ) : (
-        versions.map((v) => (
-          <article
-            key={v.id}
-            className="space-y-2 border-t border-base-border pt-4"
-          >
-            <h3 className="font-semibold">Версия {v.number}</h3>
-            <time
-              className="block text-base text-dark-gray"
-              dateTime={v.created_at}
-            >
-              {new Date(v.created_at).toLocaleString("ru-RU", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </time>
-            {v.message && <p>{v.message}</p>}
-            {v.restored_from && (
-              <p>
-                Восстановлена из{" "}
-                {versions.find((item) => item.id === v.restored_from)?.number ??
-                  "архива"}
-              </p>
-            )}
-            <Button
-              className={action + " w-full sm:w-auto min-[1200px]:w-full"}
-              variant="secondary"
-              aria-expanded={selected === v.id}
-              onClick={(e) => compare(v, e.currentTarget)}
-            >
-              Сравнить версию {v.number}
-            </Button>
-          </article>
-        ))
-      )}
-      <SectionLink target="draft">
-        <ArrowUp size={18} aria-hidden />К черновику
-      </SectionLink>
-    </section>
   );
 }

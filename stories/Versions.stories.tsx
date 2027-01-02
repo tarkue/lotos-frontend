@@ -5,8 +5,6 @@ import {
   Preview,
   DraftForm,
   Changes,
-  Alert,
-  History,
   ReleaseDialog,
   type Content,
   type Version,
@@ -147,77 +145,6 @@ const previous = {
 };
 const unavailable = "Сервис временно недоступен. Попробуйте позже.";
 
-export const HistoryAndComparison: Story = {
-  name: "История и сравнение",
-  render: function CompareVersions() {
-    const [selected, select] = useState<Version>();
-    return (
-      <>
-        <div className="grid items-start gap-4 sm-2:grid-cols-[1fr_320px]">
-          <div className="space-y-4 rounded-2xl bg-base p-4">
-            <Typography.Title>Черновик</Typography.Title>
-            {selected?.id === 15 ? (
-              <Changes local={content} other={previous} otherName="Версия 2" />
-            ) : (
-              <Preview content={content} />
-            )}
-            {selected?.id === 14 && (
-              <Alert>
-                Не удалось открыть версию 1. Сервис временно недоступен.
-                Попробуйте позже.
-              </Alert>
-            )}
-          </div>
-          <History
-            versions={[
-              edition,
-              { ...edition, id: 14, number: 1, message: "Задание Lumi" },
-            ]}
-            compare={select}
-            selected={selected?.id}
-            retry={() => {}}
-          />
-        </div>
-      </>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Сравнить версию 1" }),
-    );
-    await expect(canvas.getByRole("alert")).toHaveTextContent(
-      "Не удалось открыть версию 1",
-    );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Сравнить версию 2" }),
-    );
-    await expect(canvas.getByText("Название курса")).toBeVisible();
-  },
-};
-
-export const NoPublications: Story = {
-  name: "Пока нет публикаций",
-  render: () => <History versions={[]} retry={() => {}} compare={() => {}} />,
-};
-export const LoadingHistory: Story = {
-  name: "Загрузка истории",
-  render: () => <History retry={() => {}} compare={() => {}} />,
-};
-export const FailedHistory: Story = {
-  name: "Повтор чтения",
-  render: function Retry() {
-    const [error, setError] = useState<string | undefined>(unavailable);
-    return (
-      <History
-        error={error}
-        versions={[edition]}
-        retry={() => setError(undefined)}
-        compare={() => {}}
-      />
-    );
-  },
-};
 export const RevisionConflict: Story = {
   name: "Конфликт ревизий",
   render: function Conflict(args) {
@@ -229,7 +156,6 @@ export const RevisionConflict: Story = {
           <Changes
             local={value}
             other={previous}
-            conflict
             localName="Мои правки"
             otherName="На сервере · ревизия 5"
           />

@@ -16,7 +16,7 @@ import { Endpoint } from "@/src/shared/models/endpoint-enum";
 import { Container } from "@/src/shared/ui/container";
 import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
-import { Alert, History, ReleaseDialog } from "./history";
+import { Alert, ReleaseDialog } from "./history";
 import { Editor, Preview, firstMissingTitle } from "./editor";
 import { Changes } from "./compare";
 import { useRestoreSection } from "./section-link";
@@ -58,7 +58,8 @@ export default function Versions({
         <Denied message="Версии доступны только преподавателям и администраторам." />
       ) : archived ? (
         <Snapshot
-          key={user.id}
+          key={user.id + ":" + course + ":" + version}
+          admin={admin}
           course={course}
           user={user.id}
           id={Number(version)}
@@ -111,9 +112,8 @@ function Workspace({
   const pathname = usePathname();
   const params = useSearchParams();
   const [target, setTarget] = useState<EditTarget>();
-  const w = useWorkspace(user, course, creating);
-  const { draft, content, initial, history, preview, conflict, latest, edit } =
-    w;
+  const w = useWorkspace(user, course, creating ? "new" : "draft");
+  const { draft, content, initial, conflict, latest, edit } = w;
   useRestoreSection(!!draft && !w.forbidden);
   // Only our own publication preserves positions. Another revision or a
   // restore may assign the same positions to unrelated materials.
@@ -124,9 +124,10 @@ function Workspace({
   const destination = permanent
     ? "/catalog/courses/" + course + "/" + permanent.join("/")
     : undefined;
+  const confirming = !!w.dialog;
   useEffect(() => {
     // The create option opens the confirmation once. Reloading must not reopen it.
-    if (destination || (creating && draft && !w.confirm)) {
+    if (destination || (creating && draft && !confirming)) {
       router.replace(
         courseHref(
           destination ?? pathname ?? "/catalog/courses/" + course,
@@ -141,7 +142,7 @@ function Workspace({
   }, [
     creating,
     draft,
-    w.confirm,
+    confirming,
     pathname,
     router,
     destination,
@@ -162,10 +163,10 @@ function Workspace({
   const comparison = useRef<HTMLElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    if (!preview && !latest) return;
+    if (!latest) return;
     comparison.current?.focus({ preventScroll: true });
     comparison.current?.scrollIntoView({ block: "start" });
-  }, [preview, latest]);
+  }, [latest]);
   useLayoutEffect(() => {
     if (w.notice && !w.stale) status.current?.focus();
   }, [w.notice, w.stale]);
@@ -182,8 +183,8 @@ function Workspace({
       {(!draft || !content || w.stale) && (
         <TeacherCourseSidebar courseId={course} title={draft?.content.title} />
       )}
-      {w.error && !w.confirm && <Alert>{w.error}</Alert>}
-      {w.busy && !w.confirm && (
+      {w.error && !w.dialog && <Alert>{w.error}</Alert>}
+      {w.busy && !w.dialog && (
         <p role="status" className="sr-only">
           Выполняем запрос…
         </p>
@@ -251,7 +252,7 @@ function Workspace({
                 className={panel + " col-span-full"}
                 id="conflict"
                 tabIndex={-1}
-                ref={latest ? comparison : undefined}
+                ref={comparison}
               >
                 <Alert>
                   Ревизия изменилась. Проверьте актуальный черновик перед
@@ -266,7 +267,6 @@ function Workspace({
                     <Changes
                       local={content}
                       other={latest.content}
-                      conflict
                       localName={edit ? "Мои правки" : "Мой черновик"}
                       otherName={"На сервере · ревизия " + latest.revision}
                     />
@@ -299,49 +299,6 @@ function Workspace({
                 </p>
                 <Preview content={w.copy} />
               </Disclosure>
-            )}
-            {preview && (
-              <section
-                className={panel + " col-span-full"}
-                aria-labelledby="comparison-heading"
-                ref={comparison}
-                tabIndex={-1}
-              >
-                <Typography.Title id="comparison-heading">
-                  Сравнение с версией {preview.version.number}
-                </Typography.Title>
-                <Changes
-                  local={content}
-                  other={preview.content}
-                  otherName={"Версия " + preview.version.number}
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    className={action}
-                    onClick={w.closePreview}
-                  >
-                    Закрыть сравнение
-                  </Button>
-                  {admin && (
-                    <Button
-                      className={action}
-                      disabled={w.locked}
-                      variant="danger"
-                      onClick={() => w.requestConfirmation(preview.version)}
-                    >
-                      Восстановить версию {preview.version.number}
-                    </Button>
-                  )}
-                </div>
-                {admin && w.locked && (
-                  <p className="text-base text-dark-gray">
-                    {conflict
-                      ? "Сначала разрешите конфликт ревизий."
-                      : "Перед восстановлением сохраните свои изменения."}
-                  </p>
-                )}
-              </section>
             )}
             <div className="grid min-w-0 gap-3">
               {(admin || target || edit || conflict) && (
@@ -407,7 +364,7 @@ function Workspace({
                         className={action}
                         variant={w.locked || issue ? "secondary" : "primary"}
                         disabled={w.locked || !!issue}
-                        onClick={() => w.requestConfirmation("publish")}
+                        onClick={w.requestPublication}
                       >
                         Опубликовать
                       </Button>
@@ -423,73 +380,39 @@ function Workspace({
                   )}
                 </section>
               )}
-              <Disclosure
-                label="Сравнить с публикацией"
-                open={w.historyOpen}
-                onOpenChange={w.setHistoryOpen}
-              >
-                {w.historyOpen && (
-                  <History
-                    versions={history.data}
-                    error={
-                      history.isError
-                        ? getApiErrorMessage(history.error)
-                        : undefined
+              {target && (
+                <div className="grid min-w-0 gap-4">
+                  <Button variant="muted" onClick={() => setTarget(undefined)}>
+                    Закрыть редактор
+                  </Button>
+                  <Editor
+                    target={target}
+                    select={setTarget}
+                    original={draft.content}
+                    content={content}
+                    revision={edit?.revision ?? draft.revision}
+                    change={w.change}
+                    locked={w.locked}
+                    conflict={conflict}
+                    generate={(module_position, material_position) =>
+                      w.write({
+                        module_position,
+                        material_position,
+                        num_questions: 5,
+                      })
                     }
-                    retry={() => history.refetch()}
-                    compare={w.compare}
-                    selected={preview?.version.id}
                   />
-                )}
-              </Disclosure>
-              <div className="grid min-w-0 gap-4">
-                {target && (
-                  <>
-                    <Button
-                      variant="muted"
-                      onClick={() => setTarget(undefined)}
-                    >
-                      Закрыть редактор
-                    </Button>
-                    <Editor
-                      target={target}
-                      select={setTarget}
-                      original={draft.content}
-                      content={content}
-                      revision={edit?.revision ?? draft.revision}
-                      change={w.change}
-                      locked={w.locked}
-                      conflict={conflict}
-                      generate={(module_position, material_position) =>
-                        w.write({
-                          module_position,
-                          material_position,
-                          num_questions: 5,
-                        })
-                      }
-                    />
-                  </>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </fieldset>
-          {w.confirm && (
-            <ReleaseDialog
-              confirm={w.confirm}
-              revision={draft.revision}
-              cancel={w.cancel}
-              release={w.release}
-              busy={w.busy}
-              error={w.error}
-              initialMessage={w.initialMessage}
-            />
-          )}
+          {w.dialog && <ReleaseDialog {...w.dialog} />}
         </>
       )}
     </>
   );
 }
 
-export { Editor, Preview, Changes, Alert, History, ReleaseDialog };
+export { Editor, Preview, Changes, ReleaseDialog };
 export { DraftForm } from "./new-draft";
 export type { Content, Version } from "./model";
