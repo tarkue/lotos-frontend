@@ -655,6 +655,21 @@ test("Восстановление с ошибкой сохраняет комм
   expect(restores).toBe(1);
 });
 
+test("Отказ в чтении черновика закрывает восстановление архива", async ({
+  page,
+}) => {
+  await mockSession(page, 3, "versions-demo");
+  await page.route("**/api/courses/819/draft", (route) =>
+    route.fulfill({ status: 403, json: {} }),
+  );
+  await page.goto("/catalog/courses/819?version=15");
+  const trigger = page.getByRole("button", { name: "Восстановить версию 2" });
+  await trigger.click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(trigger).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("После конфликта восстановление требует подтверждения новой ревизии", async ({
   page,
 }) => {

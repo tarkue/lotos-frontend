@@ -36,6 +36,8 @@ function Restore({ user, course, id }: Archive) {
       </p>
     );
   if (!version || history.isError) return null;
+  if (w.forbidden)
+    return <Alert>Недостаточно прав для восстановления версии.</Alert>;
   return (
     <section className={panel}>
       {w.error && !w.dialog && <Alert>{w.error}</Alert>}
