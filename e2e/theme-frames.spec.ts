@@ -29,7 +29,7 @@ test("Первый кадр курса и переходы при медленн
   const evidence = process.env.EVIDENCE;
   const delay = () => new Promise((resolve) => setTimeout(resolve, 550));
   let failure = false;
-  const neutral = "rgb(250, 250, 250)";
+  const neutral = "rgb(237, 237, 237)";
   for (const [path, width] of [
     ["courses/820/theme/logo*", 210],
     ["files/211/download", 211],
@@ -145,7 +145,11 @@ test("Первый кадр курса и переходы при медленн
       if (name === "switch" && !s.path.includes("version=draft"))
         return s.bg !== current || s.logo !== logos.get(current);
       if (!continuous && s.bg === neutral)
-        return s.content || !!s.logo || (s.header && s.surface !== neutral);
+        return (
+          s.content ||
+          !!s.logo ||
+          (s.header && s.surface !== "rgb(250, 250, 250)")
+        );
       return (
         s.bg !== color ||
         s.surface !== surface ||
@@ -348,4 +352,50 @@ test("После восстановления текущий курс сразу
     "background-color",
     "rgb(20, 37, 52)",
   );
+});
+
+test("Белый фон курса не сливается с карточками и навигацией", async ({
+  page,
+}) => {
+  test.skip(page.viewportSize()!.width < 985, "Боковая панель на десктопе");
+  await mockSession(page, 2, "versions-demo");
+  for (const [background, canvas, card] of [
+    ["#FFFFFF", "rgb(255, 255, 255)", "rgb(240, 240, 240)"],
+    ["#FAFBFF", "rgb(250, 251, 255)", "rgb(235, 236, 240)"],
+  ]) {
+    await page.route(
+      "**/api/courses/820/theme",
+      (route) =>
+        route.fulfill({
+          json: {
+            course_id: 820,
+            schema_version: 1,
+            is_default: false,
+            updated_at: null,
+            logo_file_id: null,
+            logo_url: null,
+            palette: { background, primary: "#2563EB", accent: "#FF00FF" },
+          },
+        }),
+      { times: 1 },
+    );
+    await page.goto("/catalog/courses/820");
+    await expect(
+      page.getByRole("link", { name: "Греческий храм" }),
+    ).toBeVisible();
+    await expect(page.locator("[data-course-pending]")).toHaveCount(0);
+    await expect(page.locator("body")).toHaveCSS("background-color", canvas);
+    await expect(page.locator("main .bg-white").first()).toHaveCSS(
+      "background-color",
+      card,
+    );
+    await expect(page.locator("header")).toHaveCSS("background-color", card);
+    const sidebar = page.locator("aside > div").first();
+    await expect(sidebar).not.toHaveCSS("background-color", canvas);
+    await expect(
+      sidebar
+        .locator(".text-field")
+        .filter({ has: page.getByRole("combobox") }),
+    ).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  }
 });

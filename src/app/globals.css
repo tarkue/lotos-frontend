@@ -74,7 +74,7 @@
 }
 
 .text-field {
-  --field-background: var(--color-white);
+  --field-background: var(--color-course-field, var(--color-white));
   background-color: var(--field-background);
   --field-focus-color: var(--color-primary-hover);
   border-color: var(--color-base-border);
@@ -386,12 +386,17 @@ a {
   background: var(--color-black);
 }
 
-/* Keep the SSR shell neutral until the course resolves its theme. */
+/* Only paint the loading shell. Portals and course content keep their tokens. */
 body:has(header [data-course-pending]) {
-  --color-base-gray: #fafafa;
-  --color-white: #fafafa;
-  --color-base-raised: #fafafa;
-  --color-base-border: transparent;
+  background-color: #ededed;
+}
+
+header:has([data-course-pending]) {
+  background-color: #fafafa;
+}
+
+header:has([data-course-pending]),
+body:has(header [data-course-pending]) footer {
   --color-link: var(--color-dark-gray);
   --color-primary: var(--color-dark-gray);
   --color-primary-hover: var(--color-dark-gray);

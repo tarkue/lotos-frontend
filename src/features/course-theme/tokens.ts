@@ -35,7 +35,14 @@ export function courseTokens({
   const standard = background.toUpperCase() === defaultPalette.background;
   if (standard && primary.toUpperCase() === defaultPalette.primary)
     return scheme;
-  const surface = standard ? paper : mix(background, paper, 0.62);
+  // White and near-white canvases have no room for a lighter card.
+  // Keep the chosen canvas intact and shade the surfaces instead.
+  const shade = paper === "#FFFFFF" && contrast(background, paper) < 1.1;
+  const surface = standard
+    ? paper
+    : shade
+      ? mix(background, foreground, 0.06)
+      : mix(background, paper, 0.62);
   // Keep all surfaces on the same side of the contrast threshold, even
   // when a saturated color is combined with a mid-tone background.
   function tint(color: string, amount: number) {
@@ -91,6 +98,7 @@ export function courseTokens({
     "base-raised": raised,
     "base-sunken": sunken,
     "base-border": mix(surface, foreground, 0.18),
+    "course-field": shade ? paper : surface,
     "field-disabled": raised,
     "border-disabled": disabled,
     "dark-gray": muted,
