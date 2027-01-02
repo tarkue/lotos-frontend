@@ -6,3 +6,9 @@
 .sbdocs-content {
   font-family: var(--ui-font), system-ui, sans-serif;
 }
+
+/* Inline Docs stories sit on a card, not on the gray app canvas. */
+.docs-story {
+  --field-surface: var(--color-base);
+  background-color: var(--field-surface);
+}
