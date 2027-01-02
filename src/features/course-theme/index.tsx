@@ -35,45 +35,16 @@ import {
 import { ThemeHistory } from "./history";
 import styles from "./editor.module.css";
 
+import { savedTheme, themeKey, useTheme } from "./appearance";
+
 export { ThemePreview };
+export { PublishedCourse, SnapshotColors, themeKey } from "./appearance";
 type Props = { id: number; title: string };
 const savedInDraft =
   "Оформление сохранено в черновике. Для показа ученикам нужна публикация.";
 const unconfirmedTheme =
   "Не удалось подтвердить изменение оформления. Проверьте текущую тему курса.";
 const actionSize = "h-auto min-h-11 max-w-full whitespace-normal px-[12px]";
-
-function useTheme(id: number) {
-  return useQuery({
-    queryKey: ["course-theme", id],
-    queryFn: themeApi(id).read,
-    retry: false,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  });
-}
-const savedTheme = z.object({
-  schema_version: z.literal(1).optional(),
-  is_default: z.literal(false).optional(),
-  palette: paletteSchema,
-  logo_file_id: z.number().int().positive().nullish(),
-});
-
-export function SnapshotColors({ theme }: { theme: unknown }) {
-  const saved = savedTheme.safeParse(theme);
-  const logo = useFileUrl(saved.data?.logo_file_id ?? undefined);
-  return saved.success ? (
-    <CourseThemeScope palette={saved.data.palette} logo={logo} />
-  ) : null;
-}
-
-export function PublishedColors({ id }: { id: number }) {
-  const { data, isError } = useTheme(id);
-  return data && !isError && !data.is_default ? (
-    <CourseThemeScope palette={data.palette} logo={logoUrl(data)} />
-  ) : null;
-}
 
 export function ThemeEditor(props: Props) {
   const { user, role, isLoading } = useAuth();
@@ -132,7 +103,8 @@ export function ThemeEditor(props: Props) {
 
 type WorkspaceProps = Props & { userId: number };
 export function ThemeWorkspace(props: WorkspaceProps) {
-  const theme = useTheme(props.id);
+  // The parent has already read this theme. A failure needs an explicit retry.
+  const theme = useTheme(props.id, props.userId, false);
   if (theme.isPending) return <p role="status">Загружаем оформление…</p>;
   if (theme.isError || theme.data?.course_id !== props.id)
     return (
@@ -289,7 +261,7 @@ function Editor({
     if (
       !selected &&
       !error &&
-      cache.getQueryData(["course-theme", id]) !== theme
+      cache.getQueryData(themeKey(id, userId)) !== theme
     )
       return;
     pendingAction.current = null;
@@ -446,10 +418,10 @@ function Editor({
       // A return through browser history can already have produced a newer draft.
       if (cache.getQueryData(draft.key) === submitted) draft.update(null);
       if (!saveButton.current?.isConnected) {
-        void cache.invalidateQueries({ queryKey: ["course-theme", id] });
+        void cache.invalidateQueries({ queryKey: themeKey(id, userId) });
         return;
       }
-      cache.setQueryData(["course-theme", id], result);
+      cache.setQueryData(themeKey(id, userId), result);
       setLogoError("");
       setLocal("");
       setNotice(reset ? "Оформление сброшено." : "Оформление сохранено.");

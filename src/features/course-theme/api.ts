@@ -22,7 +22,8 @@ export function themeApi(id: number) {
     revision: z.number().int().positive(),
   });
   return {
-    read: async () => theme.parse(await api.request({ url })),
+    read: async (signal?: AbortSignal) =>
+      theme.parse(await api.request({ url, signal, timeout: 5000 })),
     save: async (palette: Palette, logo_file_id: number | null) =>
       theme.parse(
         await api.request({

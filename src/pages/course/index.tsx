@@ -1,4 +1,4 @@
-import { PublishedColors } from "@/src/features/course-theme";
+import { PublishedCourse } from "@/src/features/course-theme";
 import { courseLayout } from "./layout";
 import type { Course } from "@/src/entity/course";
 import Versions from "./versions";
@@ -83,12 +83,17 @@ export default async function UniversalPage({
           />
         )
       )}
-      {slug.length >= 2 && slug[1] !== "settings" && (
-        <Suspense fallback={<Loader />}>
-          {validId(slug[0]) && <PublishedColors id={Number(slug[0])} />}
-          <ModulePage slug={slug as [string, string]} />
-        </Suspense>
-      )}
+      {slug.length >= 2 &&
+        slug[1] !== "settings" &&
+        (validId(slug[0]) ? (
+          <PublishedCourse id={Number(slug[0])}>
+            <Suspense fallback={<Loader />}>
+              <ModulePage slug={slug as [string, string]} />
+            </Suspense>
+          </PublishedCourse>
+        ) : (
+          notFound()
+        ))}
     </Container>
   );
 }

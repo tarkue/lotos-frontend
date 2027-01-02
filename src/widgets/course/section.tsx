@@ -12,7 +12,7 @@ import {
   courseVersion,
   SectionContext,
 } from "@/src/entity/course-version";
-import { PublishedColors, SnapshotColors } from "@/src/features/course-theme";
+import { PublishedCourse, SnapshotColors } from "@/src/features/course-theme";
 
 type Props = { course: number; children: React.ReactNode; editor?: boolean };
 
@@ -40,10 +40,9 @@ export function CourseSection({ course, children, editor }: Props) {
       pathname === "/catalog/courses/" + course + "/announcements")
   )
     return (
-      <>
-        {!editor && <PublishedColors id={course} />}
+      <PublishedCourse id={course} editor={editor}>
         {children}
-      </>
+      </PublishedCourse>
     );
   if (isLoading) return <p role="status">Проверяем доступ…</p>;
   const current = courseHref(
@@ -87,7 +86,13 @@ function SelectedSection({
 }: Props & { user: number; version: string; current: string }) {
   const params = useSearchParams();
   const query = useQuery(sectionQuery(user, course, version));
-  if (query.isPending) return <p role="status">Загружаем версию…</p>;
+  if (query.isPending)
+    return (
+      <>
+        <SnapshotColors course={course} version={version} pending />
+        <p role="status">Загружаем версию…</p>
+      </>
+    );
   if (
     version === "draft" &&
     isAxiosError(query.error) &&
@@ -108,9 +113,12 @@ function SelectedSection({
   if (query.isError) return <Unavailable href={current} />;
   return (
     <SectionContext.Provider value={query.data}>
-      {(!editor || !query.data.draft) && (
-        <SnapshotColors theme={query.data.content.theme} />
-      )}
+      <SnapshotColors
+        course={course}
+        version={version}
+        editor={editor && !!query.data.draft}
+        theme={query.data.content.theme}
+      />
       {children}
     </SectionContext.Provider>
   );

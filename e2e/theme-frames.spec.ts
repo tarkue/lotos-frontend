@@ -1,0 +1,239 @@
+import { test, expect, mockSession, openCourseSections } from "./fixtures";
+import { writeFileSync } from "node:fs";
+
+type Frame = {
+  time: number;
+  bg: string;
+  content: boolean;
+  path: string;
+  header: boolean;
+};
+declare global {
+  interface Window {
+    courseFrames: Frame[];
+  }
+}
+
+test("Первый кадр курса и переходы при медленном оформлении", async ({
+  page,
+}) => {
+  await mockSession(page, 2, "versions-demo");
+  const width = page.viewportSize()!.width;
+  const root = "/catalog/courses/820";
+  const current = "rgb(20, 37, 52)";
+  const draft = "rgb(255, 226, 163)";
+  const archive = "rgb(224, 245, 238)";
+  const standard = "rgb(240, 242, 245)";
+  const evidence = process.env.EVIDENCE;
+  const delay = () => new Promise((resolve) => setTimeout(resolve, 550));
+  let failure = false;
+  await page.route("**/api/courses/820/theme", async (route) => {
+    await delay();
+    if (failure) return route.fulfill({ status: 503, json: {} });
+    await route.fulfill({
+      json: {
+        course_id: 820,
+        schema_version: 1,
+        updated_at: null,
+        is_default: false,
+        logo_url: null,
+        logo_file_id: null,
+        palette: {
+          background: "#142534",
+          primary: "#85F4DF",
+          accent: "#E8BDF6",
+        },
+      },
+    });
+  });
+  for (const endpoint of ["draft", "versions/15"]) {
+    await page.route("**/api/courses/820/" + endpoint, async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      (json.content ?? json).theme = {
+        schema_version: 1,
+        logo_file_id: null,
+        palette: {
+          background: endpoint === "draft" ? "#FFE2A3" : "#E0F5EE",
+          primary: "#124C37",
+          accent: "#922255",
+        },
+      };
+      await delay();
+      await route.fulfill({ json });
+    });
+  }
+  await page.route("**/api/students/my-courses/820/**/comments**", (route) =>
+    route.fulfill({
+      json: { comments: [], total: 0, total_pages: 0, page: 1, page_size: 10 },
+    }),
+  );
+  await page.addInitScript(() => {
+    window.courseFrames = [];
+    function tick() {
+      if (document.body) {
+        const main = document.querySelector("main");
+        const content = !!main
+          ?.querySelector("h1,h2,h3,[data-course-module],form")
+          ?.getClientRects().length;
+        window.courseFrames.push({
+          header: !!document.querySelector("header")?.getClientRects().length,
+          time: Math.round(performance.now()),
+          bg: getComputedStyle(document.body).backgroundColor,
+          content,
+          path: location.pathname + location.search,
+        });
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
+  const main = page.getByRole("main");
+  const lesson = main.getByRole("link", { name: "Греческий храм" });
+  const frames = async (name: string, color: string, continuous = false) => {
+    await expect(page.locator("body")).toHaveCSS("background-color", color);
+    await page.evaluate(
+      () =>
+        new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        ),
+    );
+    const samples = await page.evaluate(() => window.courseFrames.splice(0));
+    const errors = samples.filter(
+      (s) =>
+        (name !== "switch" || s.path.includes("version=draft")) &&
+        (continuous || s.content) &&
+        s.bg !== color,
+    );
+    console.log(name, samples.length, "frames", errors.length, "wrong", [
+      ...new Set(samples.map((s) => s.bg)),
+    ]);
+    if (evidence)
+      writeFileSync(
+        evidence + "/" + name + "-" + width + ".json",
+        JSON.stringify(samples, null, 2),
+      );
+    expect.soft(errors.length, name).toBe(0);
+    if (name === "initial" || name === "reload") {
+      expect(samples.some((s) => s.header && !s.content)).toBeTruthy();
+      expect(samples.find((s) => s.content)?.bg).toBe(current);
+    }
+  };
+  await page.goto(root, { waitUntil: "domcontentloaded" });
+  await expect(main.getByText("Загружаем курс…")).toBeVisible();
+  await expect(page.locator("header")).toBeVisible();
+  if (evidence)
+    await page.screenshot({
+      path: evidence + "/loading-" + width + ".png",
+      animations: "disabled",
+    });
+  await expect(lesson).toBeVisible();
+  if (evidence)
+    await page.screenshot({
+      path: evidence + "/course-" + width + ".png",
+      animations: "disabled",
+    });
+  await frames("initial", current);
+  await page.reload();
+  await expect(lesson).toBeVisible();
+  await frames("reload", current);
+  await lesson.click();
+  await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
+  await frames("lesson", current, true);
+  await page.goBack();
+  await expect(lesson).toBeVisible();
+  await frames("back", current, true);
+  const sidebar = page.getByRole("complementary");
+  async function settings() {
+    await openCourseSections(page);
+    await sidebar
+      .getByRole("link", { name: "Настройки курса", exact: true })
+      .click();
+    await expect(main.getByRole("link", { name: "Оформление" })).toBeVisible();
+  }
+  await settings();
+  await frames("settings", current, true);
+  async function select(name: RegExp) {
+    await sidebar
+      .getByRole("combobox", { name: "Версия курса" })
+      .press("ArrowDown");
+    await page.getByRole("option", { name }).click();
+  }
+  await select(/^Черновик/);
+  await expect(page).toHaveURL(root + "/settings/about?version=draft");
+  await expect(page.locator("body")).toHaveCSS("background-color", draft);
+  await frames("switch", draft);
+  await main.getByRole("link", { name: "Оформление" }).click();
+  await expect(main.getByLabel("Акцент", { exact: true })).toBeVisible();
+  await frames("draft-theme", draft, true);
+  await openCourseSections(page);
+  await sidebar.getByRole("link", { name: "О курсе", exact: true }).click();
+  await expect(lesson).toBeVisible();
+  await frames("draft-course", draft, true);
+  await lesson.click();
+  await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
+  await frames("draft-lesson", draft, true);
+  await page.goBack();
+  await expect(lesson).toBeVisible();
+  await frames("draft-back", draft, true);
+  await page.goto(root + "?version=15");
+  await expect(lesson).toBeVisible();
+  await frames("archive", archive);
+  await lesson.click();
+  await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
+  await frames("archive-lesson", archive, true);
+  failure = true;
+  const failedResponse = page.waitForResponse("**/api/courses/820/theme");
+  await page.goto(root);
+  await expect(lesson).toBeVisible();
+  await failedResponse;
+  await frames("failure", standard);
+});
+
+test("Поздний ответ темы не возвращает цвета и логотип после выхода", async ({
+  page,
+}) => {
+  await mockSession(page, 2, "versions-demo");
+  let release!: () => void;
+  const delayed = new Promise<void>((r) => {
+    release = r;
+  });
+  let requested = false;
+  await page.route("**/api/courses/820/theme", async (route) => {
+    if (!route.request().headers().authorization)
+      return route.fulfill({ status: 403, json: {} });
+    requested = true;
+    await delayed;
+    await route.fulfill({
+      json: {
+        course_id: 820,
+        schema_version: 1,
+        is_default: false,
+        updated_at: null,
+        logo_file_id: 71,
+        logo_url: "/logo.svg",
+        palette: {
+          background: "#142534",
+          primary: "#85F4DF",
+          accent: "#E8BDF6",
+        },
+      },
+    });
+  });
+  await page.goto("/catalog/courses/820");
+  await expect.poll(() => requested).toBe(true);
+  await page.context().clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event("lotos:logout")));
+  release();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: "История архитектуры" }),
+  ).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(240, 242, 245)",
+  );
+  await expect(page.locator("header").getByAltText("Лотос")).toBeVisible();
+  await expect(page.getByAltText("Логотип курса")).toHaveCount(0);
+});

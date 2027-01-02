@@ -1,4 +1,5 @@
 "use client";
+import { SnapshotColors } from "@/src/features/course-theme";
 import { Disclosure } from "@/src/shared/ui/disclosure";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
@@ -207,7 +208,10 @@ function Workspace({
       ) : !draft || !content ? (
         <>
           {initial.isPending ? (
-            <p role="status">Загрузка черновика…</p>
+            <>
+              <SnapshotColors course={course} version="draft" pending />
+              <p role="status">Загрузка черновика…</p>
+            </>
           ) : unopened ? (
             <section className={panel}>
               <p>

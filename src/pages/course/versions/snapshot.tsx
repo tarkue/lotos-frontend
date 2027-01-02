@@ -65,7 +65,10 @@ export function Snapshot({
           )}
         </div>
       ) : (
-        <p role="status">Загрузка материалов…</p>
+        <>
+          <SnapshotColors course={course} version={String(id)} pending />
+          <p role="status">Загрузка материалов…</p>
+        </>
       )}
     </>
   );
@@ -161,7 +164,11 @@ export function VersionView(
 ) {
   return (
     <>
-      <SnapshotColors theme={props.content.theme} />
+      <SnapshotColors
+        course={props.course}
+        version={props.version}
+        theme={props.content.theme}
+      />
       <VersionContent {...props} />
     </>
   );

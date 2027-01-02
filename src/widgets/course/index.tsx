@@ -1,5 +1,5 @@
 "use client";
-import { PublishedColors } from "@/src/features/course-theme";
+import { PublishedCourse } from "@/src/features/course-theme";
 import { CourseDescription, CourseProps } from "@/src/entity/course";
 import { CourseAction } from "@/src/features/course-action";
 import { CourseContent } from "./content";
@@ -107,8 +107,7 @@ function LiveCourse({ course }: CourseProps) {
   const canManage =
     !isLoading && role !== undefined && course.managementRole === role;
   return (
-    <>
-      <PublishedColors id={course.id} />
+    <PublishedCourse id={course.id}>
       <CourseSidebar course={course} />
       <CourseOverview
         course={course}
@@ -117,7 +116,7 @@ function LiveCourse({ course }: CourseProps) {
           canManage ? <CourseAction.AddModule course={course} /> : undefined
         }
       />
-    </>
+    </PublishedCourse>
   );
 }
 
