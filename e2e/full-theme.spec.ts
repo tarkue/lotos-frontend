@@ -276,8 +276,25 @@ test("Штатные палитры не переопределяют дизай
     }),
   ).toEqual({
     primary: "#166355",
+    "primary-hover": "#125146",
+    "primary-pressed": "#0e3f36",
     "base-gray": "#E0F5EE",
   });
+});
+
+test("У почти чёрной кнопки различимы наведение и нажатие", () => {
+  const background = "#F0F2F5";
+  const tokens = courseTokens({
+    background,
+    primary: "#020101",
+    accent: "#020101",
+  });
+  const hover = tokens["primary-hover"];
+  const pressed = tokens["primary-pressed"];
+  expect(contrast(tokens.primary, hover)).toBeGreaterThan(1.2);
+  expect(contrast(hover, pressed)).toBeGreaterThan(1.2);
+  for (const fill of [hover, pressed])
+    expect(contrast(fill, background)).toBeGreaterThanOrEqual(4.5);
 });
 
 test("Текст и состояния кнопок читаются на светлых, тёмных и пограничных фонах", () => {

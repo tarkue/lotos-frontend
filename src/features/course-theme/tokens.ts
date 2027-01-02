@@ -21,6 +21,26 @@ function mix(from: string, to: string, amount: number) {
   );
 }
 
+function actionColors(primary: string, foreground: string, background: string) {
+  const hover = mix(primary, foreground, 0.18);
+  const opposite = foreground === "#000000" ? "#FFFFFF" : "#000000";
+  // Near black or white, reverse direction within the readable range.
+  if (contrast(primary, hover) < 1.2) {
+    const pressed = readableColor(mix(primary, opposite, 0.28), background);
+    if (contrast(primary, pressed) >= 1.5)
+      return {
+        primary,
+        "primary-hover": mix(primary, pressed, 0.5),
+        "primary-pressed": pressed,
+      };
+  }
+  return {
+    primary,
+    "primary-hover": hover,
+    "primary-pressed": mix(primary, foreground, 0.36),
+  };
+}
+
 export function courseTokens({
   background,
   primary,
@@ -41,7 +61,7 @@ export function courseTokens({
       overrides["base-gray"] = background;
     const action = readableColor(primary, background);
     if (action.toUpperCase() !== defaultPalette.primary)
-      overrides.primary = action;
+      Object.assign(overrides, actionColors(action, "#000000", background));
     return overrides;
   }
 
@@ -89,9 +109,7 @@ export function courseTokens({
   const actions = {
     ...scheme,
     "primary-subtitle": selected,
-    primary: action,
-    "primary-hover": mix(action, foreground, 0.18),
-    "primary-pressed": mix(action, foreground, 0.36),
+    ...actionColors(action, foreground, worst),
     link: action,
   };
   const muted = text(mix(foreground, surface, 0.34));
