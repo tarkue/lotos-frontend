@@ -30,10 +30,6 @@
   color: var(--color-primary);
 }
 
-.course [data-course-module] h3 button:hover {
-  background-color: var(--color-base-raised);
-}
-
 .course
   :is(button, a):global(.bg-white):global(.border-base-border):not(:disabled) {
   border-color: var(--color-course-accent);
