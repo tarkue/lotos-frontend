@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useArgs, useState } from "storybook/preview-api";
+import { expect, userEvent, within } from "storybook/test";
 import { Button } from "@/src/shared/ui/button";
 import { Editor, Question } from "@/src/pages/bank";
 const meta = {
@@ -62,5 +63,30 @@ export const Mobile: Story = {
       generated_by_nn: true,
       category: "Физическая география материков и океанов",
     },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await document.fonts.ready;
+    const card = canvas.getByRole("article");
+    const question = canvas.getByText(args.item.text);
+    const answers = canvas.getByRole("button", { name: "Ответы" });
+    const edit = canvas.getByRole("button", { name: "Изменить" });
+    const category = canvas.getByText(args.item.category, { exact: false });
+    await expect(question.getBoundingClientRect().width).toBeGreaterThan(
+      card.clientWidth / 2,
+    );
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+    for (const button of [answers, edit]) {
+      await expect(button.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        category.getBoundingClientRect().bottom,
+      );
+    }
+    await expect(
+      canvas.getByRole("checkbox", { name: args.item.text }),
+    ).toBeChecked();
+    await userEvent.click(answers);
+    await expect(answers).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByText(/Верно · Тихий/)).toBeVisible();
+    await userEvent.click(answers);
   },
 };

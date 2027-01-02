@@ -23,56 +23,58 @@ export function Question({
   return (
     <article
       className={
-        "grid min-w-0 scroll-mt-24 scroll-mb-24 grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 first:rounded-t-2xl last:rounded-b-2xl sm-2:grid-cols-[minmax(0,1fr)_auto_auto] [overflow-wrap:anywhere] [&_input]:scroll-my-28 [&_button]:scroll-my-28 " +
+        "@container min-w-0 scroll-mt-24 scroll-mb-24 first:rounded-t-2xl last:rounded-b-2xl [overflow-wrap:anywhere] [&_input]:scroll-my-28 [&_button]:scroll-my-28 " +
         (checked ? "bg-primary-subtitle" : "bg-white")
       }
     >
-      <div className="col-span-2 min-w-0 sm-2:col-span-1">
-        <CheckboxField
-          checked={checked}
-          disabled={disabled}
-          onChange={(event) => {
-            const row = event.currentTarget.closest("article");
-            if (event.currentTarget.checked)
-              requestAnimationFrame(() =>
-                row?.scrollIntoView({ block: "nearest" }),
-              );
-            toggle();
-          }}
-          field={
-            <span className="flex min-h-11 items-center py-2 font-semibold hover:text-primary-hover">
-              {item.text}
-            </span>
-          }
-        />
-        <p className="pl-8 text-dark-gray">
-          {item.category} · {levels[item.difficulty]} ·{" "}
-          {item.type === "single" ? "Один ответ" : "Несколько ответов"}
-          {item.generated_by_nn && " · ИИ"}
-        </p>
-      </div>
-      <Button
-        variant="ghost"
-        className="justify-self-start px-1 text-primary hover:underline"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        Ответы
-      </Button>
-      <Button variant="muted" className="px-3" onClick={edit}>
-        Изменить
-      </Button>
-      {expanded && (
-        <div className="col-span-full min-w-0 py-2 sm:pl-8">
-          {item.options.map((o, i) => (
-            <p key={i} className="py-1">
-              {o.is_correct ? "✓ Верно · " : "— "}
-              {o.content}
-            </p>
-          ))}
-          {item.hint_text && <p>Подсказка · {item.hint_text}</p>}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-2 @min-[740px]:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <div className="col-span-full min-w-0 @min-[740px]:col-span-1">
+          <CheckboxField
+            checked={checked}
+            disabled={disabled}
+            onChange={(event) => {
+              const row = event.currentTarget.closest("article");
+              if (event.currentTarget.checked)
+                requestAnimationFrame(() =>
+                  row?.scrollIntoView({ block: "nearest" }),
+                );
+              toggle();
+            }}
+            field={
+              <span className="flex min-h-11 items-center py-2 font-semibold hover:text-primary-hover">
+                {item.text}
+              </span>
+            }
+          />
+          <p className="pl-8 text-dark-gray">
+            {item.category} · {levels[item.difficulty]} ·{" "}
+            {item.type === "single" ? "Один ответ" : "Несколько ответов"}
+            {item.generated_by_nn && " · ИИ"}
+          </p>
         </div>
-      )}
+        <Button
+          variant="ghost"
+          className="justify-self-start px-1 text-primary hover:underline"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          Ответы
+        </Button>
+        <Button variant="muted" className="px-3" onClick={edit}>
+          Изменить
+        </Button>
+        {expanded && (
+          <div className="col-span-full min-w-0 py-2 @min-[440px]:pl-8">
+            {item.options.map((o, i) => (
+              <p key={i} className="py-1">
+                {o.is_correct ? "✓ Верно · " : "— "}
+                {o.content}
+              </p>
+            ))}
+            {item.hint_text && <p>Подсказка · {item.hint_text}</p>}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
