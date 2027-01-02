@@ -227,10 +227,9 @@ export function useWorkspace(user: number, course: number, creating: boolean) {
         throw new Error();
       setConfirm(undefined);
       setPendingComment(undefined);
-      if (confirm === "publish" && draft) {
-        cache.removeQueries({ queryKey: themeKey(course, user) });
+      cache.removeQueries({ queryKey: themeKey(course, user), exact: true });
+      if (confirm === "publish" && draft)
         setPublishedRevision(draft.revision + 1);
-      }
       setNotice("Опубликована версия " + version.number + ".");
       void invalidateVersionHistory(cache, user, course);
       try {

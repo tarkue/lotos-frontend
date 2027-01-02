@@ -237,3 +237,64 @@ test("Поздний ответ темы не возвращает цвета и
   await expect(page.locator("header").getByAltText("Лотос")).toBeVisible();
   await expect(page.getByAltText("Логотип курса")).toHaveCount(0);
 });
+
+test("После восстановления текущий курс сразу получает новую палитру и логотип", async ({
+  page,
+}) => {
+  // Keep the old theme fresh even on a slow CI worker.
+  await page.clock.setFixedTime(new Date());
+  await mockSession(page, 3, "versions-demo");
+  let restored = false;
+  await page.route("**/api/courses/820/theme", (route) =>
+    route.fulfill({
+      json: {
+        course_id: 820,
+        schema_version: 1,
+        is_default: false,
+        palette: {
+          background: restored ? "#142534" : "#E0F5EE",
+          primary: "#166355",
+          accent: "#126C86",
+        },
+        logo_file_id: restored ? 72 : 71,
+        logo_url: "/api/courses/820/theme/logo",
+        updated_at: null,
+      },
+    }),
+  );
+  await page.route("**/api/courses/820/theme/logo*", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40"/>',
+    }),
+  );
+  await page.route("**/api/courses/820/versions/15/restore", (route) => {
+    restored = true;
+    return route.fulfill({ status: 201, json: { number: 3 } });
+  });
+
+  const picker = page.getByRole("combobox", { name: "Версия курса" });
+  const logo = page.locator("header").getByAltText("Логотип курса");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/catalog/courses/820");
+  await expect(logo).toHaveAttribute("src", /logo\?v=71$/);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(224, 245, 238)",
+  );
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Черновик" }).click();
+  await page.getByText("Сравнить с публикацией").click();
+  await button("Сравнить версию 2").click();
+  await button("Восстановить версию 2").click();
+  await button("Восстановить и опубликовать").click();
+  await expect(page.getByText("Опубликована версия 3.")).toBeVisible();
+  await picker.press("ArrowDown");
+  await page.getByRole("option", { name: "Текущий курс" }).click();
+  await expect(logo).toHaveAttribute("src", /logo\?v=72$/);
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(20, 37, 52)",
+  );
+});
