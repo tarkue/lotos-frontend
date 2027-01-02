@@ -248,7 +248,7 @@
 
 Перед тестом видны сроки и условия попытки. Преподаватель настраивает выборку, перемешивание, подсказки и доступ к разбору. В [аналитике](https://lotos.zhendos.ru/dashboards) можно проверить долги и ближайшие сроки.
 
-[Попытка на телефоне](evidence/december/mobile-attempt.png) · [Аналитика](evidence/dashboards/mobile-r3.png)
+[Попытка на телефоне](screenshots/december/december/mobile-attempt.png) · [Аналитика](screenshots/december/dashboards/mobile-r3.png)
 
 ### Преподавателям
 
@@ -256,19 +256,19 @@
 
 У курса появились черновики, история публикаций и восстановление версий. Палитру и логотип можно проверить до сохранения. При конфликте правок редактор показывает, что версия изменилась.
 
-[Сборка теста из банка вопросов](evidence/december/bank-demo-built-1440.png)
+[Сборка теста из банка вопросов](screenshots/december/december/bank-demo-built-1440.png)
 
 ### Файлы и документы
 
 Прерванную загрузку можно продолжить или отменить. Видны ограничения хранилища. Во входящих можно скачать, отправить или заменить PDF. Администратор может [запросить документы у группы](https://lotos.zhendos.ru/admin/documents).
 
-[Загрузка на телефоне](evidence/files/mobile-r3.png) · [Практика в домашнем задании](evidence/homework/mobile3final.png)
+[Загрузка на телефоне](screenshots/december/files/mobile-r3.png) · [Практика в домашнем задании](screenshots/december/homework/mobile3final.png)
 
 ### Администраторам
 
 В [организациях](https://lotos.zhendos.ru/admin/organizations) доступны домены, участники, тарифы, лимиты и подписки. Для управления нужны идентификаторы, поскольку API не возвращает списки. Аналитика учитывает роль пользователя, занятия, динамику обучения и расход ресурсов.
 
-[Управление организацией](evidence/organizations/check-1440-1.png)
+[Управление организацией](screenshots/december/organizations/check-1440-1.png)
 
 ### Ограничения
 

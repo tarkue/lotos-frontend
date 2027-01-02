@@ -1,8 +1,0 @@
- GET /notifications 200 in 869ms (compile: 667ms, render: 201ms)
- GET /profile 200 in 988ms (compile: 235ms, proxy.ts: 7ms, render: 746ms)
- GET /notifications 200 in 94ms (compile: 21ms, render: 73ms)
- GET /profile 200 in 197ms (compile: 12ms, proxy.ts: 26ms, render: 159ms)
- GET /notifications 200 in 102ms (compile: 8ms, render: 94ms)
- GET /profile 200 in 443ms (compile: 42ms, proxy.ts: 71ms, render: 330ms)
- GET /notifications 200 in 702ms (compile: 4ms, render: 698ms)
- GET /profile 200 in 171ms (compile: 10ms, proxy.ts: 28ms, render: 132ms)

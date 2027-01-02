@@ -1,9 +1,0 @@
-menu-dev-theme-900-tab 73 {"top":73,"bottom":125,"visible":true,"y":4}
-  1) [desktop] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
-    Expected: 0
-    Received: 4
-  2) [mobile] › e2e/course-menu-focus.spec.ts:6:5 › Оформление курса — фокус меню под шапкой на 768×900
-    Expected: 0
-    Received: 4
-  2 failed
-  12 passed (10.8s)

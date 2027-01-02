@@ -1,5 +1,0 @@
-2e3fefd · desktop · Chromium · localhost · Next -JY4lUJg8-nDV48_dE-Gi
-Выборка из Playwright trace.network, UTC. Все HTML-запросы за тест и все запросы с момента POST.
-2026-12-26T11:28:56.753Z GET /catalog/courses/71/72/73 200 text/html; charset=utf-8
-2026-12-26T11:28:57.971Z POST /api/teacher/courses/71/modules/72/materials 201 application/json
-2026-12-26T11:28:58.022Z GET /catalog/courses/71/72/73?_rsc=5vwp0 200 text/x-component

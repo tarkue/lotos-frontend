@@ -1,8 +1,0 @@
-after-classic-32-about [305,305,[["INPUT","Основы композиции",[69,236],184,0,"text-field-control w-full min-w-0 bg-t"],["TEXTAREA","Работа с формой и цветом",[69,236],0,48,"text-field-control w-full min-w-0 resi"]]]
-after-classic-32-theme [305,305,[["LABEL","Основной",[53,216],0,0,"text-field-label truncate"],["LABEL","Фон",[53,129],0,0,"text-field-label truncate"],["LABEL","Акцент",[53,173],0,0,"text-field-label truncate"],["INPUT","Версия курса",[-35,-34],0,0,"css-1s80ejz-dummyInput-DummyInput"]]]
-after-classic-16-about [305,305,[]]
-after-classic-16-theme [305,305,[["LABEL","Основной",[99,181],0,0,"text-field-label truncate"],["LABEL","Фон",[99,137],0,0,"text-field-label truncate"],["LABEL","Акцент",[99,159],0,0,"text-field-label truncate"],["INPUT","Версия курса",[-53,-52],0,0,"css-1s80ejz-dummyInput-DummyInput"]]]
-after-mobile-32-about [320,320,[["INPUT","Основы композиции",[69,251],169,0,"text-field-control w-full min-w-0 bg-t"],["TEXTAREA","Работа с формой и цветом",[69,251],0,48,"text-field-control w-full min-w-0 resi"]]]
-after-mobile-32-theme [320,320,[["LABEL","Основной",[53,216],0,0,"text-field-label truncate"],["LABEL","Фон",[53,129],0,0,"text-field-label truncate"],["LABEL","Акцент",[53,173],0,0,"text-field-label truncate"],["INPUT","Версия курса",[-35,-34],0,0,"css-1s80ejz-dummyInput-DummyInput"]]]
-after-mobile-16-about [320,320,[]]
-after-mobile-16-theme [320,320,[["LABEL","Основной",[99,181],0,0,"text-field-label truncate"],["LABEL","Фон",[99,137],0,0,"text-field-label truncate"],["LABEL","Акцент",[99,159],0,0,"text-field-label truncate"],["INPUT","Версия курса",[-53,-52],0,0,"css-1s80ejz-dummyInput-DummyInput"]]]

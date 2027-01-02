@@ -1,4 +1,0 @@
-Reset ru 320×640, 32 px ["Сброс","ить ","тему?"]
-Manager en 0 Reset document ru root {"language":null,"inherited":true,"inner":null}
-Manager en 1 Editor document ru root {"language":null,"inherited":true,"inner":null}
-Manager en 2 Reset document ru root {"language":null,"inherited":true,"inner":null}
