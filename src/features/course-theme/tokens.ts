@@ -24,25 +24,34 @@ function mix(from: string, to: string, amount: number) {
 export function courseTokens({
   background,
   primary,
+  accent,
 }: Palette): Record<string, string> {
+  // Older servers also persisted this exact preset for logo-only themes.
+  if (
+    background.toUpperCase() === "#FFFFFF" &&
+    primary.toUpperCase() === "#1D4ED8" &&
+    accent.toUpperCase() === "#7E22CE"
+  )
+    return {};
+
+  // Keep native surfaces and states wherever the standard captions are readable.
+  if (contrast(background, "#5C5C5C") >= 4.5) {
+    const overrides: Record<string, string> = {};
+    if (background.toUpperCase() !== defaultPalette.background)
+      overrides["base-gray"] = background;
+    const action = readableColor(primary, background);
+    if (action.toUpperCase() !== defaultPalette.primary)
+      overrides.primary = action;
+    return overrides;
+  }
+
   const foreground = ink(background);
   const paper = foreground === "#000000" ? "#FFFFFF" : "#000000";
   const scheme = {
     "course-on-fill": paper,
     "course-scheme": paper === "#FFFFFF" ? "light" : "dark",
   };
-  // Inherit the design system, including its exact hover and pressed colors.
-  const standard = background.toUpperCase() === defaultPalette.background;
-  if (standard && primary.toUpperCase() === defaultPalette.primary)
-    return scheme;
-  // White and near-white canvases have no room for a lighter card.
-  // Keep the chosen canvas intact and shade the surfaces instead.
-  const shade = paper === "#FFFFFF" && contrast(background, paper) < 1.1;
-  const surface = standard
-    ? paper
-    : shade
-      ? mix(background, foreground, 0.06)
-      : mix(background, paper, 0.62);
+  const surface = mix(background, paper, 0.62);
   // Keep all surfaces on the same side of the contrast threshold, even
   // when a saturated color is combined with a mid-tone background.
   function tint(color: string, amount: number) {
@@ -76,8 +85,7 @@ export function courseTokens({
     const value = readableColor(color, worst);
     return contrast(value, paper) >= 4.5 ? value : foreground;
   };
-  const brand = text(primary);
-  const action = standard ? readableColor(primary, background) : brand;
+  const action = text(primary);
   const actions = {
     ...scheme,
     "primary-subtitle": selected,
@@ -86,7 +94,6 @@ export function courseTokens({
     "primary-pressed": mix(action, foreground, 0.36),
     link: action,
   };
-  if (standard) return actions;
   const muted = text(mix(foreground, surface, 0.34));
 
   return {
@@ -98,7 +105,6 @@ export function courseTokens({
     "base-raised": raised,
     "base-sunken": sunken,
     "base-border": mix(surface, foreground, 0.18),
-    "course-field": shade ? paper : surface,
     "field-disabled": raised,
     "border-disabled": disabled,
     "dark-gray": muted,

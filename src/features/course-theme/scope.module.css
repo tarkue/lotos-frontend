@@ -1,3 +1,15 @@
+.whiteCanvas main ul:has(> li > [data-course-module]),
+.whiteCanvas
+  main
+  :is(div, section, article, fieldset):global(.bg-white):not(
+    [data-course-module],
+    :global(.bg-white) *,
+    :focus-visible
+  ) {
+  outline: 1px solid var(--color-base-border);
+  outline-offset: -1px;
+}
+
 .course {
   color-scheme: var(--color-course-scheme);
   accent-color: var(--color-primary);

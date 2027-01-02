@@ -2,7 +2,7 @@
 
 import { useHeaderLogo } from "@/src/shared/ui/logo/header";
 import { useLayoutEffect } from "react";
-import type { Palette } from "./palette";
+import { contrast, type Palette } from "./palette";
 import { courseTokens } from "./tokens";
 import styles from "./scope.module.css";
 
@@ -26,9 +26,14 @@ export function CourseThemeScope({
       root.style.setProperty(key, color);
       return { key, old };
     });
-    root.classList.add(styles.course);
+    const scope = tokens["course-scheme"]
+      ? styles.course
+      : tokens["base-gray"] && contrast(background, "#FFFFFF") < 1.1
+        ? styles.whiteCanvas
+        : null;
+    if (scope) root.classList.add(scope);
     return () => {
-      root.classList.remove(styles.course);
+      if (scope) root.classList.remove(scope);
       for (const { key, old } of previous) root.style.setProperty(key, old);
     };
   }, [primary, background, accent]);

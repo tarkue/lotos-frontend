@@ -74,7 +74,7 @@
 }
 
 .text-field {
-  --field-background: var(--color-course-field, var(--color-white));
+  --field-background: var(--color-white);
   background-color: var(--field-background);
   --field-focus-color: var(--color-primary-hover);
   border-color: var(--color-base-border);
@@ -386,15 +386,7 @@ a {
   background: var(--color-black);
 }
 
-/* Only paint the loading shell. Portals and course content keep their tokens. */
-body:has(header [data-course-pending]) {
-  background-color: #ededed;
-}
-
-header:has([data-course-pending]) {
-  background-color: #fafafa;
-}
-
+/* Keep the shell on its native surfaces while the course logo is pending. */
 header:has([data-course-pending]),
 body:has(header [data-course-pending]) footer {
   --color-link: var(--color-dark-gray);

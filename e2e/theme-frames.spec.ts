@@ -7,6 +7,7 @@ type Frame = {
   content: boolean;
   path: string;
   header: boolean;
+  pending: boolean;
   surface: string;
   logo: string;
 };
@@ -29,7 +30,6 @@ test("Первый кадр курса и переходы при медленн
   const evidence = process.env.EVIDENCE;
   const delay = () => new Promise((resolve) => setTimeout(resolve, 550));
   let failure = false;
-  const neutral = "rgb(237, 237, 237)";
   for (const [path, width] of [
     ["courses/820/theme/logo*", 210],
     ["files/211/download", 211],
@@ -106,6 +106,7 @@ test("Первый кадр курса и переходы при медленн
               ? "Лотос"
               : String(img.naturalWidth)
             : "",
+          pending: !!header?.querySelector("[data-course-pending]"),
           header: !!header?.getClientRects().length,
           time: Math.round(performance.now()),
           bg: getComputedStyle(document.body).backgroundColor,
@@ -144,11 +145,12 @@ test("Первый кадр курса и переходы при медленн
     const errors = samples.filter((s) => {
       if (name === "switch" && !s.path.includes("version=draft"))
         return s.bg !== current || s.logo !== logos.get(current);
-      if (!continuous && s.bg === neutral)
+      if (!continuous && s.pending)
         return (
           s.content ||
           !!s.logo ||
-          (s.header && s.surface !== "rgb(250, 250, 250)")
+          s.bg !== standard ||
+          s.surface !== "rgb(255, 255, 255)"
         );
       return (
         s.bg !== color ||
@@ -359,9 +361,10 @@ test("Белый фон курса не сливается с карточкам
 }) => {
   test.skip(page.viewportSize()!.width < 985, "Боковая панель на десктопе");
   await mockSession(page, 2, "versions-demo");
-  for (const [background, canvas, card] of [
-    ["#FFFFFF", "rgb(255, 255, 255)", "rgb(240, 240, 240)"],
-    ["#FAFBFF", "rgb(250, 251, 255)", "rgb(235, 236, 240)"],
+  const white = "rgb(255, 255, 255)";
+  for (const [background, canvas] of [
+    ["#FFFFFF", white],
+    ["#FAFBFF", "rgb(250, 251, 255)"],
   ]) {
     await page.route(
       "**/api/courses/820/theme",
@@ -385,17 +388,24 @@ test("Белый фон курса не сливается с карточкам
     ).toBeVisible();
     await expect(page.locator("[data-course-pending]")).toHaveCount(0);
     await expect(page.locator("body")).toHaveCSS("background-color", canvas);
-    await expect(page.locator("main .bg-white").first()).toHaveCSS(
-      "background-color",
-      card,
-    );
-    await expect(page.locator("header")).toHaveCSS("background-color", card);
-    const sidebar = page.locator("aside > div").first();
-    await expect(sidebar).not.toHaveCSS("background-color", canvas);
-    await expect(
-      sidebar
-        .locator(".text-field")
-        .filter({ has: page.getByRole("combobox") }),
-    ).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    for (const selector of [
+      "main .bg-white",
+      "main ul:has([data-course-module])",
+    ]) {
+      const card = page.locator(selector).first();
+      await expect(card).toHaveCSS("outline-width", "1px");
+      await expect(card).toHaveCSS("outline-color", "rgb(209, 209, 209)");
+    }
+    for (const selector of [
+      "main .bg-white",
+      "[data-course-module]",
+      "header",
+      "aside > div",
+      "aside .text-field",
+    ])
+      await expect(page.locator(selector).first()).toHaveCSS(
+        "background-color",
+        white,
+      );
   }
 });

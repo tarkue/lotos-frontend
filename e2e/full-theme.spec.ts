@@ -76,10 +76,11 @@ test("Оформление версии действует на курс и ма
         "background-color",
         background,
       );
-      await expect(page.locator("aside > div").first()).not.toHaveCSS(
-        "background-color",
-        "rgb(255, 255, 255)",
-      );
+      const sidebar = page.locator("aside > div").first();
+      const white = "rgb(255, 255, 255)";
+      if (name === "archive")
+        await expect(sidebar).not.toHaveCSS("background-color", white);
+      else await expect(sidebar).toHaveCSS("background-color", white);
       const home = page.locator('header a[href="/catalog/all"]').first();
       await page.evaluate(() => document.fonts.ready);
       await expect(home.getByAltText("Логотип курса")).toHaveJSProperty(
@@ -234,6 +235,24 @@ test("Общие разделы используют опубликованну�
   await expect(body).toHaveCSS("background-color", "rgb(240, 242, 245)");
 });
 
+test("Штатные палитры не переопределяют дизайн-систему", () => {
+  for (const palette of [
+    { primary: "#1d4ed8", background: "#ffffff", accent: "#7e22ce" },
+    { primary: "#2563EB", background: "#F0F2F5", accent: "#2563EB" },
+  ])
+    expect(courseTokens(palette)).toEqual({});
+  expect(
+    courseTokens({
+      primary: "#166355",
+      background: "#E0F5EE",
+      accent: "#126C86",
+    }),
+  ).toEqual({
+    primary: "#166355",
+    "base-gray": "#E0F5EE",
+  });
+});
+
 test("Текст и состояния кнопок читаются на светлых, тёмных и пограничных фонах", () => {
   for (const background of [
     "#FFFFFF",
@@ -253,6 +272,11 @@ test("Текст и состояния кнопок читаются на све
     expect(
       courseTokens({ background, primary: background, accent: "#AABBCC" }),
     ).toEqual(tokens);
+    if (background === "#FFFFFF" || background === "#FFE2A3") {
+      expect(contrast(tokens.primary, background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokens.primary, "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+      continue;
+    }
     for (const surface of [
       "base-gray",
       "white",
