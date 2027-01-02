@@ -242,8 +242,7 @@ function Editor({
   const dirty = !!draft.input;
   const { leave, cancel, dismiss } = useNavigationGuard(dirty, busy);
   const validColors = paletteSchema.safeParse(palette).success;
-  const preview = readablePalette(palette, theme.palette);
-  if (theme.is_default) preview.accent = preview.primary;
+  const preview = readablePalette(palette, theme);
   const valid = validColors && !logoError;
   useEffect(() => {
     if (!logoError || busy) return;
@@ -366,22 +365,13 @@ function Editor({
         const failure = await version.save((content) => {
           if (reset) return { theme: null };
           const existing = content.theme;
-          const colors = {
-            ...preview,
-            accent: existing?.palette?.accent ?? preview.accent,
-          };
-          for (const key of keys) {
-            const previous = existing?.palette?.[key];
-            if (palette[key] === theme.palette[key] && previous)
-              colors[key] = previous;
-          }
           return {
             theme: {
               ...existing,
               schema_version: 1,
               palette: {
                 ...existing?.palette,
-                ...readablePalette(paletteSchema.parse(colors), theme.palette),
+                ...readablePalette(palette, theme, existing?.palette),
               },
               logo_file_id:
                 file || remove ? logo : (existing?.logo_file_id ?? null),

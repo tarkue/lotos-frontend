@@ -1,6 +1,33 @@
 import { courseTokens } from "../src/features/course-theme/tokens";
-import { contrast } from "../src/features/course-theme/palette";
+import {
+  contrast,
+  defaultPalette,
+  readablePalette,
+} from "../src/features/course-theme/palette";
 import { test, expect, mockSession } from "./fixtures";
+
+test("Скрытый акцент проверяется на итоговом фоне темы и черновика", () => {
+  const theme = { palette: defaultPalette, is_default: false };
+  const fresh = { ...theme, is_default: true };
+  const input = { ...defaultPalette, background: "#EBEBEB" };
+  const expected = {
+    primary: "#2460E5",
+    background: "#EBEBEB",
+    accent: "#2460E5",
+  };
+  expect(readablePalette(input, theme)).toEqual(expected);
+  expect(readablePalette(input, theme, defaultPalette)).toEqual(expected);
+  const draft = { ...defaultPalette, background: "#000000", accent: "#FFFFFF" };
+  const edited = { ...defaultPalette, primary: "#FFDD00" };
+  expect(readablePalette(edited, fresh, draft)).toEqual({
+    ...draft,
+    primary: edited.primary,
+  });
+  const created = readablePalette(edited, fresh);
+  expect(created.accent).toBe(created.primary);
+  const custom = { ...input, accent: "#922255" };
+  expect(readablePalette(custom, theme).accent).toBe(custom.accent);
+});
 
 test("Оформление версии действует на курс и материал", async ({ page }) => {
   await mockSession(page, 2, "versions-demo");
