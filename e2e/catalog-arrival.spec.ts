@@ -9,7 +9,7 @@ for (const standard of [16, 32]) {
         await cdp.send("Page.setFontSizes", { fontSizes: { standard } });
         await page.goto("/api/theme-demo");
         const field = page.getByLabel("Основной", { exact: true });
-        await expect(field).toHaveValue("#1D4ED8");
+        await expect(field).toHaveValue("#2563EB");
         if (action !== "Без изменений") await field.fill("#123456");
         await page.evaluate(() => document.fonts.ready);
         await field.evaluate((el, mobile) => {
@@ -54,7 +54,7 @@ for (const standard of [16, 32]) {
         await checkArrival();
         await page.goBack();
         await expect(field).toHaveValue(
-          action === "Сохранить" ? "#123456" : "#1D4ED8",
+          action === "Сохранить" ? "#123456" : "#2563EB",
         );
         await expect.poll(y).toBe(origin);
         await page.goForward();

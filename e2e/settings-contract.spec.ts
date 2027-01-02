@@ -395,15 +395,15 @@ for (const method of ["GET", "PUT", "DELETE"]) {
         });
       });
       await page.goto("/api/theme-demo");
-      const accent = page.getByLabel("Акцент", { exact: true });
+      const primary = page.getByLabel("Основной", { exact: true });
       if (method === "GET") {
         await expect(
           page.getByRole("button", { name: "Повторить" }),
         ).toBeVisible();
-        await expect(accent).toHaveCount(0);
+        await expect(primary).toHaveCount(0);
         return;
       }
-      await accent.fill("#123456");
+      await primary.fill("#123456");
       if (method === "PUT")
         await page
           .getByRole("button", { name: "Сохранить оформление" })
@@ -417,7 +417,7 @@ for (const method of ["GET", "PUT", "DELETE"]) {
       await expect(
         page.getByText(/Не удалось подтвердить изменение оформления/),
       ).toBeVisible();
-      await expect(accent).toHaveValue("#123456");
+      await expect(primary).toHaveValue("#123456");
     },
   );
 }

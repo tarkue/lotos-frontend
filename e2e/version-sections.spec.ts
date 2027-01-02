@@ -141,12 +141,13 @@ test("Выбор версии остаётся в разделах курса и
   await expect(sidebar.getByRole("heading")).toHaveText("Проект курса");
   await shot("draft-theme");
   expect(writes).toEqual([]);
-  await main.getByLabel("Акцент", { exact: true }).fill("#331177");
+  await main.getByLabel("Основной", { exact: true }).fill("#331177");
   await main.getByRole("button", { name: "Сохранить в черновик" }).click();
   await expect(
     main.getByText(/Оформление сохранено в черновике/),
   ).toBeVisible();
-  expect(draft.content.theme.palette.accent).toBe("#331177");
+  expect(draft.content.theme.palette.primary).toBe("#331177");
+  expect(draft.content.theme.palette.accent).toBe("#922255");
   await main.getByRole("link", { name: "Основные" }).click();
   await expect(page).toHaveURL(root + "/settings/about?version=draft");
   const title = main.getByLabel("Название курса", { exact: true });

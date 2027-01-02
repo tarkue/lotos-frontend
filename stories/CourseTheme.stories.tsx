@@ -5,6 +5,7 @@ import { expect, spyOn, userEvent, within } from "storybook/test";
 import { api } from "@/src/shared/api";
 import { ModalProvider } from "@/src/shared/ui/modal";
 import { ThemePreview, ThemeWorkspace } from "@/src/features/course-theme";
+import { defaultPalette } from "@/src/features/course-theme/palette";
 import type { Theme } from "@/src/features/course-theme/api";
 import type { Version } from "@/src/entity/course-version";
 import { Bell } from "lucide-react";
@@ -28,7 +29,7 @@ const meta = {
   component: ThemePreview,
   args: {
     title: "Основы композиции",
-    palette: { primary: "#1D4ED8", background: "#FFFFFF", accent: "#7E22CE" },
+    palette: defaultPalette,
   },
 } satisfies Meta<typeof ThemePreview>;
 export default meta;
@@ -40,6 +41,12 @@ const darkPalette = {
   accent: "#FFCE73",
 };
 export const Dark: Story = {
+  render: (args) => (
+    <>
+      <CourseThemeScope palette={args.palette} />
+      <ThemePreview {...args} />
+    </>
+  ),
   args: {
     title: "Теория цвета и практика визуальной композиции для начинающих",
     palette: darkPalette,
@@ -280,7 +287,7 @@ export const AutomaticContrast: Story = {
     await userEvent.clear(field);
     await userEvent.type(field, "#777777");
     await userEvent.tab();
-    await expect(field).toHaveValue("#767676");
+    await expect(field).toHaveValue("#6E6E6E");
     await expect(
       canvas.getByRole("button", { name: "Сохранить оформление" }),
     ).toBeEnabled();

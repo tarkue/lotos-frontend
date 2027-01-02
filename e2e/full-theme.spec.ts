@@ -167,7 +167,10 @@ test("Редактор применяет автоконтраст, сохран
     "rgb(255, 255, 255)",
   );
   await capture("modal");
-  await dialog.getByRole("button", { name: "Сбросить", exact: true }).click();
+  const reset = dialog.getByRole("button", { name: "Сбросить", exact: true });
+  await expect(reset).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(reset).toHaveCSS("background-color", "rgb(199, 35, 35)");
+  await reset.click();
   await expect(page.getByText("Оформление сброшено.")).toBeVisible();
   await expect(body).toHaveCSS("background-color", standard);
 });
@@ -247,6 +250,9 @@ test("Текст и состояния кнопок читаются на све
       primary: background,
       accent: "#787878",
     });
+    expect(
+      courseTokens({ background, primary: background, accent: "#AABBCC" }),
+    ).toEqual(tokens);
     for (const surface of [
       "base-gray",
       "white",
@@ -261,7 +267,7 @@ test("Текст и состояния кнопок читаются на све
       for (const text of [
         "primary",
         "primary-hover",
-        "course-accent",
+        "link",
         "black",
         "dark-gray",
         "red",
@@ -278,9 +284,6 @@ test("Текст и состояния кнопок читаются на све
       "primary",
       "primary-hover",
       "primary-pressed",
-      "danger",
-      "danger-hover",
-      "danger-pressed",
     ] as const) {
       expect(
         contrast(tokens[fill], tokens["course-on-fill"]),

@@ -164,7 +164,7 @@ test("Первый кадр курса и переходы при медленн
   await expect(page.locator("body")).toHaveCSS("background-color", draft);
   await frames("switch", draft);
   await main.getByRole("link", { name: "Оформление" }).click();
-  await expect(main.getByLabel("Акцент", { exact: true })).toBeVisible();
+  await expect(main.getByLabel("Основной", { exact: true })).toBeVisible();
   await frames("draft-theme", draft, true);
   await openCourseSections(page);
   await sidebar.getByRole("link", { name: "О курсе", exact: true }).click();

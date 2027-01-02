@@ -98,7 +98,7 @@ test("Версионный курс сохраняет тему только п�
   page,
 }) => {
   await page.goto("/api/theme-demo?mode=history");
-  const color = page.getByLabel("Акцент", { exact: true });
+  const color = page.getByLabel("Основной", { exact: true });
   await color.fill("#123456");
   await page.route("**/api/courses/919/theme", (route) =>
     route.fulfill({
@@ -127,8 +127,8 @@ test("Версионный курс сохраняет тему только п�
       theme: expect.objectContaining({
         logo_file_id: 81,
         palette: expect.objectContaining({
-          primary: "#223344",
-          accent: "#123456",
+          primary: "#123456",
+          accent: "#123455",
         }),
       }),
     });
@@ -189,7 +189,7 @@ test("Версионный курс сохраняет тему только п�
       "background-color",
       "rgb(255, 255, 255)",
     );
-    await expect(draft).toHaveCSS("color", "rgb(34, 51, 68)");
+    await expect(draft).toHaveCSS("color", "rgb(42, 42, 42)");
     await expect(main.getByText("Обзор", { exact: true })).toHaveCount(0);
     await expect(main.getByAltText("Логотип курса")).toHaveCount(0);
     await expect(logo).toBeVisible();
@@ -225,7 +225,7 @@ test("Версионный курс сохраняет тему только п�
   await page.getByRole("option", { name: "Текущий курс" }).click();
   await expect(
     main.getByRole("heading", { name: "Основы композиции" }),
-  ).toHaveCSS("color", "rgb(90, 32, 52)");
+  ).toHaveCSS("color", "rgb(42, 42, 42)");
   await expect(logo).toHaveCount(0);
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
@@ -249,7 +249,7 @@ test("Версионный курс сохраняет тему только п�
     }),
   );
   await page.goto("/catalog/courses/919?version=17");
-  await expect(draft).toHaveCSS("color", "rgb(20, 83, 45)");
+  await expect(draft).toHaveCSS("color", "rgb(42, 42, 42)");
   await expect(logo).toHaveCount(0);
   await expect(page.locator("body")).toHaveCSS(
     "background-color",

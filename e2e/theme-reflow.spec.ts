@@ -101,7 +101,7 @@ for (const standard of [16, 32]) {
     expect.soft(overflowing).toEqual([]);
     if (hasTouch) await link.tap();
     else await link.click();
-    const inputs = ["Основной", "Фон", "Акцент"];
+    const inputs = ["Основной", "Фон"];
     await expect(
       page.getByRole("textbox", { name: inputs[0], exact: true }),
     ).toBeVisible();

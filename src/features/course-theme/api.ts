@@ -1,6 +1,6 @@
 import { api } from "@/src/shared/api";
 import { z } from "zod";
-import { paletteSchema, type Palette } from "./palette";
+import { defaultPalette, paletteSchema, type Palette } from "./palette";
 
 const themeResponse = z.object({
   course_id: z.number().int().positive(),
@@ -16,7 +16,11 @@ export type Theme = z.infer<typeof themeResponse>;
 export function themeApi(id: number) {
   const root = `/courses/${id}`;
   const url = root + "/theme";
-  const theme = themeResponse.extend({ course_id: z.literal(id) });
+  const theme = themeResponse
+    .extend({ course_id: z.literal(id) })
+    .transform((data) =>
+      data.is_default ? { ...data, palette: defaultPalette } : data,
+    );
   const draft = z.object({
     course_id: z.literal(id),
     revision: z.number().int().positive(),

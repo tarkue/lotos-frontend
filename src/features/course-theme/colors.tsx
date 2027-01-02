@@ -24,7 +24,7 @@ export function ThemeColors({
   return (
     <div
       ref={fields}
-      className="grid gap-3 pt-1 @min-[38rem]:grid-cols-3 [&_input]:scroll-mt-28"
+      className="grid gap-3 pt-1 @min-[26rem]:grid-cols-2 [&_input]:scroll-mt-28"
       onFocusCapture={(e) => e.target.scrollIntoView({ block: "nearest" })}
     >
       {keys.map((key) => {

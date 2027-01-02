@@ -320,7 +320,7 @@ test("Смена снимка сбрасывает материал и пока�
   await page.getByRole("option", { name: /Версия 1/ }).click();
   await expect(
     page.getByRole("main").getByRole("heading", { name: "Ранняя версия" }),
-  ).toHaveCSS("color", "rgb(18, 52, 86)");
+  ).toHaveCSS("color", "rgb(42, 42, 42)");
   await expect(card).toHaveAttribute("href", course + "/p2/p3?version=14");
   await card.click();
   await expect(page.getByText(/Дорический, ионический/)).toHaveCount(0);

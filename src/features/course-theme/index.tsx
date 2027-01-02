@@ -23,7 +23,13 @@ import { api, getApiErrorMessage } from "@/src/shared/api";
 import { Button } from "@/src/shared/ui/button";
 import { UnsavedChangesDialog, useModals } from "@/src/shared/ui/modal";
 import { themeApi, logoUrl, type Theme } from "./api";
-import { keys, paletteSchema, readablePalette, type Palette } from "./palette";
+import {
+  defaultPalette,
+  keys,
+  paletteSchema,
+  readablePalette,
+  type Palette,
+} from "./palette";
 import { CourseThemeScope } from "./scope";
 import { ThemePreview } from "./preview";
 import {
@@ -84,11 +90,7 @@ export function ThemeEditor(props: Props) {
           theme={{
             course_id: props.id,
             schema_version: 1,
-            palette: saved.data?.palette ?? {
-              primary: "#1D4ED8",
-              background: "#FFFFFF",
-              accent: "#7E22CE",
-            },
+            palette: saved.data?.palette ?? defaultPalette,
             logo_file_id: saved.data?.logo_file_id ?? null,
             logo_url: null,
             updated_at: null,
@@ -245,6 +247,7 @@ function Editor({
   const { leave, cancel, dismiss } = useNavigationGuard(dirty, busy);
   const validColors = paletteSchema.safeParse(palette).success;
   const preview = readablePalette(palette, theme.palette);
+  if (theme.is_default) preview.accent = preview.primary;
   const valid = validColors && !logoError;
   useEffect(() => {
     if (!logoError || busy) return;
@@ -367,7 +370,10 @@ function Editor({
         const failure = await version.save((content) => {
           if (reset) return { theme: null };
           const existing = content.theme;
-          const colors = { ...preview };
+          const colors = {
+            ...preview,
+            accent: existing?.palette?.accent ?? preview.accent,
+          };
           for (const key of keys) {
             const previous = existing?.palette?.[key];
             if (palette[key] === theme.palette[key] && previous)
@@ -379,7 +385,7 @@ function Editor({
               schema_version: 1,
               palette: {
                 ...existing?.palette,
-                ...readablePalette(colors, theme.palette),
+                ...readablePalette(paletteSchema.parse(colors), theme.palette),
               },
               logo_file_id:
                 file || remove ? logo : (existing?.logo_file_id ?? null),
@@ -406,7 +412,7 @@ function Editor({
           ? !result.is_default || result.logo_file_id !== null
           : result.is_default ||
             result.logo_file_id !== logo ||
-            keys.some(
+            paletteSchema.keyof().options.some(
               (key) =>
                 result.palette[key].toUpperCase() !==
                 preview[key].toUpperCase(),

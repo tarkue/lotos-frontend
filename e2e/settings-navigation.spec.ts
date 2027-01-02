@@ -43,7 +43,7 @@ for (const tab of ["Основные", "Оформление"]) {
     async ({ page }) => {
       const about = tab === "Основные";
       if (about) await page.getByRole("link", { name: tab }).click();
-      const field = page.getByLabel(about ? "Описание курса" : "Акцент", {
+      const field = page.getByLabel(about ? "Описание курса" : "Основной", {
         exact: true,
       });
       const value = about ? "Новый текст" : "#123456";
@@ -83,7 +83,7 @@ for (const tab of ["Основные", "Оформление"]) {
         await dialog
           .getByRole("button", { name: "Сохранить", exact: true })
           .click();
-        expect((await write).postDataJSON().palette.accent).toBe(value);
+        expect((await write).postDataJSON().palette.primary).toBe(value);
       }
       await expect(page).toHaveURL(
         "/catalog/courses/919/settings/" +
@@ -98,14 +98,14 @@ test("Неполный HEX не сбрасывает соседние поля �
   page,
 }) => {
   const primary = page.getByLabel("Основной", { exact: true });
-  const accent = page.getByLabel("Акцент", { exact: true });
+  const background = page.getByLabel("Фон", { exact: true });
   await primary.fill("#123456");
-  await accent.fill("#12");
+  await background.fill("#12");
   await expect(primary).toHaveValue("#123456");
   await expect(page.getByLabel("Основной — выбрать цвет")).toHaveValue(
     "#123456",
   );
-  await expect(accent).toHaveAccessibleDescription(/HEX/);
+  await expect(background).toHaveAccessibleDescription(/HEX/);
   await expect(
     page.getByRole("button", { name: "Сохранить оформление" }),
   ).toBeDisabled();

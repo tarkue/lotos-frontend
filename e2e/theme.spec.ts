@@ -50,7 +50,7 @@ async function openFromSettings(page: Page) {
   );
   await page.getByRole("link", { name: "Оформление" }).click();
   await expect(page.getByLabel("Основной", { exact: true })).toHaveValue(
-    "#1D4ED8",
+    "#2563EB",
   );
 }
 async function delayResponse(page: Page, url: string, method: string) {
@@ -80,7 +80,7 @@ test("Контраст, логотип, публикация и сброс", asy
   await page.goto("/api/theme-demo");
   const primary = page.getByRole("textbox", { name: "Основной", exact: true });
   const button = page.getByRole("button", { name: save });
-  await expect(primary).toHaveValue("#1D4ED8");
+  await expect(primary).toHaveValue("#2563EB");
   await expect(button).toBeDisabled();
   await primary.fill("#FFFFFF");
   await expect(page.getByText(/Контраст с фоном/)).toHaveCount(0);
@@ -96,7 +96,7 @@ test("Контраст, логотип, публикация и сброс", asy
   await button.click();
   expect((await request).postDataJSON()).toEqual({
     schema_version: 1,
-    palette: { primary: "#124578", background: "#FFFFFF", accent: "#7E22CE" },
+    palette: { primary: "#124578", background: "#F0F2F5", accent: "#124578" },
     logo_file_id: 33,
   });
   await expect(page.getByAltText("Логотип курса")).toHaveAttribute(
@@ -139,7 +139,11 @@ test("Контраст, логотип, публикация и сброс", asy
     const heading = student
       .locator("main")
       .getByRole("heading", { name: "Основы композиции" });
-    await expect(heading).toHaveCSS("color", "rgb(18, 69, 120)");
+    await expect(heading).toHaveCSS("color", "rgb(42, 42, 42)");
+    await expect(student.locator("html")).toHaveCSS(
+      "--color-primary",
+      "#124578",
+    );
     await expect(student.getByAltText("Логотип курса")).toHaveJSProperty(
       "naturalWidth",
       1,
@@ -150,13 +154,16 @@ test("Контраст, логотип, публикация и сброс", asy
       .getByRole("button", { name: "Сбросить", exact: true })
       .click();
     await expect(page.getByText("Оформление сброшено.")).toBeFocused();
-    await expect(primary).toHaveValue("#1D4ED8");
+    await expect(primary).toHaveValue("#2563EB");
     await expect(page.getByAltText("Логотип курса")).toHaveCount(0);
     const refreshed = student.waitForResponse(endpoint);
     await student.reload();
     expect((await (await refreshed).json()).is_default).toBe(true);
     await expect(student.getByAltText("Логотип курса")).toHaveCount(0);
-    await expect(heading).not.toHaveCSS("color", "rgb(18, 69, 120)");
+    await expect(student.locator("html")).toHaveCSS(
+      "--color-primary",
+      "#2563eb",
+    );
   } finally {
     await student.close();
   }
@@ -207,7 +214,7 @@ test("Отказ в записи сохраняет ввод", async ({ page }) 
       : r.continue(),
   );
   await page.goto("/api/theme-demo");
-  const field = page.getByRole("textbox", { name: "Акцент", exact: true });
+  const field = page.getByRole("textbox", { name: "Основной", exact: true });
   await field.fill("#112233");
   await page.getByRole("button", { name: save }).click();
   await expect(page.getByText(/Недостаточно прав/)).toBeVisible();
@@ -295,7 +302,8 @@ test("Оформление видно на странице курса", async (
       .locator("main")
       .getByText("Основы композиции", { exact: true })
       .first(),
-  ).toHaveCSS("color", "rgb(18, 52, 86)");
+  ).toHaveCSS("color", "rgb(42, 42, 42)");
+  await expect(page.locator("html")).toHaveCSS("--color-primary", "#123456");
 });
 test("Логотип в шапке при ошибке, удалении и выходе из курса", async ({
   page,
@@ -412,7 +420,7 @@ test("Отказ при прикреплении логотипа не удал�
         }),
   );
   await page.goto("/api/theme-demo");
-  const field = page.getByRole("textbox", { name: "Акцент", exact: true });
+  const field = page.getByRole("textbox", { name: "Основной", exact: true });
   await field.fill("#112233");
   await page.getByRole("button", { name: save }).click();
   await expect(page.getByText(/Нет прав на использование/)).toBeVisible();
@@ -497,7 +505,7 @@ test("Неверный цвет не сдвигает поле, подсказк
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/api/theme-demo");
   const primary = page.getByLabel("Основной", { exact: true });
-  await expect(primary).toHaveValue("#1D4ED8");
+  await expect(primary).toHaveValue("#2563EB");
   await page.evaluate(() => document.fonts.ready);
   const position = () =>
     primary.evaluate((input) => input.getBoundingClientRect().top + scrollY);
@@ -523,27 +531,26 @@ test("Палитра автоматически подбирает контра�
     .locator("main")
     .getByRole("heading", { name: "Основы композиции" });
   const button = page.getByRole("button", { name: save });
-  for (const name of ["Основной", "Акцент"]) {
-    const field = page.getByRole("textbox", { name, exact: true });
-    await field.fill("#777777");
-    await field.blur();
-    await expect(field).toHaveValue("#767676");
-    await expect(button).toBeEnabled();
-  }
-  await expect(heading).toHaveCSS("color", "rgb(118, 118, 118)");
+  await expect(page.getByLabel("Акцент", { exact: true })).toHaveCount(0);
+  const field = page.getByLabel("Основной", { exact: true });
+  await field.fill("#777777");
+  await field.blur();
+  await expect(field).toHaveValue("#6E6E6E");
+  await expect(button).toBeEnabled();
+  await expect(heading).toHaveCSS("color", "rgb(42, 42, 42)");
   const request = page.waitForRequest(
     (r) => r.method() === "PUT" && r.url().endsWith("/919/theme"),
   );
   await button.click();
   expect((await request).postDataJSON().palette).toEqual({
-    primary: "#767676",
-    accent: "#767676",
-    background: "#FFFFFF",
+    primary: "#6E6E6E",
+    accent: "#6E6E6E",
+    background: "#F0F2F5",
   });
   await expect(page.getByText("Оформление сохранено.")).toBeVisible();
-  await page.getByLabel("Акцент", { exact: true }).fill("#12");
+  await page.getByLabel("Основной", { exact: true }).fill("#12");
   await expect(
-    page.getByLabel("Акцент", { exact: true }),
+    page.getByLabel("Основной", { exact: true }),
   ).toHaveAccessibleDescription(/HEX/);
   await expect(button).toBeDisabled();
 });
@@ -558,7 +565,7 @@ test("Отмена сброса возвращает фокус, отказ со
     return r.fulfill({ status: 403, json: {} });
   });
   await page.goto("/api/theme-demo");
-  const field = page.getByLabel("Акцент", { exact: true });
+  const field = page.getByLabel("Основной", { exact: true });
   await field.fill("#112233");
   const button = page.getByRole("button", { name: reset });
   await button.press("Enter");
@@ -665,21 +672,20 @@ test("Без переполнения на семи ширинах и при с�
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     for (const dark of [false, true]) {
-      const [primary, bg, accent] = dark
-        ? ["#BFD7FF", "#112136", "#FFCE73"]
-        : ["#1D4ED8", "#FFFFFF", "#7E22CE"];
+      const [primary, bg] = dark
+        ? ["#BFD7FF", "#112136"]
+        : ["#2563EB", "#F0F2F5"];
       await page.getByLabel("Основной", { exact: true }).fill(primary);
       await page.getByLabel("Фон", { exact: true }).fill(bg);
-      await page.getByLabel("Акцент", { exact: true }).fill(accent);
       await expect(page.getByText("Предпросмотр", { exact: true })).toHaveCSS(
         "color",
-        dark ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)",
+        dark ? "rgb(255, 255, 255)" : "rgb(42, 42, 42)",
       );
       await expect(
         page
           .locator("main")
           .getByRole("heading", { name: "Основы композиции" }),
-      ).toHaveCSS("color", dark ? "rgb(191, 215, 255)" : "rgb(29, 78, 216)");
+      ).toHaveCSS("color", dark ? "rgb(255, 255, 255)" : "rgb(42, 42, 42)");
       for (const width of info.project.name === "mobile"
         ? [320, 390]
         : [768, 1024, 1159, 1160, 1440]) {
@@ -889,29 +895,27 @@ test("Поздние ответы не закрывают список и не �
   await expect(field).toBeInViewport({ ratio: 1 });
 });
 
-test("Изменение фона корректирует оба оттенка без потери исходного выбора", async ({
+test("Изменение фона корректирует основной цвет без потери исходного выбора", async ({
   page,
 }) => {
   await page.goto("/api/theme-demo");
   const background = page.getByLabel("Фон", { exact: true });
   await background.fill("#000000");
-  for (const name of ["Основной", "Акцент"]) {
-    const field = page.getByLabel(name, { exact: true });
-    const rgb = (await field.inputValue())
-      .slice(1)
-      .match(/../g)!
-      .map((v) => parseInt(v, 16) / 255);
-    const luminance = rgb.reduce(
-      (sum, c, i) =>
-        sum +
-        [0.2126, 0.7152, 0.0722][i] *
-          (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4),
-      0,
-    );
-    expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(4.5);
-  }
+  const field = page.getByLabel("Основной", { exact: true });
+  const rgb = (await field.inputValue())
+    .slice(1)
+    .match(/../g)!
+    .map((v) => parseInt(v, 16) / 255);
+  const luminance = rgb.reduce(
+    (sum, c, i) =>
+      sum +
+      [0.2126, 0.7152, 0.0722][i] *
+        (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4),
+    0,
+  );
+  expect((luminance + 0.05) / 0.05).toBeGreaterThanOrEqual(4.5);
   await expect(page.getByText(/Контраст с фоном/)).toHaveCount(0);
-  await background.fill("#FFFFFF");
+  await background.fill("#F0F2F5");
   await expect(page.getByRole("button", { name: save })).toBeDisabled();
 });
 
@@ -996,10 +1000,10 @@ test("Поздний сброс обновляет форму без новог�
   await returnFromSettings(page);
   await expect(field).toHaveValue("#123456");
   gate.release();
-  await expect(field).toHaveValue("#1D4ED8");
+  await expect(field).toHaveValue("#2563EB");
   await expect(button).toBeDisabled();
   await returnFromSettings(page);
-  await expect(field).toHaveValue("#1D4ED8");
+  await expect(field).toHaveValue("#2563EB");
   await expect(page.getByText(/Восстановлены несохранённые/)).toHaveCount(0);
 });
 
@@ -1182,7 +1186,7 @@ test("Увеличение текста сохраняет значения, п�
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/api/theme-demo");
   const primary = page.getByRole("textbox", { name: "Основной", exact: true });
-  await expect(primary).toHaveValue("#1D4ED8");
+  await expect(primary).toHaveValue("#2563EB");
   await expect(primary).toHaveCSS("font-size", standard + "px");
   await expect(page.getByText("Выберите версию")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

@@ -86,7 +86,7 @@ for (const standard of [16, 32]) {
         student
           .getByRole("main")
           .getByRole("heading", { name: "Основы композиции" }),
-      ).toHaveCSS("color", "rgb(13, 91, 83)");
+      ).toHaveCSS("color", "rgb(42, 42, 42)");
       for (const width of hasTouch ? [320, 390] : [320, 390, 768, 1440]) {
         const size = { width, height: width >= 768 ? 900 : 640 };
         await page.setViewportSize(size);

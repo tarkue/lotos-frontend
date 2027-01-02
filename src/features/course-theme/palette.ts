@@ -27,19 +27,25 @@ export function ink(color: string) {
 export const labels = {
   primary: "Основной",
   background: "Фон",
-  accent: "Акцент",
 };
-export const keys = Object.keys(labels) as (keyof Palette)[];
+export const keys = Object.keys(labels) as (keyof typeof labels)[];
 
 export const colorSchema = z
   .string()
-  .regex(hex, "Введите HEX, например #1D4ED8");
+  .regex(hex, "Введите HEX, например #2563EB");
 export const paletteSchema = z.object({
   primary: colorSchema,
   background: colorSchema,
   accent: colorSchema,
 });
 export type Palette = z.infer<typeof paletteSchema>;
+
+// Schema v1 still requires accent. Only existing themes own a separate value.
+export const defaultPalette: Palette = {
+  primary: "#2563EB",
+  background: "#F0F2F5",
+  accent: "#2563EB",
+};
 
 export function readableColor(color: string, background: string) {
   if (contrast(color, background) >= 4.5) return color;
@@ -74,6 +80,6 @@ export function readablePalette(draft: Palette, saved: Palette): Palette {
   return {
     primary: readableColor(value("primary"), background),
     background,
-    accent: readableColor(value("accent"), background),
+    accent: value("accent"),
   };
 }

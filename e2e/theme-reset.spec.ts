@@ -167,6 +167,6 @@ for (const standard of [16, 32]) {
     }
     await activate(reset);
     await expect(page.getByText("Оформление сброшено.")).toBeFocused();
-    await expect(field).toHaveValue("#1D4ED8");
+    await expect(field).toHaveValue("#2563EB");
   });
 }
