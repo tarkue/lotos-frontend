@@ -5,9 +5,9 @@ import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth } from "@/src/shared/api/context/auth-context";
 import { RoleType } from "@/src/shared/api/exports";
-import { useFileUrl } from "@/src/shared/ui/private-file";
+import { useHeaderLogo } from "@/src/shared/ui/logo/header";
 import { themeApi, logoUrl } from "./api";
-import { paletteSchema, type Palette } from "./palette";
+import { paletteSchema } from "./palette";
 import { CourseThemeScope } from "./scope";
 
 export const themeKey = (id: number, userId: number | null) =>
@@ -47,8 +47,7 @@ type SnapshotProps = {
   editor?: boolean;
 };
 
-// Only bridge the saved colors across the handoff between a section and a
-// lesson. Never reuse private files, editor previews or a snapshot's content.
+// Only the confirmed palette and file id survive a section handoff.
 export function SnapshotColors({
   course,
   version,
@@ -59,25 +58,28 @@ export function SnapshotColors({
   const { user, role } = useAuth();
   const cache = useQueryClient();
   const key = useMemo(
-    () => ["snapshot-palette", user?.id, role, course, version] as const,
+    () => ["snapshot-theme", user?.id, role, course, version] as const,
     [user?.id, role, course, version],
   );
-  const { data: previous } = useQuery<Palette | null>({
+  const { data: previous } = useQuery<z.infer<typeof savedTheme> | null>({
     queryKey: key,
     queryFn: skipToken,
-    gcTime: 1000,
+    gcTime: 0,
   });
   const saved = useMemo(() => savedTheme.safeParse(theme).data, [theme]);
-  const palette = pending ? previous : saved?.palette;
-  const logo = useFileUrl(
-    editor ? undefined : (saved?.logo_file_id ?? undefined),
-  );
+  const active = pending ? previous : saved;
   useLayoutEffect(() => {
-    if (!pending && user) cache.setQueryData(key, saved?.palette ?? null);
+    if (!pending && user) cache.setQueryData(key, saved ?? null);
   }, [cache, pending, user, key, saved]);
-  return !editor && palette ? (
-    <CourseThemeScope palette={palette} logo={logo} />
+  if (pending && active === undefined) return <PendingTheme />;
+  return !editor && active ? (
+    <CourseThemeScope palette={active.palette} logo={active.logo_file_id} />
   ) : null;
+}
+
+function PendingTheme() {
+  useHeaderLogo(undefined);
+  return null;
 }
 
 type PublishedProps = {
@@ -103,6 +105,7 @@ export function PublishedCourse(props: PublishedProps) {
 }
 
 function CourseLoading() {
+  useHeaderLogo(undefined);
   return (
     <p role="status" className="w-full py-9 text-center text-dark-gray">
       Загружаем курс…

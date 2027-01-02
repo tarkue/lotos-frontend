@@ -385,3 +385,14 @@ a {
 .neuro-toast i {
   background: var(--color-black);
 }
+
+/* Keep the SSR shell neutral until the course resolves its theme. */
+body:has(header [data-course-pending]) {
+  --color-base-gray: #fafafa;
+  --color-white: #fafafa;
+  --color-base-raised: #fafafa;
+  --color-base-border: transparent;
+  --color-link: var(--color-dark-gray);
+  --color-primary: var(--color-dark-gray);
+  --color-primary-hover: var(--color-dark-gray);
+}

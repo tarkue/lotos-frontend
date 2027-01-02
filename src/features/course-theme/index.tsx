@@ -1,6 +1,5 @@
 "use client";
 import { z } from "zod";
-import { useFileUrl } from "@/src/shared/ui/private-file";
 import { useEffect, useRef, useState } from "react";
 import {
   skipToken,
@@ -233,15 +232,12 @@ function Editor({
     (draft.restored && !busy && !error
       ? "Восстановлены несохранённые изменения."
       : "");
-  const privateLogo = useFileUrl(
-    selected ? (theme.logo_file_id ?? undefined) : undefined,
-  );
   const logo = file
     ? local
     : remove
       ? null
       : selected
-        ? privateLogo
+        ? theme.logo_file_id
         : logoUrl(theme);
   const dirty = !!draft.input;
   const { leave, cancel, dismiss } = useNavigationGuard(dirty, busy);

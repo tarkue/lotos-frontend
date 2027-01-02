@@ -13,9 +13,9 @@ export function CourseThemeScope({
   logo,
 }: {
   palette: Palette;
-  logo?: string | null;
+  logo?: string | number | null;
 }) {
-  useHeaderLogo(logo);
+  useHeaderLogo(logo ?? null);
   const { primary, background, accent } = palette;
   useLayoutEffect(() => {
     const root = document.documentElement;

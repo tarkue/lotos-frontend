@@ -7,6 +7,8 @@ type Frame = {
   content: boolean;
   path: string;
   header: boolean;
+  surface: string;
+  logo: string;
 };
 declare global {
   interface Window {
@@ -27,6 +29,20 @@ test("Первый кадр курса и переходы при медленн
   const evidence = process.env.EVIDENCE;
   const delay = () => new Promise((resolve) => setTimeout(resolve, 550));
   let failure = false;
+  const neutral = "rgb(250, 250, 250)";
+  for (const [path, width] of [
+    ["courses/820/theme/logo*", 210],
+    ["files/211/download", 211],
+    ["files/212/download", 212],
+  ] as const) {
+    await page.route("**/api/" + path, async (route) => {
+      await delay();
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="40"><rect width="100%" height="100%"/></svg>`,
+      });
+    });
+  }
   await page.route("**/api/courses/820/theme", async (route) => {
     await delay();
     if (failure) return route.fulfill({ status: 503, json: {} });
@@ -36,8 +52,8 @@ test("Первый кадр курса и переходы при медленн
         schema_version: 1,
         updated_at: null,
         is_default: false,
-        logo_url: null,
-        logo_file_id: null,
+        logo_url: "/api/courses/820/theme/logo",
+        logo_file_id: 210,
         palette: {
           background: "#142534",
           primary: "#85F4DF",
@@ -52,7 +68,7 @@ test("Первый кадр курса и переходы при медленн
       const json = await response.json();
       (json.content ?? json).theme = {
         schema_version: 1,
-        logo_file_id: null,
+        logo_file_id: endpoint === "draft" ? 211 : 212,
         palette: {
           background: endpoint === "draft" ? "#FFE2A3" : "#E0F5EE",
           primary: "#124C37",
@@ -76,8 +92,21 @@ test("Первый кадр курса и переходы при медленн
         const content = !!main
           ?.querySelector("h1,h2,h3,[data-course-module],form")
           ?.getClientRects().length;
+        const header = document.querySelector("header");
+        const img = header?.querySelector<HTMLImageElement>(
+          'a[href="/catalog/all"] img',
+        );
         window.courseFrames.push({
-          header: !!document.querySelector("header")?.getClientRects().length,
+          surface: header ? getComputedStyle(header).backgroundColor : "",
+          logo: img?.checkVisibility({
+            visibilityProperty: true,
+            opacityProperty: true,
+          })
+            ? img.alt === "Лотос"
+              ? "Лотос"
+              : String(img.naturalWidth)
+            : "",
+          header: !!header?.getClientRects().length,
           time: Math.round(performance.now()),
           bg: getComputedStyle(document.body).backgroundColor,
           content,
@@ -90,8 +119,20 @@ test("Первый кадр курса и переходы при медленн
   });
   const main = page.getByRole("main");
   const lesson = main.getByRole("link", { name: "Греческий храм" });
+  const logos = new Map([
+    [current, "210"],
+    [draft, "211"],
+    [archive, "212"],
+    [standard, "Лотос"],
+  ]);
   const frames = async (name: string, color: string, continuous = false) => {
     await expect(page.locator("body")).toHaveCSS("background-color", color);
+    const logo = logos.get(color)!;
+    await expect(
+      page
+        .locator("header")
+        .getByAltText(logo === "Лотос" ? logo : "Логотип курса"),
+    ).toBeVisible();
     await page.evaluate(
       () =>
         new Promise<void>((r) =>
@@ -99,12 +140,18 @@ test("Первый кадр курса и переходы при медленн
         ),
     );
     const samples = await page.evaluate(() => window.courseFrames.splice(0));
-    const errors = samples.filter(
-      (s) =>
-        (name !== "switch" || s.path.includes("version=draft")) &&
-        (continuous || s.content) &&
-        s.bg !== color,
-    );
+    const surface = samples.at(-1)!.surface;
+    const errors = samples.filter((s) => {
+      if (name === "switch" && !s.path.includes("version=draft"))
+        return s.bg !== current || s.logo !== logos.get(current);
+      if (!continuous && s.bg === neutral)
+        return s.content || !!s.logo || (s.header && s.surface !== neutral);
+      return (
+        s.bg !== color ||
+        s.surface !== surface ||
+        ((continuous || !!s.logo) && s.logo !== logo)
+      );
+    });
     console.log(name, samples.length, "frames", errors.length, "wrong", [
       ...new Set(samples.map((s) => s.bg)),
     ]);
@@ -113,6 +160,7 @@ test("Первый кадр курса и переходы при медленн
         evidence + "/" + name + "-" + width + ".json",
         JSON.stringify(samples, null, 2),
       );
+    expect.soft(samples.at(-1)?.logo, name).toBe(logo);
     expect.soft(errors.length, name).toBe(0);
     if (name === "initial" || name === "reload") {
       expect(samples.some((s) => s.header && !s.content)).toBeTruthy();
@@ -182,6 +230,11 @@ test("Первый кадр курса и переходы при медленн
   await lesson.click();
   await expect(main.getByText(/Дорический, ионический/)).toBeVisible();
   await frames("archive-lesson", archive, true);
+  await page.context().clearCookies();
+  await page.evaluate(() => window.dispatchEvent(new Event("lotos:logout")));
+  await expect(page.locator("header").getByAltText("Лотос")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", standard);
+  await mockSession(page, 2, "versions-demo");
   failure = true;
   const failedResponse = page.waitForResponse("**/api/courses/820/theme");
   await page.goto(root);
