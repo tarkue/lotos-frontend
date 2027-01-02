@@ -40,7 +40,7 @@ test("Оформление версии действует на курс и ма
         palette: themes.current,
         is_default: false,
         logo_file_id: marks.current[0],
-        logo_url: "/api/courses/820/theme/logo",
+        logo_url: "/api/courses/820/theme/logo?size=100#mark",
         updated_at: null,
       },
     }),
@@ -86,6 +86,12 @@ test("Оформление версии действует на курс и ма
         "naturalWidth",
         marks[name][0],
       );
+      await expect(home).toHaveAccessibleName("Лотос — перейти в каталог");
+      if (name === "current")
+        await expect(home.getByAltText("Логотип курса")).toHaveAttribute(
+          "src",
+          /logo\?size=100&v=210#mark$/,
+        );
       await expect(home.getByAltText("Лотос")).toHaveCount(0);
       await expect(main.getByAltText("Логотип курса")).toHaveCount(0);
       await expect(main.getByText("Обзор", { exact: true })).toHaveCount(0);

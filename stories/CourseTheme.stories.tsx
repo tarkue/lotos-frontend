@@ -57,6 +57,7 @@ export const Narrow: Story = {
 };
 export const Published: Story = {
   name: "Логотип в шапке курса",
+  parameters: { layout: "fullscreen" },
   render: ({ title, palette }) => (
     <HeaderLogoProvider>
       <Header>
@@ -84,8 +85,10 @@ export const Published: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
+    const home = canvas.getByRole("link", { name: "Лотос — перейти в каталог" });
+    await expect(home).toHaveAttribute("href", "/catalog/all");
     await expect(
-      await canvas.findByRole("img", { name: "Логотип курса" }),
+      await within(home).findByRole("img", { name: "Логотип курса" }),
     ).toBeVisible();
     await expect(canvas.queryByText("Обзор")).not.toBeInTheDocument();
   },
@@ -193,7 +196,7 @@ const mockTheme =
         };
       },
     );
-    const file = spyOn(api, "getFile").mockImplementation((url) => url + "#");
+    const file = spyOn(api, "getFile").mockImplementation((url) => url);
     const request = spyOn(api, "request").mockImplementation(
       async ({ url, method, data }) => {
         if (url === "/organization")
