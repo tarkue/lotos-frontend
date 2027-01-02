@@ -1,5 +1,5 @@
 import { HeaderAction } from "@/src/features/header-action";
-import { Logo } from "@/src/shared/ui/logo";
+import { HeaderLogo } from "@/src/shared/ui/logo/header";
 import Link from "next/link";
 
 export const Header = ({ children }: { children?: React.ReactNode }) => {
@@ -9,7 +9,7 @@ export const Header = ({ children }: { children?: React.ReactNode }) => {
         href="/catalog/all"
         className="flex min-h-[44px] shrink-0 items-center rounded-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
-        <Logo />
+        <HeaderLogo />
       </Link>
       {children ?? <HeaderAction />}
     </header>

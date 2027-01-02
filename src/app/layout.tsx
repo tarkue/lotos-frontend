@@ -8,6 +8,7 @@ import { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import Head from "next/head";
 import { ModalProvider } from "../shared/ui/modal";
+import { HeaderLogoProvider } from "../shared/ui/logo/header";
 import { SidebarProvider } from "../shared/ui/sidebar";
 import "./globals.css";
 
@@ -36,13 +37,15 @@ export default function RootLayout({
             <body className={montserrat.variable}>
               <UserProvider>
                 <ModalProvider>
-                  <Header />
-                  <div className="pt-(--header-height)">
-                    <SidebarProvider>
-                      {children}
-                      <Footer />
-                    </SidebarProvider>
-                  </div>
+                  <HeaderLogoProvider>
+                    <Header />
+                    <div className="pt-(--header-height)">
+                      <SidebarProvider>
+                        {children}
+                        <Footer />
+                      </SidebarProvider>
+                    </div>
+                  </HeaderLogoProvider>
                   <Toaster />
                 </ModalProvider>
               </UserProvider>

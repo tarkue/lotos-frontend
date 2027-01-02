@@ -53,16 +53,6 @@ function useTheme(id: number) {
     refetchOnReconnect: false,
   });
 }
-function DefaultTitle({ title }: { title: string }) {
-  return (
-    <Typography.Title
-      className={styles.publishedTitle + " w-full [overflow-wrap:anywhere]"}
-    >
-      {title}
-    </Typography.Title>
-  );
-}
-
 const savedTheme = z.object({
   schema_version: z.literal(1).optional(),
   is_default: z.literal(false).optional(),
@@ -72,53 +62,17 @@ const savedTheme = z.object({
 
 export function SnapshotColors({ theme }: { theme: unknown }) {
   const saved = savedTheme.safeParse(theme);
+  const logo = useFileUrl(saved.data?.logo_file_id ?? undefined);
   return saved.success ? (
-    <CourseThemeScope palette={saved.data.palette} />
+    <CourseThemeScope palette={saved.data.palette} logo={logo} />
   ) : null;
 }
 
 export function PublishedColors({ id }: { id: number }) {
   const { data, isError } = useTheme(id);
   return data && !isError && !data.is_default ? (
-    <CourseThemeScope palette={data.palette} />
+    <CourseThemeScope palette={data.palette} logo={logoUrl(data)} />
   ) : null;
-}
-
-export function ArchivedTheme({
-  title,
-  theme,
-}: {
-  title: string;
-  theme: unknown;
-}) {
-  const saved = savedTheme.safeParse(theme);
-  const logo = useFileUrl(saved.data?.logo_file_id ?? undefined);
-  if (!saved.success) return <DefaultTitle title={title} />;
-  return (
-    <ThemePreview
-      caption="Обзор"
-      title={title}
-      palette={readablePalette(saved.data.palette, saved.data.palette)}
-      logo={logo}
-    />
-  );
-}
-
-export function PublishedTheme({ id, title }: Props) {
-  const { data, isError } = useTheme(id);
-  if (isError || !data || data.course_id !== id || data.is_default)
-    return <DefaultTitle title={title} />;
-  return (
-    <>
-      <CourseThemeScope palette={data.palette} />
-      <ThemePreview
-        caption="Обзор"
-        title={title}
-        palette={readablePalette(data.palette, data.palette)}
-        logo={logoUrl(data)}
-      />
-    </>
-  );
 }
 
 export function ThemeEditor(props: Props) {
@@ -138,7 +92,7 @@ export function ThemeEditor(props: Props) {
               : "Архивная версия"}{" "}
             · только для чтения
           </p>
-          <ArchivedTheme title={title} theme={theme} />
+          <Typography.Title className="wrap-anywhere">{title}</Typography.Title>
           {!theme && <p>Стандартное оформление</p>}
         </div>
       );
@@ -534,7 +488,9 @@ function Editor({
   }
   return (
     <>
-      {(dirty || !theme.is_default) && <CourseThemeScope palette={preview} />}
+      {(dirty || !theme.is_default) && (
+        <CourseThemeScope palette={preview} logo={logo} />
+      )}
       {leave && (
         <UnsavedChangesDialog
           canSave={valid && !writing}
@@ -553,7 +509,7 @@ function Editor({
         disabled={busy}
         className="min-w-0 space-y-3 rounded-xl bg-white p-[16px] sm:px-6 @max-[8rem]:px-[8px]"
       >
-        <ThemePreview title={title} logo={logo} palette={preview} />
+        <ThemePreview title={title} palette={preview} />
         <ThemeColors
           palette={palette}
           preview={preview}
@@ -597,7 +553,7 @@ function Editor({
               {file.name}
             </p>
           )}
-          {(file || logo || remove || logoError) && (
+          {(file || logo || theme.logo_file_id || remove || logoError) && (
             <Button
               variant="muted"
               className={actionSize}

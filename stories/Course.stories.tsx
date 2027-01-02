@@ -62,12 +62,12 @@ const modules = [
 ];
 
 export const Current: Story = {
-  name: "Обзор текущего курса",
+  name: "Текущий курс",
   render: () => <CourseOverview course={course} modules={modules} />,
 };
 
 export const Archived: Story = {
-  name: "Обзор сохранённой версии",
+  name: "Сохранённая версия",
   render: () => (
     <CourseOverview course={course} modules={modules} version="15" />
   ),

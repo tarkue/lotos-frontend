@@ -10,6 +10,23 @@ test("Оформление версии действует на курс и ма
     }),
   );
   const root = "/catalog/courses/820";
+  const marks = {
+    current: [210, "#166355", "АТЛАС"],
+    draft: [211, "#A23927", "АРКА"],
+    archive: [212, "#73459D", "ФОРУМ"],
+  } as const;
+  for (const [name, [width, color, title]] of Object.entries(marks)) {
+    const url =
+      name === "current"
+        ? "**/api/courses/820/theme/logo*"
+        : "**/api/files/" + width + "/download";
+    await page.route(url, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="80" viewBox="0 0 210 80"><rect width="210" height="80" rx="16" fill="${color}"/><path fill="white" d="M14 58V34L39 17L64 34V58H52V43A13 13 0 0 0 26 43V58Z"/><text x="76" y="50" font-family="Arial" font-weight="bold" font-size="32" fill="white">${title}</text></svg>`,
+      }),
+    );
+  }
   const themes = {
     draft: { background: "#FFE2A3", primary: "#BA4700", accent: "#AD345B" },
     archive: { background: "#142534", primary: "#85F4DF", accent: "#E8BDF6" },
@@ -22,8 +39,8 @@ test("Оформление версии действует на курс и ма
         schema_version: 1,
         palette: themes.current,
         is_default: false,
-        logo_file_id: null,
-        logo_url: null,
+        logo_file_id: marks.current[0],
+        logo_url: "/api/courses/820/theme/logo",
         updated_at: null,
       },
     }),
@@ -35,6 +52,7 @@ test("Оформление версии действует на курс и ма
       (json.content ?? json).theme = {
         schema_version: 1,
         palette: endpoint === "draft" ? themes.draft : themes.archive,
+        logo_file_id: endpoint === "draft" ? marks.draft[0] : marks.archive[0],
       };
       await route.fulfill({ json });
     });
@@ -43,7 +61,7 @@ test("Оформление версии действует на курс и ма
     ["draft", "?version=draft", "rgb(255, 226, 163)"],
     ["archive", "?version=15", "rgb(20, 37, 52)"],
     ["current", "", "rgb(224, 245, 238)"],
-  ]) {
+  ] as const) {
     await page.goto(root + query);
     const main = page.getByRole("main");
     for (const view of ["course", "lesson"]) {
@@ -62,7 +80,23 @@ test("Оформление версии действует на курс и ма
         "background-color",
         "rgb(255, 255, 255)",
       );
+      const home = page.locator('header a[href="/catalog/all"]').first();
       await page.evaluate(() => document.fonts.ready);
+      await expect(home.getByAltText("Логотип курса")).toHaveJSProperty(
+        "naturalWidth",
+        marks[name][0],
+      );
+      await expect(home.getByAltText("Лотос")).toHaveCount(0);
+      await expect(main.getByAltText("Логотип курса")).toHaveCount(0);
+      await expect(main.getByText("Обзор", { exact: true })).toHaveCount(0);
+      if (view === "course") {
+        await expect(
+          main.getByRole("heading", { name: "История архитектуры" }),
+        ).toBeVisible();
+        await expect(
+          main.getByText("От античности до модернизма"),
+        ).toBeVisible();
+      }
       if (process.env.EVIDENCE)
         await page.screenshot({
           path:

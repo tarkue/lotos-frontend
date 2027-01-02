@@ -223,7 +223,6 @@ function VersionContent({
         }}
         version={version}
         modules={modules}
-        theme={content.theme}
         action={edit("Изменить курс", {})}
         moduleAction={moduleAction}
       />

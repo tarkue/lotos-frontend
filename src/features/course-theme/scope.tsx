@@ -1,5 +1,6 @@
 "use client";
 
+import { useHeaderLogo } from "@/src/shared/ui/logo/header";
 import { useLayoutEffect } from "react";
 import type { Palette } from "./palette";
 import { courseTokens } from "./tokens";
@@ -7,7 +8,14 @@ import styles from "./scope.module.css";
 
 // Sidebar, selects and dialogs render in separate portals. Bind the tokens
 // to the active page's lifetime, including when Next hides it for history.
-export function CourseThemeScope({ palette }: { palette: Palette }) {
+export function CourseThemeScope({
+  palette,
+  logo,
+}: {
+  palette: Palette;
+  logo?: string | null;
+}) {
+  useHeaderLogo(logo);
   const { primary, background, accent } = palette;
   useLayoutEffect(() => {
     const root = document.documentElement;

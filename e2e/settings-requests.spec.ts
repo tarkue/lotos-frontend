@@ -181,17 +181,17 @@ test("Версионный курс сохраняет тему только п�
   await page.getByRole("link", { name: "Посмотреть черновик" }).click();
   const main = page.getByRole("main");
   const draft = main.getByRole("heading", { name: content.title });
-  const logo = main.getByRole("img", { name: "Логотип курса" });
+  const logo = page
+    .locator("header")
+    .getByRole("img", { name: "Логотип курса" });
   async function checkDraft() {
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
       "rgb(255, 255, 255)",
     );
     await expect(draft).toHaveCSS("color", "rgb(34, 51, 68)");
-    await expect(main.locator("[style*='border-left-color']")).toHaveCSS(
-      "border-left-color",
-      "rgb(18, 52, 86)",
-    );
+    await expect(main.getByText("Обзор", { exact: true })).toHaveCount(0);
+    await expect(main.getByAltText("Логотип курса")).toHaveCount(0);
     await expect(logo).toBeVisible();
     await expect
       .poll(() => logo.evaluate((el) => (el as HTMLImageElement).naturalWidth))

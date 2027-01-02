@@ -289,13 +289,60 @@ test("Оформление видно на странице курса", async (
   await showCourseMenu(page);
   await courseLink(page).click();
   await expect(page).toHaveURL(/courses\/919$/);
-  await expect(page.getByText("Обзор", { exact: true })).toBeVisible();
+  await expect(page.getByText("Обзор", { exact: true })).toHaveCount(0);
   await expect(
     page
       .locator("main")
       .getByText("Основы композиции", { exact: true })
       .first(),
   ).toHaveCSS("color", "rgb(18, 52, 86)");
+});
+test("Логотип в шапке при ошибке, удалении и выходе из курса", async ({
+  page,
+}) => {
+  await page.goto("/api/theme-demo");
+  const home = page.locator('header a[href="/catalog/all"]');
+  const mark = home.getByAltText("Логотип курса");
+  const standard = home.getByAltText("Лотос");
+  const submit = page.getByRole("button", { name: save });
+  await expect(standard).toBeVisible();
+  await page.getByLabel("Выбрать логотип").setInputFiles(replacement);
+  await expect(mark).toHaveJSProperty("naturalWidth", 2);
+  await submit.click();
+  await expect(mark).toHaveAttribute("src", /\/919\/theme\/logo/);
+  const url = "**/api/courses/919/theme/logo*";
+  await page.route(url, (route) =>
+    route.fulfill({ contentType: "image/png", body: "broken" }),
+  );
+  const broken = page.waitForResponse(url);
+  await page.reload();
+  await broken;
+  await expect(mark).toHaveCount(0);
+  await expect(standard).toBeVisible();
+  if (process.env.EVIDENCE)
+    await page.screenshot({
+      path:
+        process.env.EVIDENCE +
+        "/fallback-" +
+        page.viewportSize()!.width +
+        ".png",
+    });
+  await page.unroute(url);
+  await page.reload();
+  await expect(mark).toHaveJSProperty("naturalWidth", 2);
+  await mark.click();
+  await expect(page).toHaveURL(/\/catalog\/all$/);
+  await expect(standard).toBeVisible();
+  await page.goBack();
+  await expect(mark).toHaveJSProperty("naturalWidth", 2);
+  await page.getByRole("button", { name: "Убрать логотип" }).click();
+  await expect(standard).toBeVisible();
+  await submit.click();
+  await expect(page.getByText("Оформление сохранено.")).toBeVisible();
+  await page.reload();
+  await expect(submit).toBeDisabled();
+  await expect(standard).toBeVisible();
+  await expect(mark).toHaveCount(0);
 });
 test("Повреждённый логотип не загружается", async ({ page }) => {
   await page.goto("/api/theme-demo");

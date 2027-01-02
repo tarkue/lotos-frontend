@@ -2,30 +2,24 @@ import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 async function composition(page: Page) {
-  const mark = page.getByRole("main").getByAltText("Логотип курса");
+  const mark = page
+    .locator('header a[href="/catalog/all"]')
+    .getByAltText("Логотип курса");
   await expect(mark).toHaveJSProperty("naturalWidth", 96);
+  await expect(mark).toBeVisible();
+  await expect(
+    page.getByRole("main").getByAltText("Логотип курса"),
+  ).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  await mark.evaluate((el) => el.scrollIntoView({ block: "center" }));
   return mark.evaluate((el) => {
-    const preview = el.parentElement!;
-    const box = preview.getBoundingClientRect();
+    const box = el.closest("header")!.getBoundingClientRect();
     const logo = el.getBoundingClientRect();
-    const heading = preview.querySelector("h2")!;
-    const title = heading.getBoundingClientRect();
-    const range = document.createRange();
-    range.selectNodeContents(heading);
     return {
-      width: box.width,
       logo: [logo.left - box.left, logo.top - box.top, logo.width, logo.height],
-      title: [
-        title.left - box.left,
-        title.top - box.top,
-        title.width,
-        title.height,
-      ],
-      rows: Array.from(range.getClientRects(), (r) => r.width),
       overflow: Math.max(
-        preview.scrollWidth - preview.clientWidth,
+        0,
+        logo.bottom - box.bottom,
+        box.top - logo.top,
         document.documentElement.scrollWidth -
           document.documentElement.clientWidth,
       ),
@@ -34,7 +28,7 @@ async function composition(page: Page) {
 }
 
 for (const standard of [16, 32]) {
-  test(`Предпросмотр и курс ученика — один логотип и перенос названия при ${standard} px`, async ({
+  test(`Предпросмотр и курс ученика — один логотип в шапке при ${standard} px`, async ({
     page,
     browser,
     hasTouch,
@@ -71,6 +65,10 @@ for (const standard of [16, 32]) {
         buffer: Buffer.from(png, "base64"),
       });
       const preview = await composition(page);
+      if (process.env.EVIDENCE)
+        await page.screenshot({
+          path: process.env.EVIDENCE + "/preview-320.png",
+        });
       await page.getByRole("button", { name: "Сохранить оформление" }).click();
       await expect(page.getByText("Оформление сохранено.")).toBeFocused();
       // Separate identities share only the mock course, never authentication.
@@ -95,6 +93,10 @@ for (const standard of [16, 32]) {
         await student.setViewportSize(size);
         const form = await composition(page);
         const published = await composition(student);
+        if (process.env.EVIDENCE && (width === 320 || width === 1440))
+          await student.screenshot({
+            path: process.env.EVIDENCE + "/student-" + width + ".png",
+          });
         const key = [hasTouch ? "touch" : "desktop", width, standard].join("-");
         if (width === 320)
           expect.soft(form, "до и после сохранения").toEqual(preview);

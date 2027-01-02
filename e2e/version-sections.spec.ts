@@ -23,8 +23,20 @@ test("Выбор версии остаётся в разделах курса и
       headers: { Authorization: "Bearer versions-demo" },
     })
   ).json();
+  const home = page.locator('header a[href="/catalog/all"]');
+  for (const [id, label] of [
+    [201, "ПРОЕКТ"],
+    [202, "АРХИВ"],
+  ] as const) {
+    await page.route("**/api/files/" + id + "/download", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${id}" height="80"><text x="0" y="54" font-family="Arial" font-size="42" fill="#144F42">${label}</text></svg>`,
+      }),
+    );
+  }
   draft.content.title = "Проект курса";
-  draft.content.theme = { schema_version: 1, logo_file_id: null, palette };
+  draft.content.theme = { schema_version: 1, logo_file_id: 201, palette };
   await page.route("**/api/courses/820/draft", (route) => {
     if (route.request().method() === "PUT") {
       const data = route.request().postDataJSON();
@@ -42,7 +54,7 @@ test("Выбор версии остаётся в разделах курса и
         title: "Ранняя редакция",
         theme: {
           schema_version: 1,
-          logo_file_id: null,
+          logo_file_id: 202,
           palette: { ...palette, background: "#FFE1F2" },
         },
       },
@@ -67,6 +79,10 @@ test("Выбор версии остаётся в разделах курса и
     await page.getByRole("option", { name }).click();
   }
   async function shot(name: string) {
+    await expect(home.getByAltText("Логотип курса")).toHaveJSProperty(
+      "naturalWidth",
+      name === "archive-about" ? 202 : 201,
+    );
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(
@@ -179,6 +195,7 @@ test("Выбор версии остаётся в разделах курса и
   );
   await expect(sidebar.getByRole("heading")).toHaveText("История архитектуры");
   await expect(body).toHaveCSS("background-color", "rgb(240, 242, 245)");
+  await expect(home.getByAltText("Лотос")).toBeVisible();
 });
 
 test("Конфликт черновика не меняет опубликованный курс и не переносит ввод в архив", async ({

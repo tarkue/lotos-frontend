@@ -54,9 +54,15 @@ export function themeApi(id: number) {
 }
 
 export function logoUrl(theme: Theme) {
-  return theme.logo_url
-    ? api.getFile(theme.logo_url) +
-        "?v=" +
-        encodeURIComponent(theme.updated_at ?? theme.logo_file_id ?? "")
-    : null;
+  if (!theme.logo_url) return null;
+  try {
+    const src = api.getFile(theme.logo_url);
+    const version = encodeURIComponent(
+      theme.updated_at ?? theme.logo_file_id ?? "",
+    );
+    return src + (src.includes("?") ? "&v=" : "?v=") + version;
+  } catch {
+    // A malformed logo URL should not prevent the course from rendering.
+    return null;
+  }
 }

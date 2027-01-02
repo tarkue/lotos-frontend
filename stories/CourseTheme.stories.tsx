@@ -14,7 +14,9 @@ import {
   ProfileRedirect,
 } from "@/src/features/header-action";
 import { Header } from "@/src/widgets/header";
-import { CourseNavigation } from "@/src/widgets/course";
+import { HeaderLogoProvider } from "@/src/shared/ui/logo/header";
+import { CourseThemeScope } from "@/src/features/course-theme/scope";
+import { CourseOverview, CourseNavigation } from "@/src/widgets/course";
 import { SidebarPortal, SidebarProvider } from "@/src/shared/ui/sidebar";
 import { CourseSettings } from "@/src/widgets/course-settings";
 import { Container } from "@/src/shared/ui/container";
@@ -54,7 +56,39 @@ export const Narrow: Story = {
   ],
 };
 export const Published: Story = {
-  args: { caption: "Обзор", logo: "/logo.svg" },
+  name: "Логотип в шапке курса",
+  render: ({ title, palette }) => (
+    <HeaderLogoProvider>
+      <Header>
+        <span>Каталог курсов</span>
+      </Header>
+      <main className="pt-(--header-height)">
+        <CourseThemeScope
+          palette={palette}
+          logo={
+            "data:image/svg+xml," +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="210" height="80"><rect width="210" height="80" rx="16" fill="#166355"/><text x="32" y="54" font-family="Arial" font-size="42" fill="white">АТЛАС</text></svg>',
+            )
+          }
+        />
+        <CourseOverview
+          course={{
+            id: courseId,
+            title,
+            description: "Работа с формой и цветом",
+          }}
+        />
+      </main>
+    </HeaderLogoProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("img", { name: "Логотип курса" }),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Обзор")).not.toBeInTheDocument();
+  },
 };
 
 const courseId = 919;
@@ -63,37 +97,42 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>
-      <ModalProvider>
-        <div className={styles.shell + " min-h-screen bg-base-gray"}>
-          <Header>
-            <div className="flex min-w-0 items-center gap-[4px] min-[1280px]:gap-4">
-              <HeaderNavigation role={2} pathname={path} />
-              <Link
-                href="/notifications"
-                aria-label="Уведомления"
-                className="grid size-(--header-icon-size) shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <Bell aria-hidden size={22} />
-              </Link>
-              <ProfileRedirect path={path} />
+      <HeaderLogoProvider>
+        <ModalProvider>
+          <div className={styles.shell + " min-h-screen bg-base-gray"}>
+            <Header>
+              <div className="flex min-w-0 items-center gap-[4px] min-[1280px]:gap-4">
+                <HeaderNavigation role={2} pathname={path} />
+                <Link
+                  href="/notifications"
+                  aria-label="Уведомления"
+                  className="grid size-(--header-icon-size) shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <Bell aria-hidden size={22} />
+                </Link>
+                <ProfileRedirect path={path} />
+              </div>
+            </Header>
+            <div className="pt-(--header-height)">
+              <SidebarProvider>
+                <SidebarPortal>
+                  <Typography.Subtitle className="hidden px-3 md:block">
+                    {title}
+                  </Typography.Subtitle>
+                  <CourseNavigation courseId={courseId} pathname={path} />
+                </SidebarPortal>
+                <Container
+                  component="main"
+                  className="flex-col gap-3 pb-6 pt-4"
+                >
+                  <CourseSettings.TabBar courseId={courseId} active="theme" />
+                  {children}
+                </Container>
+              </SidebarProvider>
             </div>
-          </Header>
-          <div className="pt-(--header-height)">
-            <SidebarProvider>
-              <SidebarPortal>
-                <Typography.Subtitle className="hidden px-3 md:block">
-                  {title}
-                </Typography.Subtitle>
-                <CourseNavigation courseId={courseId} pathname={path} />
-              </SidebarPortal>
-              <Container component="main" className="flex-col gap-3 pb-6 pt-4">
-                <CourseSettings.TabBar courseId={courseId} active="theme" />
-                {children}
-              </Container>
-            </SidebarProvider>
           </div>
-        </div>
-      </ModalProvider>
+        </ModalProvider>
+      </HeaderLogoProvider>
     </QueryClientProvider>
   );
 }

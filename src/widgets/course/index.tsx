@@ -1,5 +1,5 @@
 "use client";
-import { ArchivedTheme, PublishedTheme } from "@/src/features/course-theme";
+import { PublishedColors } from "@/src/features/course-theme";
 import { CourseDescription, CourseProps } from "@/src/entity/course";
 import { CourseAction } from "@/src/features/course-action";
 import { CourseContent } from "./content";
@@ -16,7 +16,6 @@ type OverviewProps = {
   modules?: CourseProps["course"]["modules"];
   version?: string;
   moduleAction?: (position: number) => React.ReactNode;
-  heading?: React.ReactNode;
   action?: React.ReactNode;
 };
 export function CourseOverview({
@@ -24,12 +23,11 @@ export function CourseOverview({
   modules,
   version,
   moduleAction,
-  heading,
   action,
 }: OverviewProps) {
   return (
     <div className="pt-9 w-full [overflow-wrap:anywhere]">
-      <CourseDescription course={course} heading={heading} action={action}>
+      <CourseDescription course={course} action={action}>
         <CourseContent
           modules={modules}
           version={version}
@@ -39,7 +37,7 @@ export function CourseOverview({
     </div>
   );
 }
-type VersionProps = OverviewProps & { version: string; theme?: unknown };
+type VersionProps = OverviewProps & { version: string };
 export function Course(props: CourseProps | VersionProps) {
   if ("version" in props)
     return (
@@ -54,9 +52,6 @@ export function Course(props: CourseProps | VersionProps) {
           version={props.version}
           moduleAction={props.moduleAction}
           action={props.action}
-          heading={
-            <ArchivedTheme title={props.course.title} theme={props.theme} />
-          }
         />
       </>
     );
@@ -113,6 +108,7 @@ function LiveCourse({ course }: CourseProps) {
     !isLoading && role !== undefined && course.managementRole === role;
   return (
     <>
+      <PublishedColors id={course.id} />
       <CourseSidebar course={course} />
       <CourseOverview
         course={course}
@@ -120,7 +116,6 @@ function LiveCourse({ course }: CourseProps) {
         action={
           canManage ? <CourseAction.AddModule course={course} /> : undefined
         }
-        heading={<PublishedTheme id={course.id} title={course.title} />}
       />
     </>
   );
