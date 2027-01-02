@@ -1,3 +1,4 @@
+import { isCourseRouteId } from "@/src/shared/libs/course-href";
 import { PublishedCourse } from "@/src/features/course-theme";
 import { courseLayout } from "./layout";
 import type { Course } from "@/src/entity/course";
@@ -31,10 +32,9 @@ export default async function UniversalPage({
   const { slug } = await params;
 
   const version = settingsSearchParams.version;
-  const validId = (id: string) =>
-    /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
   if (slug[1] === "announcements") {
-    if (slug.length !== 2 || !validId(slug[0])) return <SettingsNotFound />;
+    if (slug.length !== 2 || !isCourseRouteId(slug[0]))
+      return <SettingsNotFound />;
     const course: Course | null = await fetchCourse(slug[0]);
     if (!course || (!course.is_enrolled && !course.managementRole))
       return <SettingsNotFound />;
@@ -49,11 +49,11 @@ export default async function UniversalPage({
   }
   if (version !== undefined && slug[1] !== "settings") {
     if (
-      !validId(slug[0]) ||
+      !isCourseRouteId(slug[0]) ||
       slug.length > 3 ||
-      slug.slice(1).some((part) => !validId(part.replace(/^p/, ""))) ||
+      slug.slice(1).some((part) => !isCourseRouteId(part.replace(/^p/, ""))) ||
       typeof version !== "string" ||
-      (version !== "draft" && version !== "new" && !validId(version))
+      (version !== "draft" && version !== "new" && !isCourseRouteId(version))
     )
       notFound();
     return (
@@ -85,7 +85,7 @@ export default async function UniversalPage({
       )}
       {slug.length >= 2 &&
         slug[1] !== "settings" &&
-        (validId(slug[0]) ? (
+        (isCourseRouteId(slug[0]) ? (
           <PublishedCourse id={Number(slug[0])}>
             <Suspense fallback={<Loader />}>
               <ModulePage slug={slug as [string, string]} />

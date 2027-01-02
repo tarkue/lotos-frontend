@@ -11,11 +11,11 @@ import {
   useModals,
 } from "@/src/shared/ui/modal";
 import {
+  AttachmentList,
   LessonUpload,
   type Attachment,
-} from "@/src/entity/files/ui/teacher-upload";
+} from "@/src/entity/files";
 import { toast } from "@/src/shared/ui/toast";
-import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
 import { EditTestForm } from "./edit-test-form";
 
@@ -36,7 +36,6 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
     material.files?.map((f) => ({
       id: f.file_id,
       name: f.file.original_filename,
-      isExisting: true,
     })) || [],
   );
   const [newFile, setNewFile] = useState<Attachment | null>(null);
@@ -136,11 +135,7 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
     }
   };
 
-  const currentFile = newFile
-    ? { ...newFile, isExisting: false }
-    : existingFiles.length > 0
-      ? { ...existingFiles[0], isExisting: true }
-      : null;
+  const currentFile = newFile ?? existingFiles[0];
 
   return (
     <div inert={saving} className="flex flex-col gap-4 w-full">
@@ -151,28 +146,11 @@ export const EditVideoLessonForm: React.FC<EditVideoLessonFormProps> = ({
       />
 
       {currentFile && (
-        <div className="flex flex-col gap-2">
-          <span className="text-base font-medium">Видео:</span>
-          <div className="flex items-center justify-between p-2 bg-base-100 rounded">
-            <Typography.Caption className="min-w-0 break-all text-sm text-black">
-              {currentFile.name}
-            </Typography.Caption>
-            <Button
-              type="button"
-              variant="ghost"
-              size="none"
-              className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
-              aria-label={`Удалить ${currentFile.name}`}
-              onClick={() =>
-                currentFile.isExisting
-                  ? removeExistingFile(currentFile.id)
-                  : removeNewFile()
-              }
-            >
-              <Icon glyph="close" size="24" color="black" />
-            </Button>
-          </div>
-        </div>
+        <AttachmentList
+          video
+          files={[currentFile]}
+          onRemove={newFile ? removeNewFile : removeExistingFile}
+        />
       )}
 
       {!currentFile && (

@@ -1,11 +1,9 @@
 import { z } from "zod";
+import { isCourseRouteId } from "@/src/shared/libs/course-href";
 
 const selection = z.union([
   z.literal("draft"),
-  z
-    .string()
-    .regex(/^[1-9]\d*$/)
-    .refine((value) => Number.isSafeInteger(Number(value))),
+  z.string().refine(isCourseRouteId),
 ]);
 
 type Params = Pick<URLSearchParams, "getAll" | "toString"> | null;

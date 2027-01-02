@@ -11,12 +11,12 @@ import {
   useModals,
 } from "@/src/shared/ui/modal";
 import {
+  AttachmentList,
   LessonUpload,
   addAttachment,
   type Attachment,
-} from "@/src/entity/files/ui/teacher-upload";
+} from "@/src/entity/files";
 import { toast } from "@/src/shared/ui/toast";
-import { Typography } from "@/src/shared/ui/typography";
 import { useState } from "react";
 import { EditTestForm } from "./edit-test-form";
 
@@ -37,10 +37,10 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
     material.files?.map((f) => ({
       id: f.file_id,
       name: f.file.original_filename,
-      isExisting: true,
     })) || [],
   );
   const [newFiles, setNewFiles] = useState<Attachment[]>([]);
+  const allFiles = [...existingFiles, ...newFiles];
   const [isUploading, setIsUploading] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -84,7 +84,7 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
       return;
     }
 
-    if (existingFiles.length === 0 && newFiles.length === 0) {
+    if (allFiles.length === 0) {
       toast({
         title: "Ошибка",
         description: "Необходимо загрузить хотя бы одну презентацию",
@@ -104,10 +104,7 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
         await api.teacher.attachFiles(courseId, moduleId, material.id, fileIds);
       }
 
-      const retained = new Set([
-        ...existingFiles.map((f) => f.id),
-        ...newFiles.map((f) => f.id),
-      ]);
+      const retained = new Set(allFiles.map((file) => file.id));
       for (const original of material.files ?? []) {
         if (!retained.has(original.file_id))
           await api.teacher.detachFile(
@@ -136,11 +133,6 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
     }
   };
 
-  const allFiles = [
-    ...existingFiles.map((f) => ({ ...f, isExisting: true })),
-    ...newFiles.map((f) => ({ ...f, isExisting: false })),
-  ];
-
   return (
     <div inert={saving} className="flex flex-col gap-4 w-full">
       <Input
@@ -149,39 +141,14 @@ export const EditPresentationForm: React.FC<EditPresentationFormProps> = ({
         onChange={(e) => setTitle(e.currentTarget.value)}
       />
 
-      <div className="flex flex-col gap-2">
-        <span className="text-base font-medium">
-          Список загруженных материалов:
-        </span>
-        {allFiles.length > 0 && (
-          <div className="flex flex-col gap-2">
-            {allFiles.map((file, index) => (
-              <div
-                key={file.id}
-                className="flex items-center justify-between p-2 bg-base-100 rounded"
-              >
-                <Typography.Caption className="min-w-0 break-all text-sm text-black">
-                  {index + 1}. {file.name}
-                </Typography.Caption>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="none"
-                  className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
-                  aria-label={`Удалить ${file.name}`}
-                  onClick={() =>
-                    file.isExisting
-                      ? removeExistingFile(file.id)
-                      : removeNewFile(file.id)
-                  }
-                >
-                  <Icon glyph="close" size="24" color="black" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <AttachmentList
+        files={allFiles}
+        onRemove={(id) =>
+          existingFiles.some((file) => file.id === id)
+            ? removeExistingFile(id)
+            : removeNewFile(id)
+        }
+      />
 
       <LessonUpload
         onBusy={setIsUploading}

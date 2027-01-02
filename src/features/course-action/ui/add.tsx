@@ -15,7 +15,7 @@ import {
 } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
 import { Typography } from "@/src/shared/ui/typography";
-import { CoverUpload } from "@/src/entity/files/ui/teacher-upload";
+import { CoverUpload } from "@/src/entity/files";
 import {
   createFormHook,
   createFormHookContexts,

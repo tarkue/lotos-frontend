@@ -23,7 +23,7 @@ import { Typography } from "@/src/shared/ui/typography";
 import {
   CoverUpload,
   CoverPreview,
-} from "@/src/entity/files/ui/teacher-upload";
+} from "@/src/entity/files";
 import {
   createFormHook,
   createFormHookContexts,

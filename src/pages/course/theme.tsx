@@ -5,8 +5,6 @@ import { CourseSettings } from "@/src/widgets/course-settings";
 import { SettingsNotFound } from "./settings/not-found";
 
 export default async function ThemePage({ slug }: { slug: string }) {
-  if (!/^[1-9]\d*$/.test(slug) || !Number.isSafeInteger(Number(slug)))
-    return <SettingsNotFound />;
   const course = await fetchCourse(slug);
   if (!course) return <SettingsNotFound />;
   return (

@@ -3,20 +3,18 @@ import { ModuleProps } from "@/src/entity/module";
 import { api } from "@/src/shared/api";
 import { MaterialType } from "@/src/shared/api/enum/material-type.enum";
 
-import { Button } from "@/src/shared/ui/button";
-import { Icon } from "@/src/shared/ui/icon";
 import {
+  AttachmentList,
   LessonUpload,
   addAttachment,
   type Attachment,
-} from "@/src/entity/files/ui/teacher-upload";
+} from "@/src/entity/files";
 import {
   ModalSaveButton,
   useModalDraft,
   useModals,
 } from "@/src/shared/ui/modal";
 import { toast } from "@/src/shared/ui/toast";
-import { Typography } from "@/src/shared/ui/typography";
 import { useRef, useState } from "react";
 
 interface FileLessonProps extends ModuleProps {
@@ -92,35 +90,7 @@ export const FileLessonForm: React.FC<
   return (
     <div className="flex flex-col gap-4 w-full">
       <fieldset disabled={saving} inert={saving} className="min-w-0 grid gap-4">
-        <div className="flex flex-col gap-2">
-          <span className="text-base font-medium">
-            Список загруженных материалов:
-          </span>
-          {uploadedFiles.length > 0 && (
-            <div className="flex flex-col gap-2">
-              {uploadedFiles.map((file, index) => (
-                <div
-                  key={file.id}
-                  className="flex items-center justify-between p-2 bg-base-100 rounded"
-                >
-                  <Typography.Caption className="min-w-0 break-all text-sm text-black">
-                    {index + 1}. {file.name}
-                  </Typography.Caption>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="none"
-                    className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
-                    aria-label={`Удалить ${file.name}`}
-                    onClick={() => removeFile(file.id)}
-                  >
-                    <Icon glyph="close" size="24" color="black" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <AttachmentList files={uploadedFiles} onRemove={removeFile} />
 
         {(!video || uploadedFiles.length === 0 || isUploading) && (
           <LessonUpload

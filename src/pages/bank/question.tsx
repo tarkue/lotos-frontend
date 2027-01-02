@@ -4,7 +4,8 @@ import { Button } from "@/src/shared/ui/button";
 import { Checkbox, CheckboxField } from "@/src/shared/ui/checkbox";
 import { RadioButton } from "@/src/shared/ui/radio";
 import { TextArea } from "@/src/shared/ui/textarea";
-import { answerTypes, QuestionInput, QuestionSelect } from "./question-fields";
+import { SelectField } from "@/src/shared/ui/select/field";
+import { answerTypes, QuestionInput } from "./question-fields";
 import { levels, type Item } from "./model";
 export function Question({
   item,
@@ -104,7 +105,7 @@ export function Classification({
         maxLength={100}
         defaultValue={item?.category}
       />
-      <QuestionSelect
+      <SelectField
         label="Сложность"
         name="difficulty"
         options={difficulties}
@@ -144,7 +145,7 @@ export function Editor({
         maxLength={4000}
         defaultValue={item?.hint_text ?? ""}
       />
-      <QuestionSelect
+      <SelectField
         label="Тип вопроса"
         name="type"
         options={answerTypes}

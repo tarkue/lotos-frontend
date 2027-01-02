@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { FileImage } from "@/src/shared/ui/private-file";
+import { Icon } from "@/src/shared/ui/icon";
+import { Typography } from "@/src/shared/ui/typography";
 import { Button } from "@/src/shared/ui/button";
 import {
   uploadFailure,
@@ -53,12 +55,7 @@ type Props = Pick<
   onBusy: (value: boolean) => void;
 };
 
-export function TeacherUpload({
-  onUploaded,
-  onBusy,
-  pickerRef,
-  ...props
-}: Props) {
+function TeacherUpload({ onUploaded, onBusy, pickerRef, ...props }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [quota, setQuota] = useState<StorageQuota | null>();
   const [transfer, setTransfer] = useState<Transfer>();
@@ -262,6 +259,49 @@ export type Attachment = { id: number; name: string };
 export function addAttachment(items: Attachment[], item: Attachment) {
   return items.some((f) => f.id === item.id) ? items : [...items, item];
 }
+export function AttachmentList({
+  files,
+  onRemove,
+  video = false,
+}: {
+  files: Attachment[];
+  onRemove: (id: number) => void;
+  video?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-base font-medium">
+        {video ? "Видео:" : "Список загруженных материалов:"}
+      </span>
+      {files.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {files.map((file, index) => (
+            <div
+              key={file.id}
+              className="flex items-center justify-between p-2 bg-base-100 rounded"
+            >
+              <Typography.Caption className="min-w-0 break-all text-sm text-black">
+                {!video && `${index + 1}. `}
+                {file.name}
+              </Typography.Caption>
+              <Button
+                type="button"
+                variant="ghost"
+                size="none"
+                className="size-11 shrink-0 rounded-lg hover:bg-base-sunken"
+                aria-label={`Удалить ${file.name}`}
+                onClick={() => onRemove(file.id)}
+              >
+                <Icon glyph="close" size="24" color="black" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LessonUpload({
   video = false,
   onBusy,

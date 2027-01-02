@@ -1,6 +1,5 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
 import { Input } from "@/src/shared/ui/input";
-export { SelectField as QuestionSelect } from "@/src/shared/ui/select/field";
 
 export const answerTypes = [
   { value: "single", label: "Один ответ" },

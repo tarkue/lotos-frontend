@@ -1,3 +1,4 @@
+import { isCourseRouteId } from "@/src/shared/libs/course-href";
 import { api } from "@/src/shared/api";
 import { roleSwitcher } from "@/src/shared/libs/role-switcher";
 import {
@@ -16,12 +17,9 @@ import { UserListForDelete } from "@/src/widgets/user-list-for-delete";
 import { ApplicationStatus } from "@/src/shared/api/exports";
 
 export async function fetchCourse(slug: string) {
+  if (!isCourseRouteId(slug)) return null;
+
   const cookieStore = await cookies();
-
-  if (!/^[1-9]\d*$/.test(slug) || !Number.isSafeInteger(Number(slug))) {
-    return null;
-  }
-
   const courseId = Number(slug);
   const role = cookieStore.get("role")?.value;
 

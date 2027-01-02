@@ -1,6 +1,7 @@
 import { Disclosure } from "@/src/shared/ui/disclosure";
 import { Input } from "@/src/shared/ui/input";
-import { answerTypes, QuestionInput, QuestionSelect } from "./question-fields";
+import { SelectField } from "@/src/shared/ui/select/field";
+import { answerTypes, QuestionInput } from "./question-fields";
 import { CheckboxField } from "@/src/shared/ui/checkbox";
 import { type Item } from "./model";
 import { Classification, type QuestionFieldProps } from "./question";
@@ -75,7 +76,7 @@ export function DraftFields({
         max={20}
         defaultValue={5}
       />
-      <QuestionSelect
+      <SelectField
         label="Типы вопросов"
         name="types"
         options={[{ value: "both", label: "Оба типа" }, ...answerTypes]}

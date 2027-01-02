@@ -44,7 +44,7 @@ function Time({ start, playerId }: { start: number; playerId?: string }) {
   );
 }
 
-export function ResultBody({
+function ResultBody({
   data,
   playerId,
 }: {
